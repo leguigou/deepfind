@@ -331,6 +331,24 @@ fs.mkdirSync(OUT, { recursive: true });
   await page.screenshot({ path: OUT + '/20-projets.png', fullPage: false });
   await Promise.all([page.waitForNavigation(), page.selectOption('.project-switch select', { label: 'Projet Test' })]);
   check('projets : sélecteur → projet Test actif', (await page.textContent('.project-chip')).includes('Projet Test'));
+  // Session perdue (navigateur fermé, session expirée) : reconnexion par « rester connecté » sur le projet choisi, pas sur Production
+  const ctxCookies = await page.context().cookies();
+  await page.context().clearCookies();
+  await page.context().addCookies(ctxCookies.filter((c) => c.name !== 'DFADMIN'));
+  await page.goto(BASE + '/admin/redirects');
+  check('projets : après perte de la session, le projet choisi est gardé', (await page.textContent('.project-chip')).includes('Projet Test'), await page.textContent('.project-chip'));
+  // Page ouverte sur Test, projet changé ailleurs (autre onglet) : l'enregistrement est refusé, rien n'est modifié en Production
+  await page.goto(BASE + '/admin/settings');
+  const tab2 = await page.context().newPage();
+  await tab2.goto(BASE + '/admin/projects');
+  await Promise.all([tab2.waitForNavigation(), tab2.selectOption('.project-switch select', { label: 'Production' })]);
+  await tab2.close();
+  await Promise.all([page.waitForNavigation(), page.click('.st-foot button.btn')]);
+  const staleMsg = await page.textContent('body');
+  check('projets : formulaire d\'un autre projet refusé (rien enregistré)', staleMsg.includes('Rien n\'a été enregistré') && staleMsg.includes('Projet Test')
+    && (await page.textContent('.project-chip')).includes('Production'), staleMsg.slice(0, 300));
+  await page.screenshot({ path: OUT + '/projets-garde-fou.png', fullPage: false });
+  await Promise.all([page.waitForNavigation(), page.selectOption('.project-switch select', { label: 'Projet Test' })]);
   await page.goto(BASE + '/admin/redirects');
   check('projets : redirection propre au projet Test', (await page.textContent('table')).includes('bonjour test'));
   await page.goto(BASE + '/admin/projects/copy');

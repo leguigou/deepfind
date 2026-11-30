@@ -18,6 +18,7 @@ final class ProjectsController
         $id = (int) ($_POST['project_id'] ?? 0);
         if (Project::find($id) !== null) {
             $_SESSION['project_id'] = $id;
+            Auth::rememberScope($id);
             Project::use($id);
             Auth::flash('ok', 'Projet actif : ' . Project::current()['name']);
         }
@@ -64,6 +65,7 @@ final class ProjectsController
             Auth::flash('ok', 'Projet créé (vide). Configurez ses flux dans « Flux & mapping ».');
         }
         $_SESSION['project_id'] = $id;
+        Auth::rememberScope($id);
         App::back('/admin/sources');
     }
 
@@ -141,6 +143,7 @@ final class ProjectsController
         Project::reload();
         if ((int) ($_SESSION['project_id'] ?? 0) === $id) {
             $_SESSION['project_id'] = Project::defaultId();
+            Auth::rememberScope(Project::defaultId());
         }
         Auth::flash('ok', sprintf('Projet « %s » supprimé (%d index Meilisearch supprimé(s)).', $p['name'], $deleted));
         App::back('/admin/projects');
@@ -194,6 +197,7 @@ final class ProjectsController
             Auth::flash('warn', 'Pensez à recalculer les scores (Pertinence › « Enregistrer et recalculer les scores ») ou à relancer un import complet dans « ' . $pt['name'] . ' » pour appliquer les poids, boosts et mappings copiés.');
         }
         $_SESSION['project_id'] = $to;
+        Auth::rememberScope($to);
         App::back('/admin/projects');
     }
 
