@@ -14,9 +14,10 @@
   <div class="card kpi"><div class="kpi-label">Temps moyen</div><div class="kpi-value"><?= fmt_n($kpi['took'] ?? 0) ?> ms</div></div>
 </div>
 
-<h2>Recherches sans résultat exact <a class="btn btn-sm btn-light" href="<?= e(url('/admin/logs/export', ['zero' => 1, 'days' => $days])) ?>">Exporter CSV</a></h2>
+<h2>Recherches sans résultat exact <a class="btn btn-sm btn-light" href="<?= e(url('/admin/logs/export', ['zero' => 1, 'nofilter' => 1, 'days' => $days])) ?>">Exporter CSV</a></h2>
 <p class="muted">Pour chaque requête : ajoutez un <strong>synonyme</strong> (ex. « combi » → « combinaison »), une <strong>redirection</strong> vers une page, ou un <strong>produit épinglé</strong>.
-  Si vous ne vendez pas ce produit, ne faites rien : le visiteur voit « Aucun résultat exact ».</p>
+  Si vous ne vendez pas ce produit, ne faites rien : le visiteur voit « Aucun résultat exact ».
+  Seules les recherches <strong>sans filtre du visiteur</strong> comptent : une recherche avec « en promotion », une marque ou un prix qui ne trouve rien vient du filtre, pas d'un manque du catalogue.</p>
 <table class="table compact zero-table">
   <thead><tr><th>Requête</th><th class="num">Recherches</th><th>Ce que le visiteur a vu</th><th>Dernière</th><th>Ajouter un synonyme (la requête trouvera aussi ces mots)</th><th></th></tr></thead>
   <tbody>
