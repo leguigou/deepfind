@@ -19,7 +19,8 @@ $navGroups = [
         'bots' => ['/admin/bots', 'Robots & blocages', 'robot-face'],
     ]],
     'optimisation' => ['Optimisations', 'adjustments', [
-        'relevance' => ['/admin/relevance', 'Pertinence & classement', 'layers'],
+        'relevance' => ['/admin/relevance', 'Pertinence de la recherche', 'layers'],
+        'business_score' => ['/admin/business-score', 'Score métier', 'scale'],
         'boost_rules' => ['/admin/boost-rules', 'Règles de boost', 'rocket'],
         'synonyms' => ['/admin/synonyms', 'Synonymes & alias', 'tag'],
         'redirects' => ['/admin/redirects', 'Redirections', 'redirect'],

@@ -37,7 +37,7 @@ final class IndexSettings
             $filterable[] = 'attr.' . $code;
         }
         $s = [
-            // Ordre = importance (réglable dans l'extranet : Pertinence & classement)
+            // Ordre = importance (réglable dans l'extranet : Pertinence de la recherche)
             'searchableAttributes' => Relevance::searchableAttributes(),
             'filterableAttributes' => $filterable,
             'sortableAttributes' => self::SORTABLE,

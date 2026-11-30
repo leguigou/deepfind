@@ -43,7 +43,7 @@ fs.mkdirSync(OUT, { recursive: true });
   await page.screenshot({ path: OUT + '/01-dashboard-sombre.png', fullPage: true });
 
   const pages = ['/admin/sources', '/admin/sources/edit?id=1', '/admin/sources/test?id=1', '/admin/imports', '/admin/imports/view?id=1',
-    '/admin/synonyms', '/admin/custom-results', '/admin/custom-results/edit', '/admin/page-rules', '/admin/page-rules/edit', '/admin/banners', '/admin/banners/edit', '/admin/popins', '/admin/popins/edit', '/admin/carousels', '/admin/carousels/edit', '/admin/redirects', '/admin/redirects/edit', '/admin/preview?q=palme', '/admin/preview?q=palme&brand[]=C4&show_disabled=1', '/admin/disabled', '/admin/boost-rules', '/admin/monitor', '/admin/stats', '/admin/audience', '/admin/audience?days=365', '/admin/logs', '/admin/bots',
+    '/admin/synonyms', '/admin/custom-results', '/admin/custom-results/edit', '/admin/page-rules', '/admin/page-rules/edit', '/admin/banners', '/admin/banners/edit', '/admin/popins', '/admin/popins/edit', '/admin/carousels', '/admin/carousels/edit', '/admin/redirects', '/admin/redirects/edit', '/admin/preview?q=palme', '/admin/preview?q=palme&brand[]=C4&show_disabled=1', '/admin/disabled', '/admin/business-score', '/admin/boost-rules', '/admin/monitor', '/admin/stats', '/admin/audience', '/admin/audience?days=365', '/admin/logs', '/admin/bots',
     '/admin/keys', '/admin/variables', '/admin/integration', '/admin/integration?tab=filters', '/admin/integration?tab=sorts', '/admin/settings'];
   for (const p of pages) {
     const resp = await page.goto(BASE + p);
@@ -55,7 +55,7 @@ fs.mkdirSync(OUT, { recursive: true });
   }
   // Bouton « Enregistrer » toujours à droite de sa barre de boutons (fiches, réglages)
   const saveRight = [];
-  for (const p of ['/admin/sources/edit?id=1', '/admin/relevance', '/admin/sources/mapping?id=1', '/admin/audience', '/admin/push/settings', '/admin/campaigns/edit', '/admin/settings']) {
+  for (const p of ['/admin/sources/edit?id=1', '/admin/relevance', '/admin/business-score', '/admin/sources/mapping?id=1', '/admin/audience', '/admin/push/settings', '/admin/campaigns/edit', '/admin/settings']) {
     await page.goto(BASE + p);
     const ok = await page.evaluate(() => {
       const b = Array.prototype.find.call(document.querySelectorAll('main button.btn, .main button.btn'), (x) => /^\s*Enregistrer/.test(x.textContent) && !x.classList.contains('btn-light') && x.offsetParent);
@@ -208,21 +208,48 @@ fs.mkdirSync(OUT, { recursive: true });
   await page.click('form.st .st-foot button.btn');
   check('interrupteur : réactivé', await page.isChecked('input[name=block_bad_user_agents][type=checkbox]'));
 
-  // Pertinence & classement
+  // Optimisations › Pertinence de la recherche, puis Score métier (deux pages, chacune n'enregistre que ses réglages)
   await page.goto(BASE + '/admin/relevance');
-  check('pertinence : page affichée', (await page.textContent('body')).includes('Comment un produit est classé'));
+  check('pertinence : page affichée', (await page.textContent('body')).includes('Comment un produit est classé') && await page.locator('input[name=w_margin]').count() === 0
+    && await page.locator('.explain li.is-focus').count() === 4);
   await page.fill('input[name="fields[brand][pos]"]', '1');
   await page.fill('input[name="fields[name][pos]"]', '2');
+  await page.click('.sticky-actions button.btn:not(.btn-light)');
+  const relTxt = await page.textContent('body');
+  check('pertinence : appliquée au moteur', relTxt.includes('appliqués à') && !relTxt.includes('prochain recalcul des scores'));
+  check('pertinence : nouvel ordre enregistré', (await page.inputValue('input[name="fields[brand][pos]"]')) === '1');
+  await page.goto(BASE + '/admin/business-score');
+  check('score métier : page à part (menu), sans les champs de recherche', await page.locator('input[name="fields[brand][pos]"]').count() === 0
+    && await page.locator('nav.side a[href$="/admin/business-score"]').count() === 1 && await page.locator('.explain li.is-focus').count() === 2);
   await page.check('input[name=biz_importance][value=medium]');
   await page.fill('input[name=w_margin]', '35');
   await page.click('.sticky-actions button.btn:not(.btn-light)');
-  const relTxt = await page.textContent('body');
-  check('pertinence : appliquée au moteur', relTxt.includes('appliqués à'));
-  check('pertinence : avertissement poids (recalcul requis)', relTxt.includes('prochain recalcul des scores'));
-  check('pertinence : nouvel ordre enregistré', (await page.inputValue('input[name="fields[brand][pos]"]')) === '1');
+  const bizTxt = await page.textContent('body');
+  check('pertinence : avertissement poids (recalcul requis)', bizTxt.includes('prochain recalcul des scores') && page.url().endsWith('/admin/business-score'));
+  await page.screenshot({ path: OUT + '/13b-score-metier.png', fullPage: false });
+  await page.goto(BASE + '/admin/relevance');
   await page.screenshot({ path: OUT + '/13-pertinence.png', fullPage: false });
+  // glisser-déposer : la dernière ligne amenée en tête, rangs renumérotés (non enregistré)
+  const rankRows = page.locator('[data-rank-list] tr[data-rank-row]');
+  const lastField = await rankRows.last().locator('code').textContent();
+  const nRank = await rankRows.count();
+  await rankRows.nth(nRank - 1).scrollIntoViewIfNeeded();
+  const rankHandle = await rankRows.nth(nRank - 1).locator('.ly-handle').boundingBox();
+  const rankTarget = await rankRows.nth(nRank - 4).boundingBox();
+  await page.mouse.move(rankHandle.x + rankHandle.width / 2, rankHandle.y + rankHandle.height / 2);
+  await page.mouse.down();
+  for (let i = 1; i <= 12; i++) { await page.mouse.move(rankHandle.x + 5, rankHandle.y + (rankTarget.y + 3 - rankHandle.y) * i / 12); }
+  await page.mouse.up();
+  const movedTo = await rankRows.nth(nRank - 4).locator('code').textContent();
+  const ranks = await page.locator('[data-rank-list] input.rank').evaluateAll((i) => i.map((x) => x.value).join(','));
+  check('pertinence : glisser-déposer des champs, rangs renumérotés', movedTo === lastField && ranks === Array.from({ length: nRank }, (_, i) => i + 1).join(','), JSON.stringify([lastField, movedTo, ranks]));
+  await page.reload();
   await page.fill('input[name="fields[brand][pos]"]', '2');
   await page.fill('input[name="fields[name][pos]"]', '1');
+  await page.click('.sticky-actions button.btn:not(.btn-light)');
+  await page.goto(BASE + '/admin/business-score');
+  const marginKept = await page.inputValue('input[name=w_margin]');
+  check('score métier : poids gardés quand on enregistre la pertinence', marginKept === '35', marginKept);
   await page.check('input[name=biz_importance][value=low]');
   await page.fill('input[name=w_margin]', '20');
   await page.click('.sticky-actions button.btn:not(.btn-light)');
@@ -331,6 +358,24 @@ fs.mkdirSync(OUT, { recursive: true });
   await page.screenshot({ path: OUT + '/20-projets.png', fullPage: false });
   await Promise.all([page.waitForNavigation(), page.selectOption('.project-switch select', { label: 'Projet Test' })]);
   check('projets : sélecteur → projet Test actif', (await page.textContent('.project-chip')).includes('Projet Test'));
+  // Session perdue (navigateur fermé, session expirée) : reconnexion par « rester connecté » sur le projet choisi, pas sur Production
+  const ctxCookies = await page.context().cookies();
+  await page.context().clearCookies();
+  await page.context().addCookies(ctxCookies.filter((c) => c.name !== 'DFADMIN'));
+  await page.goto(BASE + '/admin/redirects');
+  check('projets : après perte de la session, le projet choisi est gardé', (await page.textContent('.project-chip')).includes('Projet Test'), await page.textContent('.project-chip'));
+  // Page ouverte sur Test, projet changé ailleurs (autre onglet) : l'enregistrement est refusé, rien n'est modifié en Production
+  await page.goto(BASE + '/admin/settings');
+  const tab2 = await page.context().newPage();
+  await tab2.goto(BASE + '/admin/projects');
+  await Promise.all([tab2.waitForNavigation(), tab2.selectOption('.project-switch select', { label: 'Production' })]);
+  await tab2.close();
+  await Promise.all([page.waitForNavigation(), page.click('.st-foot button.btn')]);
+  const staleMsg = await page.textContent('body');
+  check('projets : formulaire d\'un autre projet refusé (rien enregistré)', staleMsg.includes('Rien n\'a été enregistré') && staleMsg.includes('Projet Test')
+    && (await page.textContent('.project-chip')).includes('Production'), staleMsg.slice(0, 300));
+  await page.screenshot({ path: OUT + '/projets-garde-fou.png', fullPage: false });
+  await Promise.all([page.waitForNavigation(), page.selectOption('.project-switch select', { label: 'Projet Test' })]);
   await page.goto(BASE + '/admin/redirects');
   check('projets : redirection propre au projet Test', (await page.textContent('table')).includes('bonjour test'));
   await page.goto(BASE + '/admin/projects/copy');
@@ -1035,7 +1080,7 @@ fs.mkdirSync(OUT, { recursive: true });
   await nc.route(/\/sw\.js$/, (r) => r.fulfill({ contentType: 'application/javascript', body: "importScripts('" + BASE + "/widget/push-sw.js');" }));
   // le service d'envoi réel du navigateur (Google…) n'est pas joignable ici, et Chromium sans affichage refuse toujours les notifications :
   // accord du navigateur et abonnement simulés, avec les clés du test
-  await np.addInitScript((sub) => {
+  const pushStub = (sub) => {
     if (!window.PushManager || !window.Notification) { return; }
     let perm = 'default';
     Object.defineProperty(Notification, 'permission', { configurable: true, get: function () { return perm; } });
@@ -1047,7 +1092,8 @@ fs.mkdirSync(OUT, { recursive: true });
         unsubscribe: function () { current = null; return Promise.resolve(true); } };
       return Promise.resolve(current);
     };
-  }, fakeSub);
+  };
+  await np.addInitScript(pushStub, fakeSub);
   await np.goto(BASE + '/boutique/plongee.html');
   await np.waitForSelector('.df-push', { timeout: 8000 });
   const invite = await np.textContent('.df-push');
@@ -1060,6 +1106,25 @@ fs.mkdirSync(OUT, { recursive: true });
   await page.goto(BASE + '/admin/push/settings');
   check('notifications : invitation affichée (avec croix de fermeture), accord du navigateur, abonnement enregistré', hasClose && invite.includes('Ne ratez aucune bonne affaire')
     && /Abonnés\s*1(?!\d)/.test(await page.textContent('.cards')), invite);
+  // Cloche : réglage « Cacher la cloche une fois le visiteur abonné » (activé par défaut) : montrée avant, retirée dès l'accord
+  await page.check('input[name=push_form][value=bell]');
+  const bellHideDefault = await page.isChecked('input[name=push_bell_hide]');
+  await Promise.all([page.waitForNavigation(), page.click('.ps-form .cr-foot button.btn')]);
+  const [bc, bp] = await carCtx();
+  await bc.grantPermissions(['notifications'], { origin: BASE });
+  await bc.route(/\/sw\.js$/, (r) => r.fulfill({ contentType: 'application/javascript', body: "importScripts('" + BASE + "/widget/push-sw.js');" }));
+  await bp.addInitScript(pushStub, fakeSub);
+  await bp.goto(BASE + '/boutique/plongee.html');
+  await bp.waitForSelector('.df-push-bell', { timeout: 8000 });
+  await bp.click('.df-push-bell');
+  await bp.click('.df-push-yes');
+  await bp.waitForSelector('.df-push-thanks', { timeout: 8000 });
+  await bp.waitForSelector('.df-push-bell', { state: 'detached', timeout: 8000 }).catch(() => {});
+  const bellGone = await bp.locator('.df-push-bell').count() === 0;
+  await bc.close();
+  check('notifications : cloche cachée une fois abonné (réglage activé par défaut)', bellHideDefault && bellGone, JSON.stringify([bellHideDefault, bellGone]));
+  await page.check('input[name=push_form][value=banner_bottom]');
+  await Promise.all([page.waitForNavigation(), page.click('.ps-form .cr-foot button.btn')]);
   await page.goto(BASE + '/admin/push/edit');
   await page.fill('input[name=title]', 'Test e2e');
   await page.fill('textarea[name=body]', 'Message de test');

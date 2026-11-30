@@ -48,7 +48,7 @@
 </table>
 
 <h2>Produits les plus cliqués</h2>
-<p class="muted">Les clics des 30 derniers jours peuvent faire remonter un produit dans les résultats : critère « Clics » dans <a href="<?= e(url('/admin/relevance')) ?>">Pertinence &amp; classement</a>.</p>
+<p class="muted">Les clics des 30 derniers jours peuvent faire remonter un produit dans les résultats : critère « Clics » dans <a href="<?= e(url('/admin/business-score')) ?>">Score métier</a>.</p>
 <table class="table compact">
   <thead><tr><th></th><th>Produit</th><th>SKU</th><th class="num">Clics</th><th class="num">Requêtes différentes</th><th class="num">Position moy.</th><th>Dernières requêtes</th></tr></thead>
   <tbody>

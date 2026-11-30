@@ -35,6 +35,8 @@ final class App
         'POST /admin/boost-rules/delete' => [BoostRulesController::class, 'delete'],
         'GET /admin/relevance' => [RelevanceController::class, 'index'],
         'POST /admin/relevance/save' => [RelevanceController::class, 'save'],
+        'GET /admin/business-score' => [RelevanceController::class, 'business'],
+        'POST /admin/business-score/save' => [RelevanceController::class, 'saveBusiness'],
         'POST /admin/project' => [ProjectsController::class, 'switch'],
         'GET /admin/projects' => [ProjectsController::class, 'index'],
         'POST /admin/projects/create' => [ProjectsController::class, 'create'],
@@ -186,17 +188,34 @@ final class App
             Response::redirect(url('/admin/login'));
             return;
         }
-        // Projet choisi dans le sélecteur (mémorisé en session)
+        // Projet choisi dans le sélecteur : session, sinon cookie (session recréée : navigateur fermé, session expirée),
+        // sinon le premier projet. Jamais de retour silencieux sur la production quand un autre projet était choisi.
         $pid = (int) ($_SESSION['project_id'] ?? 0);
         if (\DeepFind\Project::find($pid) === null) {
-            $pid = \DeepFind\Project::defaultId();
+            $pid = Auth::rememberedProject();
+            if (\DeepFind\Project::find($pid) === null) {
+                $pid = \DeepFind\Project::defaultId();
+            }
             $_SESSION['project_id'] = $pid;
         }
         \DeepFind\Project::use($pid);
+        // Formulaire ouvert sur un autre projet ou une autre langue que ceux en cours : refusé, rien n'est enregistré
+        if ($method === 'POST' && !in_array($path, ['/admin/project', '/admin/lang'], true) && ($scope = Auth::scopeMismatch()) !== null) {
+            $from = \DeepFind\Project::find($scope['project']);
+            Auth::flash('error', sprintf('Rien n\'a été enregistré : cette page avait été ouverte sur le projet « %s » (%s), mais le projet actif est maintenant « %s » (%s). '
+                . 'Vérifiez le projet en haut à gauche, puis recommencez.', $from['name'] ?? '?', strtoupper($scope['lang']), \DeepFind\Project::current()['name'], strtoupper(Auth::lang())));
+            if (str_contains((string) ($_SERVER['HTTP_ACCEPT'] ?? ''), 'application/json') || str_contains((string) ($_SERVER['CONTENT_TYPE'] ?? ''), 'application/json')) {
+                Response::json(['error' => 'Le projet actif a changé depuis l\'ouverture de cette page : rechargez-la avant d\'enregistrer. Rien n\'a été enregistré.'], 409);
+                return;
+            }
+            Response::redirect(url('/admin'));
+            return;
+        }
         if ($path === '/admin/lang' && $method === 'POST') {
             $l = (string) ($_POST['lang'] ?? '');
             if (in_array($l, Auth::langs(), true)) {
                 $_SESSION['lang'] = $l;
+                Auth::rememberScope(null, $l);
             }
             $back = (string) ($_POST['back'] ?? '');
             Response::redirect(str_starts_with($back, '/') && !str_starts_with($back, '//') ? $back : url('/admin'));

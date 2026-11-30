@@ -134,14 +134,61 @@ final class Auth
         ];
     }
 
+    /**
+     * Jeton des formulaires : jeton de la session, suivi du projet et de la langue de la page (« jeton.projet.langue »).
+     * Un formulaire ouvert sur un projet (ex. Test) ne peut pas enregistrer dans un autre (ex. Production) si le projet
+     * courant a changé entre-temps (autre onglet, session expirée puis reconnexion…) : voir scopeMismatch().
+     */
     public static function csrf(): string
     {
-        return $_SESSION['csrf'] ??= bin2hex(random_bytes(16));
+        $base = $_SESSION['csrf'] ??= bin2hex(random_bytes(16));
+        return $base . '.' . \DeepFind\Project::id() . '.' . self::lang();
     }
 
+    /** Jeton de la session valable (quel que soit le projet de la page). */
     public static function checkCsrf(): bool
     {
-        return is_string($_POST['_csrf'] ?? null) && hash_equals(self::csrf(), $_POST['_csrf']);
+        $posted = $_POST['_csrf'] ?? null;
+        $base = $_SESSION['csrf'] ?? null;
+        return is_string($posted) && is_string($base) && hash_equals($base, explode('.', $posted)[0]);
+    }
+
+    /**
+     * Projet / langue de la page d'où vient le formulaire, s'ils diffèrent des actuels ; null si identiques.
+     * @return ?array{project:int, lang:string}
+     */
+    public static function scopeMismatch(): ?array
+    {
+        $parts = explode('.', (string) ($_POST['_csrf'] ?? ''));
+        if (count($parts) !== 3) {
+            return null; // ancien jeton (page ouverte avant la mise à jour) : pas de projet connu
+        }
+        $pid = (int) $parts[1];
+        $lang = (string) $parts[2];
+        return $pid !== \DeepFind\Project::id() || $lang !== self::lang() ? ['project' => $pid, 'lang' => $lang] : null;
+    }
+
+    // ------------------------------------------------------------------ Projet et langue gardés au-delà de la session
+
+    private const PROJECT_COOKIE = 'DFADMIN_PROJECT';
+    private const LANG_COOKIE = 'DFADMIN_LANG';
+
+    /** Projet et langue choisis : gardés aussi dans un cookie (1 an), repris quand la session est recréée (navigateur fermé, session expirée). */
+    public static function rememberScope(?int $projectId = null, ?string $lang = null): void
+    {
+        $opts = ['expires' => time() + 365 * 86400] + self::cookieOptions();
+        if ($projectId !== null) {
+            setcookie(self::PROJECT_COOKIE, (string) $projectId, $opts);
+        }
+        if ($lang !== null) {
+            setcookie(self::LANG_COOKIE, $lang, $opts);
+        }
+    }
+
+    /** Projet gardé dans le cookie (0 si aucun). */
+    public static function rememberedProject(): int
+    {
+        return (int) ($_COOKIE[self::PROJECT_COOKIE] ?? 0);
     }
 
     public static function flash(string $type, string $msg): void
@@ -160,7 +207,7 @@ final class Auth
     public static function lang(): string
     {
         $langs = self::langs();
-        $l = (string) ($_SESSION['lang'] ?? $langs[0]);
+        $l = (string) ($_SESSION['lang'] ?? $_COOKIE[self::LANG_COOKIE] ?? $langs[0]);
         return in_array($l, $langs, true) ? $l : $langs[0];
     }
 

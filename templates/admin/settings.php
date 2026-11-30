@@ -11,7 +11,7 @@ $units = [
     'cache_ttl' => 's', 'facet_values_limit' => 'valeurs', 'log_retention_days' => 'jours', 'max_drop_percent' => '%',
 ];
 ?>
-<p class="muted">Les critères de classement (stock, marge, popularité…) se règlent dans <a href="<?= e(url('/admin/relevance')) ?>">Pertinence &amp; classement</a>.</p>
+<p class="muted">Les critères de classement (stock, marge, popularité…) se règlent dans <a href="<?= e(url('/admin/business-score')) ?>">Score métier</a>.</p>
 <form method="post" action="<?= e(url('/admin/settings/save')) ?>" class="form st">
   <?= csrf_field() ?>
   <?php foreach ($groups as $group => $names): ?>
