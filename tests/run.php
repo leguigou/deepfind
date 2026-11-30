@@ -878,6 +878,9 @@ if ($base) {
     $fh = array_column($SS::arrangeFacets([['code' => 'category', 'label' => 'Catégories', 'values' => $catVals]], 'fr')[0]['values'], 'value');
     $hiddenSaved = $WC::filters('fr')[0]['hidden'] ?? null;
     $onlyHidden = $SS::arrangeFacets([['code' => 'category', 'label' => 'Catégories', 'values' => [['value' => 'DESTOCKAGE', 'count' => 3, 'selected' => false]]]], 'fr');
+    check('filtres : valeurs masquées avec joker « * » (contient, commence par, finit par)', $SS::isHiddenValue('Grandes Soldes d\'été', ['*soldes*'])
+        && $SS::isHiddenValue('Soldes hiver', ['soldes*']) && !$SS::isHiddenValue('Grandes soldes', ['soldes*']) && $SS::isHiddenValue('Fin de soldes', ['*SOLDÉS'])
+        && !$SS::isHiddenValue('Plongée', ['*soldes*', '*', '']) && $SS::isHiddenValue('Déstockage', ['destockage']) && !$SS::isHiddenValue('Déstockage été', ['destockage']));
     check('filtres : valeurs masquées (accents et majuscules ignorés, sans doublon ; valeur cochée gardée ; filtre vide retiré par l\'appelant)',
         $hiddenSaved === ['Déstockage', 'soldes'] && $fh === ['Soldes', 'Plongée', 'Pêche'] && $onlyHidden[0]['values'] === [], json_encode([$hiddenSaved, $fh]));
     $WC::activateLayer($l2, false);
