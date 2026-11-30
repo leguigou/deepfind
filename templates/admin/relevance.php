@@ -1,7 +1,6 @@
 <?php
 use DeepFind\Search\Relevance;
 $w = static fn (string $k) => e($values[$k] ?? '');
-$pending = $weightsChangedAt !== '' && ($lastFull === '' || $lastFull < $weightsChangedAt);
 $toggle = static function (string $name, bool $on, string $title, string $help): void { ?>
     <label class="toggle toggle-block">
       <input type="checkbox" role="switch" name="<?= e($name) ?>" value="1" <?= $on ? 'checked' : '' ?>>
@@ -18,18 +17,7 @@ $radios = static function (string $name, array $options, string $current): void 
     <?php endforeach;
 };
 ?>
-<div class="card explain">
-  <h3>Comment un produit est classé</h3>
-  <ol>
-    <li><strong>Correspondance des mots</strong> : tous les mots de la recherche doivent être trouvés (réglage 1).</li>
-    <li><strong>Tri choisi par le visiteur</strong> (prix, nouveautés) ; sinon, si l'option est activée, les <strong>ruptures passent en fin de liste</strong>.</li>
-    <li><strong>Fautes de frappe</strong> (moins il y en a, mieux c'est) et <strong>proximité</strong> des mots entre eux.</li>
-    <li><strong>Champ où le mot a été trouvé</strong> : l'ordre du réglage 2 (un mot dans le nom compte plus que dans la description).</li>
-    <li><strong>Exactitude</strong> (mot complet plutôt que début de mot).</li>
-    <li><strong>Score métier</strong> : stock, marge, popularité, clics, nouveauté, boosts (réglages 3 et 4).</li>
-  </ol>
-  <p class="muted">Les produits mis en avant par un <a href="<?= e(url('/admin/custom-results')) ?>">résultat personnalisé</a> passent avant tout cela. Vérifiez l'effet de vos réglages dans l'<a href="<?= e(url('/admin/preview')) ?>">aperçu interne</a> (pertinence et score de chaque produit).</p>
-</div>
+<?php $focus = 'search'; include __DIR__ . '/_ranking_explain.php'; ?>
 
 <form method="post" action="<?= e(url('/admin/relevance/save')) ?>" class="form has-fixed-actions">
   <?= csrf_field() ?>
@@ -79,38 +67,7 @@ $radios = static function (string $name, array $options, string $current): void 
         'Un produit dont le NOM contient le mot passe devant un produit qui ne le contient que dans sa description, même avec moins de fautes de frappe. Recommandé si des produits « hors sujet » remontent à cause de leur description.'); ?>
   </div>
 
-  <h2>3. Score métier : ce que vous voulez mettre en avant</h2>
-  <?php if ($pending): ?><div class="flash flash-warn">Des poids ont été modifiés le <?= fmt_dt($weightsChangedAt) ?> mais les scores n'ont pas encore été recalculés.</div><?php endif; ?>
-  <p class="muted">Score = stock × poids + marge (0 à 1) × poids + popularité (0 à 1) × poids + clics (0 à 1) × poids + nouveauté × poids + boost (-10 à +10) × poids.
-    Mettez 0 pour ignorer un critère. Pour mettre en avant des produits, utilisez les <a href="<?= e(url('/admin/boost-rules')) ?>">règles de boost</a>.</p>
-  <div class="card grid4 weights">
-    <label>En stock <input name="w_stock" value="<?= $w('w_stock') ?>" inputmode="decimal"><small class="muted">points si le produit est en stock</small></label>
-    <label>Rentabilité <input name="w_margin" value="<?= $w('w_margin') ?>" inputmode="decimal"><small class="muted">× taux de marge (0,40 → 40 % du poids)</small></label>
-    <label>Popularité (ventes) <input name="w_popularity" value="<?= $w('w_popularity') ?>" inputmode="decimal"><small class="muted">× ventes 30 j du flux (échelle logarithmique)</small></label>
-    <label>Clics dans la recherche <input name="w_clicks" value="<?= $w('w_clicks') ?>" inputmode="decimal"><small class="muted">× clics 30 j sur le produit depuis le widget</small></label>
-    <label>Nouveauté <input name="w_new" value="<?= $w('w_new') ?>" inputmode="decimal"><small class="muted">points si créé il y a moins de N jours</small></label>
-    <label>Boost (par niveau) <input name="w_manual_boost" value="<?= $w('w_manual_boost') ?>" inputmode="decimal"><small class="muted">× boost du flux + boost de l'extranet</small></label>
-    <label>Ventes 30 j = popularité max. <input name="popularity_ref" value="<?= $w('popularity_ref') ?>" inputmode="decimal"><small class="muted">au-delà, plafonnée à 1</small></label>
-    <label>Clics 30 j = max. <input name="clicks_ref" value="<?= $w('clicks_ref') ?>" inputmode="decimal"><small class="muted">au-delà, plafonnés à 1</small></label>
-    <label>« Nouveau » pendant (jours) <input name="new_days" value="<?= $w('new_days') ?>" inputmode="numeric"><small class="muted">aussi le badge « Nouveau » du widget</small></label>
-  </div>
-  <div class="card">
-    <?php $toggle('scores_nightly', ($values['scores_nightly'] ?? '1') === '1', 'Recalcul automatique des scores chaque nuit (4 h 30)',
-        'Prend en compte les clics des 30 derniers jours, les boosts datés et les poids modifiés, sans retélécharger les flux.'); ?>
-  </div>
-
-  <h2>4. Importance du score métier face à la pertinence</h2>
-  <div class="card">
-    <?php $radios('biz_importance', Relevance::IMPORTANCE, $importance); ?>
-    <?php $toggle('out_of_stock_last', ($values['out_of_stock_last'] ?? '1') === '1', 'Ruptures en fin de liste',
-        'À pertinence égale (mêmes mots trouvés), les produits en stock passent toujours devant.'); ?>
-    <p class="muted small">Appliqué immédiatement.</p>
-  </div>
-
   <div class="fixed-actions sticky-actions actions-end">
-    <?php if ($sources): ?>
-    <button class="btn btn-light" name="reindex" value="1">Enregistrer et recalculer les scores</button>
-    <?php endif; ?>
     <button class="btn">Enregistrer</button>
   </div>
 </form>

@@ -35,6 +35,8 @@ final class App
         'POST /admin/boost-rules/delete' => [BoostRulesController::class, 'delete'],
         'GET /admin/relevance' => [RelevanceController::class, 'index'],
         'POST /admin/relevance/save' => [RelevanceController::class, 'save'],
+        'GET /admin/business-score' => [RelevanceController::class, 'business'],
+        'POST /admin/business-score/save' => [RelevanceController::class, 'saveBusiness'],
         'POST /admin/project' => [ProjectsController::class, 'switch'],
         'GET /admin/projects' => [ProjectsController::class, 'index'],
         'POST /admin/projects/create' => [ProjectsController::class, 'create'],

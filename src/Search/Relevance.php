@@ -7,7 +7,7 @@ namespace DeepFind\Search;
 use DeepFind\Settings;
 
 /**
- * Réglages de pertinence modifiables dans l'extranet (page « Pertinence & classement ») :
+ * Réglages de pertinence modifiables dans l'extranet (pages « Pertinence de la recherche » et « Score métier ») :
  *  - ordre d'importance des champs pour la recherche texte (un mot trouvé dans le nom compte plus que dans la description) ;
  *  - importance du score métier (stock, marge, popularité, nouveauté, boost) face à la pertinence texte.
  */

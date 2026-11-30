@@ -18,7 +18,8 @@ L'extranet s'utilise depuis `/admin`, avec le jeton `ADMIN_TOKEN`. La connexion 
 |  | [Articles de blog](../catalogue/articles-de-blog) | Articles importés depuis le flux du blog : image, titre, catégories, date, lien ; recherche comme sur le site, filtre par catégorie |
 |  | [Aperçu interne](../recherche-et-pertinence/pertinence-et-classement) | Résultats avec **marge, score métier, ventes, règles appliquées**, boost rapide, épinglage, désactivation |
 |  | [Robots & blocages](../exploitation/anti-robots) | IP les plus actives, requêtes répétées, alertes, blocage et déblocage |
-| **Optimisations** | [Pertinence & classement](../recherche-et-pertinence/pertinence-et-classement) | Correspondance des mots, importance des champs, score métier |
+| **Optimisations** | [Pertinence de la recherche](../recherche-et-pertinence/pertinence-et-classement) | Correspondance des mots, pertinence minimum, importance des champs (glisser-déposer), bonus « mot au début du nom » |
+|  | [Score métier](../recherche-et-pertinence/score-metier) | Poids des critères (stock, marge, ventes, clics, nouveauté, boosts), importance face à la pertinence, ruptures en fin de liste, recalcul des scores |
 |  | [Règles de boost](../recherche-et-pertinence/regles-de-boost) | Coefficients appliqués aux produits qui remplissent des conditions |
 |  | [Synonymes & alias](../recherche-et-pertinence/synonymes) | Une ligne = des mots qui donnent les mêmes résultats, séparés par des virgules (ex. `ecoflow, ecoflau, ecauflo`) ; option « sens unique » (le 1er mot mène aux suivants) ; recherche et modification dans le tableau ; import CSV (`samples/synonymes.csv`) ; l'Aperçu interne indique les synonymes appliqués à une recherche |
 |  | [Redirections](../recherche-et-pertinence/redirections) | Envoyer certaines recherches vers une page |

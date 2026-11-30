@@ -395,7 +395,8 @@ L'extranet s'utilise depuis `/admin`, avec le jeton `ADMIN_TOKEN`. La connexion 
 | | Articles de blog | Articles importés depuis le flux du blog : image, titre, catégories, date, lien ; recherche comme sur le site, filtre par catégorie |
 | | Aperçu interne | Résultats avec **marge, score métier, ventes, règles appliquées**, boost rapide, épinglage, désactivation |
 | | Robots & blocages | IP les plus actives, requêtes répétées, alertes, blocage et déblocage |
-| **Optimisations** | Pertinence & classement | Correspondance des mots, importance des champs, score métier (section 8) |
+| **Optimisations** | Pertinence de la recherche | Correspondance des mots, importance des champs, bonus « mot au début du nom » (section 8) |
+| | Score métier | Poids des critères, importance face à la pertinence, ruptures en fin de liste, recalcul des scores (section 8) |
 | | Règles de boost | Coefficients appliqués aux produits qui remplissent des conditions (section 8) |
 | | Synonymes & alias | Une ligne = des mots qui donnent les mêmes résultats, séparés par des virgules (ex. `ecoflow, ecoflau, ecauflo`) ; option « sens unique » (le 1er mot mène aux suivants) ; recherche et modification dans le tableau ; import CSV (`samples/synonymes.csv`). Les produits qui contiennent le mot tapé sortent en premier, ceux trouvés grâce au synonyme ensuite ; l'Aperçu interne indique les synonymes appliqués et s'ils sont actifs dans le moteur ; chaque mot est aussi envoyé sans accent |
 | | Redirections | Envoyer certaines recherches vers une page (section 8) |
@@ -706,7 +707,9 @@ Le favori contient un jeton signé, lié au projet et au layer, valable **7 jour
 
 ## 8. Pertinence et mise en avant
 
-### Pertinence & classement
+### Pertinence de la recherche et score métier
+
+Deux menus : *Optimisations › Pertinence de la recherche* (mots, champs) et *Optimisations › Score métier* (critères commerciaux) ; chacun n'enregistre que ses réglages.
 
 ![Pertinence & classement](docs/screenshots/16-pertinence.png)
 

@@ -43,7 +43,7 @@ fs.mkdirSync(OUT, { recursive: true });
   await page.screenshot({ path: OUT + '/01-dashboard-sombre.png', fullPage: true });
 
   const pages = ['/admin/sources', '/admin/sources/edit?id=1', '/admin/sources/test?id=1', '/admin/imports', '/admin/imports/view?id=1',
-    '/admin/synonyms', '/admin/custom-results', '/admin/custom-results/edit', '/admin/page-rules', '/admin/page-rules/edit', '/admin/banners', '/admin/banners/edit', '/admin/popins', '/admin/popins/edit', '/admin/carousels', '/admin/carousels/edit', '/admin/redirects', '/admin/redirects/edit', '/admin/preview?q=palme', '/admin/preview?q=palme&brand[]=C4&show_disabled=1', '/admin/disabled', '/admin/boost-rules', '/admin/monitor', '/admin/stats', '/admin/audience', '/admin/audience?days=365', '/admin/logs', '/admin/bots',
+    '/admin/synonyms', '/admin/custom-results', '/admin/custom-results/edit', '/admin/page-rules', '/admin/page-rules/edit', '/admin/banners', '/admin/banners/edit', '/admin/popins', '/admin/popins/edit', '/admin/carousels', '/admin/carousels/edit', '/admin/redirects', '/admin/redirects/edit', '/admin/preview?q=palme', '/admin/preview?q=palme&brand[]=C4&show_disabled=1', '/admin/disabled', '/admin/business-score', '/admin/boost-rules', '/admin/monitor', '/admin/stats', '/admin/audience', '/admin/audience?days=365', '/admin/logs', '/admin/bots',
     '/admin/keys', '/admin/variables', '/admin/integration', '/admin/integration?tab=filters', '/admin/integration?tab=sorts', '/admin/settings'];
   for (const p of pages) {
     const resp = await page.goto(BASE + p);
@@ -55,7 +55,7 @@ fs.mkdirSync(OUT, { recursive: true });
   }
   // Bouton « Enregistrer » toujours à droite de sa barre de boutons (fiches, réglages)
   const saveRight = [];
-  for (const p of ['/admin/sources/edit?id=1', '/admin/relevance', '/admin/sources/mapping?id=1', '/admin/audience', '/admin/push/settings', '/admin/campaigns/edit', '/admin/settings']) {
+  for (const p of ['/admin/sources/edit?id=1', '/admin/relevance', '/admin/business-score', '/admin/sources/mapping?id=1', '/admin/audience', '/admin/push/settings', '/admin/campaigns/edit', '/admin/settings']) {
     await page.goto(BASE + p);
     const ok = await page.evaluate(() => {
       const b = Array.prototype.find.call(document.querySelectorAll('main button.btn, .main button.btn'), (x) => /^\s*Enregistrer/.test(x.textContent) && !x.classList.contains('btn-light') && x.offsetParent);
@@ -208,18 +208,26 @@ fs.mkdirSync(OUT, { recursive: true });
   await page.click('form.st .st-foot button.btn');
   check('interrupteur : réactivé', await page.isChecked('input[name=block_bad_user_agents][type=checkbox]'));
 
-  // Pertinence & classement
+  // Optimisations › Pertinence de la recherche, puis Score métier (deux pages, chacune n'enregistre que ses réglages)
   await page.goto(BASE + '/admin/relevance');
-  check('pertinence : page affichée', (await page.textContent('body')).includes('Comment un produit est classé'));
+  check('pertinence : page affichée', (await page.textContent('body')).includes('Comment un produit est classé') && await page.locator('input[name=w_margin]').count() === 0
+    && await page.locator('.explain li.is-focus').count() === 4);
   await page.fill('input[name="fields[brand][pos]"]', '1');
   await page.fill('input[name="fields[name][pos]"]', '2');
+  await page.click('.sticky-actions button.btn:not(.btn-light)');
+  const relTxt = await page.textContent('body');
+  check('pertinence : appliquée au moteur', relTxt.includes('appliqués à') && !relTxt.includes('prochain recalcul des scores'));
+  check('pertinence : nouvel ordre enregistré', (await page.inputValue('input[name="fields[brand][pos]"]')) === '1');
+  await page.goto(BASE + '/admin/business-score');
+  check('score métier : page à part (menu), sans les champs de recherche', await page.locator('input[name="fields[brand][pos]"]').count() === 0
+    && await page.locator('nav.side a[href$="/admin/business-score"]').count() === 1 && await page.locator('.explain li.is-focus').count() === 2);
   await page.check('input[name=biz_importance][value=medium]');
   await page.fill('input[name=w_margin]', '35');
   await page.click('.sticky-actions button.btn:not(.btn-light)');
-  const relTxt = await page.textContent('body');
-  check('pertinence : appliquée au moteur', relTxt.includes('appliqués à'));
-  check('pertinence : avertissement poids (recalcul requis)', relTxt.includes('prochain recalcul des scores'));
-  check('pertinence : nouvel ordre enregistré', (await page.inputValue('input[name="fields[brand][pos]"]')) === '1');
+  const bizTxt = await page.textContent('body');
+  check('pertinence : avertissement poids (recalcul requis)', bizTxt.includes('prochain recalcul des scores') && page.url().endsWith('/admin/business-score'));
+  await page.screenshot({ path: OUT + '/13b-score-metier.png', fullPage: false });
+  await page.goto(BASE + '/admin/relevance');
   await page.screenshot({ path: OUT + '/13-pertinence.png', fullPage: false });
   // glisser-déposer : la dernière ligne amenée en tête, rangs renumérotés (non enregistré)
   const rankRows = page.locator('[data-rank-list] tr[data-rank-row]');
@@ -238,6 +246,10 @@ fs.mkdirSync(OUT, { recursive: true });
   await page.reload();
   await page.fill('input[name="fields[brand][pos]"]', '2');
   await page.fill('input[name="fields[name][pos]"]', '1');
+  await page.click('.sticky-actions button.btn:not(.btn-light)');
+  await page.goto(BASE + '/admin/business-score');
+  const marginKept = await page.inputValue('input[name=w_margin]');
+  check('score métier : poids gardés quand on enregistre la pertinence', marginKept === '35', marginKept);
   await page.check('input[name=biz_importance][value=low]');
   await page.fill('input[name=w_margin]', '20');
   await page.click('.sticky-actions button.btn:not(.btn-light)');
