@@ -18,6 +18,7 @@
   <div class="brand"><?= logo_svg() ?><span class="brand-text">Deep<span>Find</span></span></div>
   <p class="muted">Extranet de gestion du moteur de recherche</p>
   <?php if ($error): ?><div class="flash flash-error"><?= e($error) ?></div><?php endif; ?>
+  <?php foreach (\DeepFind\Admin\Auth::takeFlash() as [$fType, $fMsg]): ?><div class="flash flash-<?= e($fType) ?>"><?= e($fMsg) ?></div><?php endforeach; ?>
   <label>Jeton d'accès
     <input type="password" name="token" required autofocus>
   </label>

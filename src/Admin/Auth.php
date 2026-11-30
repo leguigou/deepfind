@@ -27,6 +27,15 @@ final class Auth
         }
         ini_set('session.use_strict_mode', '1');
         ini_set('session.use_only_cookies', '1');
+        // Sessions dans var/sessions, gardées 2 h d'inactivité (IDLE) : le dossier système de PHP est vidé par le système
+        // après 24 min (session.gc_maxlifetime par défaut), d'où « Jeton de formulaire expiré » sur une page restée ouverte.
+        $dir = \DeepFind\Config::varDir('sessions');
+        if (is_dir($dir) && is_writable($dir)) {
+            ini_set('session.save_path', $dir);
+            ini_set('session.gc_maxlifetime', (string) (self::IDLE + 600));
+            ini_set('session.gc_probability', '1');
+            ini_set('session.gc_divisor', '100');
+        }
         session_name('DFADMIN');
         session_set_cookie_params(['lifetime' => 0] + self::cookieOptions());
         session_start();

@@ -168,10 +168,37 @@ final class App
         header('Cache-Control: no-store');
 
         Auth::start();
-        if ($method === 'POST' && !Auth::checkCsrf()) {
-            http_response_code(400);
-            echo 'Jeton de formulaire expiré : revenez en arrière et rechargez la page.';
+        if ($method === 'POST' && $path === '/admin/login' && !Auth::checkCsrf()) {
+            Auth::flash('error', 'Page de connexion restée ouverte trop longtemps : saisissez de nouveau le jeton.');
+            Response::redirect(url('/admin/login'));
             return;
+        }
+        if ($method === 'POST' && !Auth::checkCsrf()) {
+            // Jeton inconnu : session expirée pendant que la page était ouverte. Reconnexion par « rester connecté » si possible
+            // (les cookies de l'extranet sont SameSite=Strict : un autre site ne peut pas envoyer ce formulaire).
+            if (!Auth::check(true)) {
+                Auth::flash('error', 'Votre session a expiré : reconnectez-vous. Rien n\'a été enregistré.');
+                Response::redirect(url('/admin/login'));
+                return;
+            }
+            // Cookie « rester connecté » valable et formulaire envoyé depuis l'extranet lui-même (même adresse) : enregistré
+            // normalement, rien n'est perdu. Le projet et la langue de la page restent vérifiés plus bas (scopeMismatch).
+            // Changer de projet ou de langue : toujours appliqué.
+            $origin = (string) ($_SERVER['HTTP_ORIGIN'] ?? $_SERVER['HTTP_REFERER'] ?? '');
+            $originHost = (string) parse_url($origin, PHP_URL_HOST) . (parse_url($origin, PHP_URL_PORT) ? ':' . parse_url($origin, PHP_URL_PORT) : '');
+            $fromAdmin = $origin !== '' && strcasecmp($originHost, (string) ($_SERVER['HTTP_HOST'] ?? '')) === 0
+                && count(explode('.', (string) ($_POST['_csrf'] ?? ''))) === 3;
+            if (!$fromAdmin && !in_array($path, ['/admin/project', '/admin/lang'], true)) {
+                Auth::flash('warn', 'Votre session avait expiré pendant que la page était ouverte : rien n\'a été enregistré. La page a été rechargée, recommencez.');
+                $ref = (string) ($_SERVER['HTTP_REFERER'] ?? '');
+                $refPath = (string) (parse_url($ref, PHP_URL_PATH) ?? '');
+                $refQuery = (string) (parse_url($ref, PHP_URL_QUERY) ?? '');
+                $base = rtrim((string) \DeepFind\Config::get('APP_BASE_PATH', ''), '/');
+                $refHost = (string) parse_url($ref, PHP_URL_HOST) . (parse_url($ref, PHP_URL_PORT) ? ':' . parse_url($ref, PHP_URL_PORT) : '');
+                $sameHost = $ref === '' || strcasecmp($refHost, (string) ($_SERVER['HTTP_HOST'] ?? '')) === 0;
+                Response::redirect($sameHost && str_starts_with($refPath, $base . '/admin') ? $refPath . ($refQuery !== '' ? '?' . $refQuery : '') : url('/admin'));
+                return;
+            }
         }
 
         if ($path === '/admin/login') {

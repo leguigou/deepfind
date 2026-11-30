@@ -376,6 +376,33 @@ fs.mkdirSync(OUT, { recursive: true });
     && (await page.textContent('.project-chip')).includes('Production'), staleMsg.slice(0, 300));
   await page.screenshot({ path: OUT + '/projets-garde-fou.png', fullPage: false });
   await Promise.all([page.waitForNavigation(), page.selectOption('.project-switch select', { label: 'Projet Test' })]);
+  // Session expirée pendant que la page était ouverte : changer de projet fonctionne quand même (reconnexion « rester connecté »)
+  const dropSession = async () => {
+    const cks = await page.context().cookies();
+    await page.context().clearCookies();
+    await page.context().addCookies(cks.filter((c) => c.name !== 'DFADMIN'));
+  };
+  await page.goto(BASE + '/admin/settings');
+  await dropSession();
+  await Promise.all([page.waitForNavigation(), page.selectOption('.project-switch select', { label: 'Production' })]);
+  const swBody = await page.textContent('body');
+  check('session expirée : changement de projet appliqué (pas de « jeton expiré »)', !swBody.includes('Jeton de formulaire expiré') && (await page.textContent('.project-chip')).includes('Production'), swBody.slice(0, 200));
+  // … et un autre formulaire : cookie « rester connecté » encore valable → enregistré normalement, rien n'est perdu
+  await page.goto(BASE + '/admin/settings');
+  await dropSession();
+  await Promise.all([page.waitForNavigation(), page.click('.st-foot button.btn')]);
+  const exBody = await page.textContent('body');
+  check('session expirée : formulaire enregistré grâce au cookie « rester connecté »', exBody.includes('Paramètres enregistrés') && page.url().includes('/admin/settings'), page.url() + ' ' + exBody.slice(0, 200));
+  // plus aucun cookie de connexion : retour à la connexion avec un message, rien d'enregistré
+  await page.goto(BASE + '/admin/settings');
+  const allCk = await page.context().cookies();
+  await page.context().clearCookies();
+  await page.context().addCookies(allCk.filter((c) => c.name !== 'DFADMIN' && c.name !== 'DFADMIN_REMEMBER'));
+  await Promise.all([page.waitForNavigation(), page.click('.st-foot button.btn')]);
+  check('session et cookie expirés : retour à la connexion avec un message', page.url().includes('/admin/login') && (await page.textContent('body')).includes('Votre session a expiré'));
+  await page.fill('input[name=token]', TOKEN);
+  await Promise.all([page.waitForNavigation(), page.click('button.btn')]);
+  await Promise.all([page.waitForNavigation(), page.selectOption('.project-switch select', { label: 'Projet Test' })]);
   await page.goto(BASE + '/admin/redirects');
   check('projets : redirection propre au projet Test', (await page.textContent('table')).includes('bonjour test'));
   await page.goto(BASE + '/admin/projects/copy');
