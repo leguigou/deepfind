@@ -2,6 +2,8 @@
 
 - *Analyse › Statistiques* : recherches, recherches sans résultat, termes les plus cherchés, clics et taux de clic, sur la période choisie.
 - *Analyse › Journal des recherches* : chaque recherche finale (une par recherche tapée, pas par frappe), avec filtres et export CSV.
+  - **Toutes les recherches sans résultat, sans filtre** : activez **« Sans résultat »** et **« Sans filtre du visiteur »**, choisissez la période, puis **Filtrer** (et **Exporter CSV** si besoin). « Sans résultat » compte aussi les recherches qui n'ont trouvé que des produits approchants (« Aucun résultat exact »). « Sans filtre du visiteur » écarte celles où le visiteur avait choisi une marque, une catégorie, un prix, « en stock »… (un filtre trop restrictif n'est pas un manque du catalogue).
+  - Vue regroupée par mot : *Analyse › Statistiques*, tableau « Recherches sans résultat exact » (les 50 plus fréquentes, avec ajout direct d'un synonyme ou d'une redirection).
 
 ## Journaux et RGPD
 

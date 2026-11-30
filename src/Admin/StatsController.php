@@ -99,7 +99,7 @@ final class StatsController
         $rows = Db::all("SELECT * FROM search_logs WHERE $where ORDER BY id DESC LIMIT $per OFFSET " . (($page - 1) * $per), $params);
         View::render('logs', [
             'active' => 'logs', 'rows' => $rows, 'total' => $total, 'page' => $page, 'pages' => max(1, (int) ceil($total / $per)),
-            'f' => ['q' => $_GET['q'] ?? '', 'ip' => $_GET['ip'] ?? '', 'zero' => $_GET['zero'] ?? '', 'all' => $_GET['all'] ?? '', 'days' => $_GET['days'] ?? '1'],
+            'f' => ['q' => $_GET['q'] ?? '', 'ip' => $_GET['ip'] ?? '', 'zero' => $_GET['zero'] ?? '', 'nofilter' => $_GET['nofilter'] ?? '', 'all' => $_GET['all'] ?? '', 'days' => $_GET['days'] ?? '1'],
         ], 'Journal des recherches');
     }
 
@@ -137,6 +137,10 @@ final class StatsController
         }
         if (!empty($_GET['zero'])) {
             $where[] = '(results = 0 OR approx = 1)';
+        }
+        // recherche seule, sans filtre ni tri choisi par le visiteur (marque, catégorie, prix, en stock…)
+        if (!empty($_GET['nofilter'])) {
+            $where[] = "(filters IS NULL OR filters = '')";
         }
         if (empty($_GET['all'])) {
             $where[] = 'is_final = 1';
