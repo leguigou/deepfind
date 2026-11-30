@@ -1544,3 +1544,5 @@ td.actions form > .btn { vertical-align: middle; }
 .explain li.is-focus { font-weight: 600; }
 .explain li.is-focus::marker { color: var(--accent, #ff4f8b); }
 .explain li:not(.is-focus) { color: var(--muted); }
+/* Cartes successives d'un formulaire : espacées (ex. Score métier : poids puis recalcul de nuit) */
+form > .card + .card { margin-top: 16px; }
