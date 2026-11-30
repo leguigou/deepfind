@@ -650,7 +650,7 @@ final class SearchService
     {
         $conf = [];
         foreach (\DeepFind\Widget\WidgetConfig::filters($lang) as $i => $f) {
-            $conf[$f['code']] = [$i, $f['label'], $f['visible'], $f['limit'], $f['order'], array_flip(array_map([\DeepFind\Text::class, 'fold'], $f['hidden'] ?? []))];
+            $conf[$f['code']] = [$i, $f['label'], $f['visible'], $f['limit'], $f['order'], $f['hidden'] ?? []];
         }
         // filtre non ajouté ou désactivé : plus proposé (une valeur déjà sélectionnée reste appliquée)
         $facets = array_values(array_filter($facets, static fn ($f) => ($conf[$f['code']][2] ?? false)));
@@ -663,7 +663,7 @@ final class SearchService
             // valeurs masquées (ex. « Destockage ») : retirées du filtre seulement, les produits restent ; une valeur déjà cochée reste visible
             $hidden = $conf[$f['code']][5] ?? [];
             if ($hidden !== []) {
-                $f['values'] = array_values(array_filter($f['values'], static fn ($v) => !empty($v['selected']) || !isset($hidden[\DeepFind\Text::fold($v['value'])])));
+                $f['values'] = array_values(array_filter($f['values'], static fn ($v) => !empty($v['selected']) || !self::isHiddenValue((string) $v['value'], $hidden)));
             }
             $byCount = $f['values'];
             usort($byCount, static fn ($a, $b) => $b['count'] <=> $a['count'] ?: strnatcasecmp($a['value'], $b['value']));
@@ -681,6 +681,33 @@ final class SearchService
         unset($f);
         usort($facets, static fn ($a, $b) => ($conf[$a['code']][0] ?? 999) <=> ($conf[$b['code']][0] ?? 999));
         return $facets;
+    }
+
+    /**
+     * Valeur masquée d'un filtre ? Nom exact, ou motif avec « * » : « *soldes* » = contient « soldes », « soldes* » = commence par,
+     * « *soldes » = finit par. Majuscules et accents ignorés.
+     * @param list<string> $patterns
+     */
+    public static function isHiddenValue(string $value, array $patterns): bool
+    {
+        $v = \DeepFind\Text::fold($value);
+        foreach ($patterns as $p) {
+            $p = \DeepFind\Text::fold((string) $p);
+            if ($p === '' || trim($p, '*') === '') {
+                continue;
+            }
+            if (!str_contains($p, '*')) {
+                if ($v === $p) {
+                    return true;
+                }
+                continue;
+            }
+            $re = '/^' . implode('.*', array_map(static fn ($part) => preg_quote($part, '/'), explode('*', $p))) . '$/u';
+            if (preg_match($re, $v) === 1) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static function label(string $code, string $lang): string

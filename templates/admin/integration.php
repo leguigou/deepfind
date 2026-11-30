@@ -164,7 +164,7 @@ $types = WidgetConfig::TYPES;
           </select>
         <?php else: ?><span class="muted">—</span><?php endif; ?></td>
         <td><?php if ($f['appearance'] === 'terms'): ?>
-          <textarea data-f="hidden" class="flt-hidden" rows="1" placeholder="ex. Destockage, Soldes" aria-label="Valeurs masquées de « <?= e($f['label']) ?> »"><?= e(implode(', ', $f['hidden'])) ?></textarea>
+          <textarea data-f="hidden" class="flt-hidden" rows="1" placeholder="ex. Destockage, *soldes*" aria-label="Valeurs masquées de « <?= e($f['label']) ?> »"><?= e(implode(', ', $f['hidden'])) ?></textarea>
         <?php else: ?><span class="muted">—</span><?php endif; ?></td>
         <td><?php if ($f['appearance'] !== 'toggle'): ?>
           <label class="toggle toggle-sm" title="Bloc déplié par défaut (le visiteur peut le replier)"><input type="checkbox" role="switch" data-f="open" <?= $f['open'] ? 'checked' : '' ?> aria-label="« <?= e($f['label']) ?> » déplié par défaut"><span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span></label>
@@ -177,7 +177,7 @@ $types = WidgetConfig::TYPES;
     <?php if (!$filters): ?><tr><td colspan="10" class="muted">Aucun filtre : les visiteurs ne voient que les résultats. Ajoutez-en avec « Ajouter un filtre ».</td></tr><?php endif; ?>
     </tbody>
   </table>
-  <p class="muted small">« Valeurs affichées » : nombre de valeurs visibles dans le filtre (catégories, marques…), les suivantes derrière « + N ». « Ordre des valeurs » : du plus grand nombre de produits au plus petit, ou alphabétique. « Valeurs masquées » : valeurs jamais proposées dans le filtre, séparées par des virgules (ex. « Destockage, Soldes » pour les catégories), sans tenir compte des majuscules ni des accents ; les produits de ces valeurs restent dans les résultats, seule la ligne du filtre disparaît. « Déplié » : bloc ouvert à l'affichage des résultats ; le visiteur peut toujours le replier ou le déplier.
+  <p class="muted small">« Valeurs affichées » : nombre de valeurs visibles dans le filtre (catégories, marques…), les suivantes derrière « + N ». « Ordre des valeurs » : du plus grand nombre de produits au plus petit, ou alphabétique. « Valeurs masquées » : valeurs jamais proposées dans le filtre, séparées par des virgules (ex. « Destockage, Soldes » pour les catégories), sans tenir compte des majuscules ni des accents ; « * » remplace n'importe quel texte : « *soldes* » masque toutes les valeurs qui contiennent « soldes », « soldes* » celles qui commencent par « soldes » ; les produits de ces valeurs restent dans les résultats, seule la ligne du filtre disparaît. « Déplié » : bloc ouvert à l'affichage des résultats ; le visiteur peut toujours le replier ou le déplier.
     « En stock » et « En promotion » s'affichent en haut des résultats (ordinateur). Un filtre désactivé ou retiré n'est plus proposé.</p>
   <div class="form-foot"><button class="btn">Enregistrer</button></div>
 </form>
