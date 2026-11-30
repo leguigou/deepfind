@@ -130,7 +130,9 @@ final class ApiController
                 $approx = !empty($data['approximate']) ? (int) ($data['total'] ?? 0) : 0;
                 $total = $approx > 0 ? 0 : (int) ($data['total'] ?? 0);
                 (new Tracker($ip, $ua, (string) ($_GET['d'] ?? ''), $req->lang))
-                    ->search($req->q, $total, $req->filtersSummary(), $isNew, Tracker::zeroFirst($sid, $isNew, $total), $sid, $approx);
+                    ->search($req->q, $total, $req->filtersSummary(), $isNew,
+                        // « sans résultat » (audience) : seulement sans filtre du visiteur (un filtre trop restrictif n'est pas un manque du catalogue)
+                        Tracker::zeroFirst($sid, $isNew, $req->filtersSummary() === '' ? $total : max(1, $total)), $sid, $approx);
             } catch (\Throwable $e) {
                 error_log('[deepfind] audience : ' . $e->getMessage());
             }

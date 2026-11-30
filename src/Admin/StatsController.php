@@ -18,27 +18,29 @@ final class StatsController
         $pid = \DeepFind\Project::id();
         $p = [$pid, $lang, $since];
         $kpi = Db::one(
-            'SELECT COUNT(*) AS searches, COUNT(DISTINCT query_norm) AS uniq, COALESCE(SUM((results = 0 OR approx = 1)), 0) AS zero,
+            'SELECT COUNT(*) AS searches, COUNT(DISTINCT query_norm) AS uniq, COALESCE(SUM((results = 0 OR approx = 1) AND (filters IS NULL OR CHAR_LENGTH(filters) = 0)), 0) AS zero,
                     COALESCE(AVG(took_ms), 0) AS took, COUNT(DISTINCT sid) AS sessions
              FROM search_logs WHERE project_id = ? AND lang = ? AND created_at >= ? AND is_final = 1',
             $p
         ) ?? [];
         $kpi['clicks'] = (int) Db::value("SELECT COUNT(*) FROM click_logs WHERE project_id = ? AND lang = ? AND created_at >= ? AND doc_type <> 'banner'", $p);
         $top = Db::all(
-            'SELECT l.query_norm, COUNT(*) AS n, ROUND(AVG(l.results)) AS avg_results, SUM(l.results = 0 OR l.approx = 1) AS zero,
+            'SELECT l.query_norm, COUNT(*) AS n, ROUND(AVG(l.results)) AS avg_results, SUM((l.results = 0 OR l.approx = 1) AND (l.filters IS NULL OR CHAR_LENGTH(l.filters) = 0)) AS zero,
                     (SELECT COUNT(*) FROM click_logs c WHERE c.project_id = l.project_id AND c.lang = l.lang AND c.query_norm = l.query_norm AND c.created_at >= ? AND c.doc_type <> \'banner\') AS clicks
              FROM search_logs l WHERE l.project_id = ? AND l.lang = ? AND l.created_at >= ? AND l.is_final = 1
              GROUP BY l.query_norm ORDER BY n DESC LIMIT 50',
             [$since, $pid, $lang, $since]
         );
+        // « Sans résultat » : seulement les recherches sans filtre ni tri du visiteur (marque, catégorie, en stock, en promotion…) :
+        // une recherche filtrée qui ne trouve rien vient d'un filtre trop restrictif, pas d'un manque du catalogue
         $zero = Db::all(
             'SELECT query_norm, COUNT(*) AS n, MAX(created_at) AS last_at, MAX(approx) AS approx, MAX(approx_results) AS approx_results FROM search_logs
-             WHERE project_id = ? AND lang = ? AND created_at >= ? AND is_final = 1 AND (results = 0 OR approx = 1)
+             WHERE project_id = ? AND lang = ? AND created_at >= ? AND is_final = 1 AND (results = 0 OR approx = 1) AND (filters IS NULL OR CHAR_LENGTH(filters) = 0)
              GROUP BY query_norm ORDER BY n DESC LIMIT 50',
             $p
         );
         $daily = Db::all(
-            'SELECT DATE(created_at) AS d, COUNT(*) AS n, SUM((results = 0 OR approx = 1)) AS zero FROM search_logs
+            'SELECT DATE(created_at) AS d, COUNT(*) AS n, SUM((results = 0 OR approx = 1) AND (filters IS NULL OR CHAR_LENGTH(filters) = 0)) AS zero FROM search_logs
              WHERE project_id = ? AND lang = ? AND created_at >= ? AND is_final = 1 GROUP BY DATE(created_at) ORDER BY d',
             $p
         );
@@ -99,7 +101,7 @@ final class StatsController
         $rows = Db::all("SELECT * FROM search_logs WHERE $where ORDER BY id DESC LIMIT $per OFFSET " . (($page - 1) * $per), $params);
         View::render('logs', [
             'active' => 'logs', 'rows' => $rows, 'total' => $total, 'page' => $page, 'pages' => max(1, (int) ceil($total / $per)),
-            'f' => ['q' => $_GET['q'] ?? '', 'ip' => $_GET['ip'] ?? '', 'zero' => $_GET['zero'] ?? '', 'all' => $_GET['all'] ?? '', 'days' => $_GET['days'] ?? '1'],
+            'f' => ['q' => $_GET['q'] ?? '', 'ip' => $_GET['ip'] ?? '', 'zero' => $_GET['zero'] ?? '', 'nofilter' => $_GET['nofilter'] ?? '', 'all' => $_GET['all'] ?? '', 'days' => $_GET['days'] ?? '1'],
         ], 'Journal des recherches');
     }
 
@@ -137,6 +139,10 @@ final class StatsController
         }
         if (!empty($_GET['zero'])) {
             $where[] = '(results = 0 OR approx = 1)';
+        }
+        // recherche seule, sans filtre ni tri choisi par le visiteur (marque, catégorie, prix, en stock…)
+        if (!empty($_GET['nofilter'])) {
+            $where[] = "(filters IS NULL OR CHAR_LENGTH(filters) = 0)";
         }
         if (empty($_GET['all'])) {
             $where[] = 'is_final = 1';
