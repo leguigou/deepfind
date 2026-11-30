@@ -221,6 +221,21 @@ fs.mkdirSync(OUT, { recursive: true });
   check('pertinence : avertissement poids (recalcul requis)', relTxt.includes('prochain recalcul des scores'));
   check('pertinence : nouvel ordre enregistré', (await page.inputValue('input[name="fields[brand][pos]"]')) === '1');
   await page.screenshot({ path: OUT + '/13-pertinence.png', fullPage: false });
+  // glisser-déposer : la dernière ligne amenée en tête, rangs renumérotés (non enregistré)
+  const rankRows = page.locator('[data-rank-list] tr[data-rank-row]');
+  const lastField = await rankRows.last().locator('code').textContent();
+  const nRank = await rankRows.count();
+  await rankRows.nth(nRank - 1).scrollIntoViewIfNeeded();
+  const rankHandle = await rankRows.nth(nRank - 1).locator('.ly-handle').boundingBox();
+  const rankTarget = await rankRows.nth(nRank - 4).boundingBox();
+  await page.mouse.move(rankHandle.x + rankHandle.width / 2, rankHandle.y + rankHandle.height / 2);
+  await page.mouse.down();
+  for (let i = 1; i <= 12; i++) { await page.mouse.move(rankHandle.x + 5, rankHandle.y + (rankTarget.y + 3 - rankHandle.y) * i / 12); }
+  await page.mouse.up();
+  const movedTo = await rankRows.nth(nRank - 4).locator('code').textContent();
+  const ranks = await page.locator('[data-rank-list] input.rank').evaluateAll((i) => i.map((x) => x.value).join(','));
+  check('pertinence : glisser-déposer des champs, rangs renumérotés', movedTo === lastField && ranks === Array.from({ length: nRank }, (_, i) => i + 1).join(','), JSON.stringify([lastField, movedTo, ranks]));
+  await page.reload();
   await page.fill('input[name="fields[brand][pos]"]', '2');
   await page.fill('input[name="fields[name][pos]"]', '1');
   await page.check('input[name=biz_importance][value=low]');

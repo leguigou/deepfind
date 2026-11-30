@@ -72,6 +72,40 @@
   };
 
   document.addEventListener('DOMContentLoaded', function () {
+    // Listes classées par rang (Pertinence › importance des champs) : glisser-déposer des lignes, rangs renumérotés ;
+    // un rang saisi à la main replace aussi la ligne
+    document.querySelectorAll('[data-rank-list]').forEach(function (list) {
+      var dragged = null;
+      var rows = function () { return Array.prototype.slice.call(list.querySelectorAll('[data-rank-row]')); };
+      var renumber = function () { rows().forEach(function (tr, i) { var n = tr.querySelector('input.rank'); if (n) { n.value = i + 1; } }); };
+      rows().forEach(function (tr) {
+        tr.addEventListener('dragstart', function (ev) {
+          if (ev.target.closest && ev.target.closest('input, select, button, label')) { ev.preventDefault(); return; }
+          dragged = tr;
+          tr.classList.add('ly-dragging');
+          ev.dataTransfer.effectAllowed = 'move';
+          try { ev.dataTransfer.setData('text/plain', ''); } catch (e) { /* Firefox exige une donnée */ }
+        });
+        tr.addEventListener('dragend', function () { tr.classList.remove('ly-dragging'); dragged = null; renumber(); });
+        tr.addEventListener('dragover', function (ev) {
+          if (!dragged || dragged === tr) { return; }
+          ev.preventDefault();
+          var r = tr.getBoundingClientRect();
+          list.insertBefore(dragged, ev.clientY > r.top + r.height / 2 ? tr.nextSibling : tr);
+        });
+        var n = tr.querySelector('input.rank');
+        if (n) {
+          n.addEventListener('change', function () {
+            var all = rows();
+            var to = Math.max(1, Math.min(all.length, parseInt(n.value, 10) || 1)) - 1;
+            all.splice(all.indexOf(tr), 1);
+            list.insertBefore(tr, all[to] || null);
+            renumber();
+          });
+        }
+      });
+    });
+
     // Menus « ⋮ » (details.kebab) : un seul ouvert ; pendant l'ouverture, la liste est placée dans <body> (position fixe, sous le bouton,
     // ou au-dessus en bas d'écran) pour ne pas être coupée par un tableau qui défile ni décalée par un effet de flou ; fermeture par clic ailleurs ou Échap
     var kebabs = document.querySelectorAll('details.kebab');

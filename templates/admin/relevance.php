@@ -47,13 +47,14 @@ $radios = static function (string $name, array $options, string $current): void 
   </div>
 
   <h2>2. Importance des champs dans la recherche texte</h2>
-  <p class="muted">Numérotez de 1 (le plus important) au dernier ; désactivez un champ pour qu'il ne soit plus cherchable.
+  <p class="muted">Faites glisser les lignes (poignée ⠿), ou numérotez de 1 (le plus important) au dernier ; désactivez un champ pour qu'il ne soit plus cherchable.
     <strong>Pas de poids chiffré par champ</strong> : Meilisearch classe uniquement par <em>ordre</em> des champs. Pour que cet ordre pèse davantage, activez l'option ci-dessous. Appliqué immédiatement.</p>
   <table class="table compact rel-fields">
-    <thead><tr><th class="num">Rang</th><th>Champ</th><th>Rôle</th><th>Cherchable</th></tr></thead>
-    <tbody>
+    <thead><tr><th class="ly-grip-col"></th><th class="num">Rang</th><th>Champ</th><th>Rôle</th><th>Cherchable</th></tr></thead>
+    <tbody data-rank-list>
     <?php foreach ($fields as $i => $r): [$label, $help, $canDisable] = Relevance::FIELDS[$r['field']]; ?>
-      <tr class="<?= $r['enabled'] ? '' : 'dim' ?>">
+      <tr class="<?= $r['enabled'] ? '' : 'dim' ?>" draggable="true" data-rank-row>
+        <td class="ly-grip"><span class="ly-handle" title="Faire glisser pour changer le rang"><?= admin_icon('grip-vertical') ?></span></td>
         <td class="num"><input type="number" name="fields[<?= e($r['field']) ?>][pos]" value="<?= $i + 1 ?>" min="1" max="20" class="rank" aria-label="Rang de <?= e($label) ?>"></td>
         <td><strong><?= e($label) ?></strong><br><code><?= e($r['field']) ?></code></td>
         <td class="muted"><?= e($help) ?></td>
@@ -63,7 +64,7 @@ $radios = static function (string $name, array $options, string $current): void 
     </tbody>
   </table>
   <div class="card">
-    <div class="grid4">
+    <div class="grid4 grid-top">
       <label>Bonus « mot recherché au début du nom »
         <input name="name_position_weight" value="<?= $w('name_position_weight') ?>" inputmode="decimal">
         <small class="muted">0 = désactivé, 0,5 recommandé, 1 = fort. Un mot de la recherche en 1re position du nom vaut 1, en 2e 1/2, en 3e 1/3…
