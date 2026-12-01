@@ -96,6 +96,9 @@ final class Importer
             $itemEl = (string) ($mapping['item_element'] ?? ($source['kind'] === 'posts' ? 'post' : 'product'));
             $total = XmlItemReader::count($file, [$itemEl]);
             $this->log(sprintf('%d élément(s) <%s> à traiter', $total, $itemEl));
+            if ($type === 'full') {
+                $this->checkStructure($source, $mapping, $file);
+            }
             $this->progress('read', ['items_total' => $total], true);
             if ($source['kind'] === 'posts') {
                 if ($type === 'delta') {
@@ -139,6 +142,41 @@ final class Importer
             'progress_at' => date('Y-m-d H:i:s'),
         ], 'id = ?', [$runId]);
         return Db::one('SELECT * FROM import_runs WHERE id = ?', [$runId]) ?? [];
+    }
+
+    /**
+     * Le fichier ressemble-t-il encore à celui qui a servi au mapping ? Analyse des premiers éléments (rapide) comparée
+     * à la structure relevée à l'enregistrement du mapping : élément produit renommé, champs mappés disparus, nouvelles balises.
+     * Simple signalement dans le rapport : l'import continue (la protection du catalogue reste active).
+     */
+    private function checkStructure(array $source, array $mapping, string $file): void
+    {
+        try {
+            $insp = FeedInspector::inspect($file, (string) ($mapping['item_element'] ?? ''), 300, false);
+            $saved = FeedStructure::decode($source['feed_structure'] ?? null);
+            $cmp = FeedStructure::compare($mapping, (string) $source['kind'], $saved, FeedStructure::fromInspection($insp), true);
+        } catch (\Throwable $e) {
+            $this->log('Vérification de la structure du flux impossible : ' . $e->getMessage());
+            return;
+        }
+        if (!$cmp['changed']) {
+            return;
+        }
+        $this->report['structure'] = [
+            'item' => $cmp['item'],
+            'missing' => $cmp['missing'],
+            'added' => array_slice($cmp['added'], 0, 30),
+            'added_count' => count($cmp['added']),
+        ];
+        if ($cmp['item'] !== null) {
+            $this->log(sprintf('ATTENTION : élément <%s> absent du flux (le fichier contient <%s>) : vérifiez le mapping.', $cmp['item'][0], $cmp['item'][1]));
+        }
+        if ($cmp['missing'] !== []) {
+            $this->log('ATTENTION : champs mappés introuvables dans le flux : ' . implode(', ', array_map(static fn ($m) => $m['label'] . ' (' . $m['path'] . ')', $cmp['missing'])) . '. Vérifiez le mapping.');
+        }
+        if ($cmp['added'] !== []) {
+            $this->log(count($cmp['added']) . ' nouvelle(s) balise(s) dans le flux : ' . implode(', ', array_slice($cmp['added'], 0, 10)) . (count($cmp['added']) > 10 ? '…' : ''));
+        }
     }
 
     // ================================================================== Produits : import complet

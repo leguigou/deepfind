@@ -407,6 +407,9 @@
       showSample(sel);
       sel.addEventListener('change', function () {
         showSample(sel);
+        // balise disparue du fichier : la ligne reste rouge tant que la personne n'a pas choisi elle-même
+        var changed = sel.closest('tr.map-changed');
+        if (changed) { changed.classList.remove('map-changed'); }
         var badge = sel.parentNode.querySelector('.badge-auto');
         if (badge) { badge.remove(); }
       });

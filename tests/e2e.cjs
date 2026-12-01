@@ -195,6 +195,25 @@ fs.mkdirSync(OUT, { recursive: true });
   await page.selectOption('select[name="f[type][path]"]', 'type');
   await page.click('.sticky-actions button.btn');
   check('mapping visuel : champ re-mappé', (await page.inputValue('select[name="f[type][path]"]')) === 'type');
+  check('mapping visuel : même fichier = pas d\'alerte de structure', await page.locator('[data-map-changes]').count() === 0);
+
+  // Changement de fichier : nouvelle adresse => structure comparée à celle du mapping enregistré
+  await page.goto(BASE + '/admin/sources/edit?id=1');
+  const srcUrl = await page.inputValue('input[name=url]');
+  await page.fill('input[name=url]', 'samples/products_fr_flat.xml');
+  await page.click('form.form .cr-foot button.btn:not(.btn-light):not(.btn-danger)');
+  check('nouvelle adresse du flux : invitation à vérifier le mapping', (await page.textContent('body')).includes('Adresse du flux modifiée'));
+  await page.goto(BASE + '/admin/sources/mapping?id=1');
+  const chg = (await page.textContent('[data-map-changes]').catch(() => '')) || '';
+  check('mapping visuel : changement de structure signalé (élément produit, champs disparus)', chg.includes('La structure du fichier a changé') && chg.includes('<product>') && chg.includes('<item>') && chg.includes('introuvable'), chg.slice(0, 300));
+  check('mapping visuel : lignes des champs disparus signalées', await page.locator('tr.map-changed .map-lost').count() > 0);
+  await page.locator('[data-map-changes]').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: OUT + '/09b-mapping-structure-changee.png', fullPage: false });
+  await page.goto(BASE + '/admin/sources/edit?id=1');
+  await page.fill('input[name=url]', srcUrl);
+  await page.click('form.form .cr-foot button.btn:not(.btn-light):not(.btn-danger)');
+  await page.goto(BASE + '/admin/sources/mapping?id=1');
+  check('ancienne adresse remise : plus d\'alerte', await page.locator('[data-map-changes]').count() === 0);
 
   // Paramètres : interrupteurs marche/arrêt
   await page.goto(BASE + '/admin/settings');
@@ -1040,8 +1059,9 @@ fs.mkdirSync(OUT, { recursive: true });
   await page.click('input[name=name]');
   await page.locator('.cp-rules').screenshot({ path: OUT + '/campagne-regles.png' });
   // Mise en avant : message de période après les dates, options affichées quand on active
-  await page.fill('input[name=starts_at]', '2026-12-01');
-  await page.fill('input[name=ends_at]', '2026-12-03');
+  const cpDay = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10); // dates futures : campagne « à venir »
+  await page.fill('input[name=starts_at]', cpDay(30));
+  await page.fill('input[name=ends_at]', cpDay(32));
   const cpWhen = await page.textContent('[data-cp-when]');
   const optHidden = await page.locator('[data-cp-hl-opt=carousels]').isHidden();
   await page.locator('input[name=highlight_carousels]').check({ force: true });

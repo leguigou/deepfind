@@ -42,6 +42,7 @@ final class Migrations
             'scheduled_delta_at' => 'DATETIME NULL AFTER scheduled_full_at',
             'auth_user' => 'VARCHAR(190) NULL AFTER auth_header',
             'auth_password' => 'TEXT NULL AFTER auth_user',
+            'feed_structure' => 'MEDIUMTEXT NULL AFTER mapping',
         ],
         'search_logs' => [
             'project_id' => 'INT UNSIGNED NOT NULL DEFAULT 1 AFTER id',

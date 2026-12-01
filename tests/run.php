@@ -314,6 +314,42 @@ check('pré-sélection : url_key pour l\'URL, special_price pour le prix final, 
     FeedInspector::suggest(['url', 'link', 'product_url', 'url_key'], $fo) === 'url_key'
     && FeedInspector::suggest(['final_price', 'special_price'], $fo) === 'special_price'
     && FeedInspector::suggest(['id', 'entity_id'], $fo) === 'entity_id');
+// Changement de structure du flux : champs mappés disparus, élément produit renommé, nouvelles balises
+use DeepFind\Import\FeedStructure;
+$fsMap = ['item_element' => 'product', 'fields' => ['sku' => ['path' => 'sku'], 'name' => ['path' => 'name'], 'brand' => ['path' => 'brand'],
+    'color' => ['path' => "attributes/attribute[@code='couleur']"], 'adv' => ['path' => 'foo[contains(.,"x")]'], 'fixe' => ['value' => '1']],
+    'variants' => ['path' => 'variants/variant', 'fields' => ['sku' => ['path' => 'sku']]]];
+$fsSaved = FeedStructure::fromInspection($ins);
+$fsSame = FeedStructure::compare($fsMap, 'products', $fsSaved, FeedStructure::fromInspection($ins));
+check('structure : même fichier = aucun changement (XPath avancé et valeur fixe ignorés)', !$fsSame['changed'], json_encode($fsSame));
+$fsFlat = FeedStructure::compare($fsMap, 'products', $fsSaved, FeedStructure::fromInspection($insFlat));
+check('structure : autre fichier = élément produit renommé détecté', $fsFlat['item'] === ['product', 'item'], json_encode($fsFlat['item']));
+$fsMissing = array_column($fsFlat['missing'], 'path');
+check('structure : champs mappés disparus listés (marque, attribut par code, variantes), pas ceux encore présents',
+    in_array('brand', $fsMissing, true) && in_array("attributes/attribute[@code='couleur']", $fsMissing, true) && in_array('variants/variant/sku', $fsMissing, true)
+    && !in_array('sku', $fsMissing, true) && !in_array('name', $fsMissing, true), implode(', ', $fsMissing));
+$fsLess = $fsSaved;
+unset($fsLess['paths']['brand']);
+$fsLess['paths']['nouvelle_balise'] = 80;
+$fsCmp = FeedStructure::compare($fsMap, 'products', $fsLess, $fsSaved);
+check('structure : nouvelles balises et balises disparues', in_array('brand', $fsCmp['added'], true) && in_array('nouvelle_balise', $fsCmp['removed'], true));
+$fsRare = $fsSaved;
+$fsRare['paths']['brand'] = 10;
+$fsNoBrand = $fsSaved;
+unset($fsNoBrand['paths']['brand']);
+check('structure à l\'import (premiers éléments) : balise rare absente non signalée, balise courante signalée',
+    FeedStructure::compare($fsMap, 'products', $fsRare, $fsNoBrand, true)['missing'] === []
+    && array_column(FeedStructure::compare($fsMap, 'products', $fsSaved, $fsNoBrand, true)['missing'], 'path') === ['brand']);
+$fsSrc = ['code' => 'zz_struct_test', 'url' => 'https://exemple.test/a.xml', 'auth_header' => '', 'auth_user' => ''];
+DeepFind\Import\FeedFetcher::forget('zz_struct_test');
+$fsCache = DeepFind\Import\FeedFetcher::cachePath('zz_struct_test', 'full');
+file_put_contents($fsCache, '<a/>');
+$fsRef = new ReflectionMethod(DeepFind\Import\FeedFetcher::class, 'origin');
+file_put_contents($fsCache . '.src', $fsRef->invoke(null, $fsSrc, 'full'));
+check('cache du flux réutilisé seulement pour la même adresse', DeepFind\Import\FeedFetcher::cacheMatches($fsSrc, 'full')
+    && !DeepFind\Import\FeedFetcher::cacheMatches(['url' => 'https://exemple.test/b.xml'] + $fsSrc, 'full'));
+DeepFind\Import\FeedFetcher::forget('zz_struct_test');
+check('cache du flux oublié', !is_file($fsCache) && !is_file($fsCache . '.src'));
 check('transformations saisies', MappingController::transforms('to_float, divide:100') === ['to_float', 'divide:100'] && MappingController::transforms('split:,, trim') === ['split:,', 'trim']);
 $codeOpt = new Mapper(['fields' => ['brand' => ['path' => "attributes/attribute[@code='couleur']"]]]);
 $el = null;
@@ -679,10 +715,12 @@ if ($base) {
     $srcFr = DeepFind\Db::one("SELECT * FROM sources WHERE code = 'produits_fr'");
     $manual = 'SEAC-X-VISION';
     DeepFind\Rules\RulesRepository::addRule('fr', '*', $manual, 'hide', null, '', '');
-    DeepFind\Db::exec("UPDATE sources SET url = 'var/feeds-local/test_moins_un.xml' WHERE id = ?", [$srcFr['id']]);
+    DeepFind\Db::exec("UPDATE sources SET url = 'var/feeds-local/test_moins_un.xml', feed_structure = ? WHERE id = ?",
+        [DeepFind\Text::json(DeepFind\Import\FeedStructure::fromInspection(DeepFind\Import\FeedInspector::inspect(APP_ROOT . '/samples/products_fr.xml'))), $srcFr['id']]);
     $r1 = (new DeepFind\Import\Importer($meiliT))->run(DeepFind\Db::one('SELECT * FROM sources WHERE id = ?', [$srcFr['id']]), 'full', 'cli');
     $rep1 = json_decode((string) $r1['report'], true) ?: [];
     check('flux complet : produit absent compté « désactivé auto » dans l\'écart', $r1['status'] === 'success' && ($rep1['auto_disabled'] ?? -1) === 1 && ($rep1['reactivated'] ?? -1) === 0, json_encode($rep1));
+    check('import : même structure de fichier = pas d\'alerte', !isset($rep1['structure']), json_encode($rep1['structure'] ?? null));
     $kept = $meiliT->fetchDocuments('deepfind_products_fr', 'sku = "' . $gone . '"', 1)[0] ?? null;
     check('flux complet : produit absent gardé dans l\'index, non vendable', $kept !== null && (int) $kept['available'] === 0 && (int) ($kept['absent_since'] ?? 0) > 0);
     DeepFind\CacheVersion::bump();
@@ -691,6 +729,15 @@ if ($base) {
     $intGone = $svc->search(DeepFind\Search\SearchRequest::fromArray(['q' => 'predator', 'lang' => 'fr', 'limit' => 48], true), true, true);
     $g = array_values(array_filter($intGone['products'], static fn ($x) => $x['sku'] === $gone))[0] ?? [];
     check('aperçu : « désactivé auto » distinct de « désactivé manu »', !empty($g['disabled_auto']) && empty($g['disabled_manual']) && !empty($g['disabled']));
+    // fichier dont une balise mappée a été renommée : signalé dans le rapport et le journal, import mené à terme
+    file_put_contents(APP_ROOT . '/var/feeds-local/test_renomme.xml', str_replace(['<brand>', '</brand>'], ['<marque>', '</marque>'], $minus));
+    DeepFind\Db::exec("UPDATE sources SET url = 'var/feeds-local/test_renomme.xml' WHERE id = ?", [$srcFr['id']]);
+    $rB = (new DeepFind\Import\Importer($meiliT))->run(DeepFind\Db::one('SELECT * FROM sources WHERE id = ?', [$srcFr['id']]), 'full', 'cli');
+    $repB = json_decode((string) $rB['report'], true) ?: [];
+    check('import : balise mappée renommée signalée (champ disparu, nouvelle balise)', $rB['status'] === 'success'
+        && array_column($repB['structure']['missing'] ?? [], 'path') === ['brand'] && in_array('marque', $repB['structure']['added'] ?? [], true)
+        , json_encode($repB['structure'] ?? null));
+    @unlink(APP_ROOT . '/var/feeds-local/test_renomme.xml');
     // retour dans le flux : réactivé ; le produit désactivé à la main reste désactivé
     DeepFind\Db::exec("UPDATE sources SET url = ? WHERE id = ?", [$srcFr['url'], $srcFr['id']]);
     $r2 = (new DeepFind\Import\Importer($meiliT))->run(DeepFind\Db::one('SELECT * FROM sources WHERE id = ?', [$srcFr['id']]), 'full', 'cli');

@@ -50,7 +50,7 @@ function select_paths(string $name, array $options, string $selected, string $em
     $html = '<select name="' . e($name) . '" data-sample-select ' . $extraAttrs . '><option value="">' . e($empty) . '</option>';
     $values = array_column($options, 'value');
     if ($selected !== '' && !in_array($selected, $values, true)) {
-        $html .= '<option value="' . e($selected) . '" selected data-sample="">' . e($selected) . ' (actuel, absent de l\'échantillon)</option>';
+        $html .= '<option value="' . e($selected) . '" selected data-sample="">' . e($selected) . ' (actuel, introuvable dans ce fichier)</option>';
     }
     $byGroup = [];
     foreach ($options as $o) {

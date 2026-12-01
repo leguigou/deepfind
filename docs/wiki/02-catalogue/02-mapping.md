@@ -23,6 +23,19 @@
 
 Le résultat est enregistré dans le mapping JSON de la source, qui reste modifiable en **mode avancé**.
 
+## Changement de fichier : structure vérifiée
+
+À chaque enregistrement du mapping, DeepFind **mémorise la structure du fichier** qui a servi (élément produit, balises présentes et leur taux de présence). Si vous changez de fichier ensuite, les écarts sont signalés :
+
+- **Nouvelle adresse du flux** (fiche de la source) : l'ancien téléchargement est oublié, le mapping visuel analyse tout de suite le nouveau fichier (plus besoin d'attendre une heure ou de cliquer « Retélécharger »). Un message orange invite à ouvrir le mapping visuel.
+- **Mapping visuel** : un encadré en haut de l'écran compare le fichier analysé à celui du dernier enregistrement :
+  - **orange** : l'élément produit a changé de nom (ex. `<product>` devenu `<item>`), ou des **champs mappés n'existent plus** dans le fichier. Ces lignes sont en rouge, avec l'ancienne balise (« `brand` n'existe plus dans ce fichier ») ; une balise équivalente est proposée quand il y en a une (badge « auto ») ;
+  - **bleu** : rien de bloquant, mais de **nouvelles balises** sont apparues (à mapper si elles sont utiles) ou des balises non utilisées ont disparu.
+- **Rien n'est modifié** tant que vous ne cliquez pas sur « Enregistrer le mapping » : d'ici là, les imports utilisent l'ancien mapping.
+- **Imports complets** : les 300 premiers éléments du fichier téléchargé sont comparés à la structure mémorisée. En cas d'écart, le journal et la page de l'import affichent un encadré « Le fichier importé ne ressemble plus à celui du mapping », avec un lien vers le mapping. L'import continue (la [protection du catalogue](imports) reste active). Une balise rare (présente sur moins de la moitié des produits) absente de ces 300 éléments n'est pas signalée, pour éviter les fausses alertes.
+- Les chemins avancés (expressions XPath) et les valeurs fixes ne sont pas vérifiés.
+- Pour une source dont le mapping n'a pas été réenregistré depuis cette nouveauté : les champs mappés introuvables sont déjà signalés ; le reste (nouvelles balises) le sera après le prochain enregistrement du mapping.
+
 ## Tester le résultat
 
 **Tester** (liste des flux, ou « Tester le résultat » sur l'écran de mapping) montre les **3 premiers éléments** du flux : XML d'origine, valeurs après mapping et document indexé (produits). Rien n'est indexé.

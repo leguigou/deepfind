@@ -61,6 +61,8 @@ CREATE TABLE IF NOT EXISTS sources (
   auth_user VARCHAR(190) NULL,
   auth_password TEXT NULL,
   mapping MEDIUMTEXT NOT NULL,
+  -- structure du flux (balises, taux de présence) relevée à l'enregistrement du mapping : détection des changements de fichier
+  feed_structure MEDIUMTEXT NULL,
   active TINYINT(1) NOT NULL DEFAULT 1,
   cron_full VARCHAR(100) NULL,
   cron_delta VARCHAR(100) NULL,

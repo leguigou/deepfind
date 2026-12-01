@@ -50,6 +50,7 @@ Le serveur renvoie **toujours le dernier fichier** du widget, quel que soit le n
 | Catalogues › Articles de blog | Nouvelle page : articles importés, recherche, catégories ([Articles de blog](../catalogue/articles-de-blog)) |
 | Catalogues › Aperçu interne | Déplacé depuis Recommandations |
 | Catalogues › Flux & mapping | Blog en **sitemap** (identifiant facultatif, `loc`, `lastmod`, balises à préfixe), page **Tester** plus parlante ([Mapping](../catalogue/mapping), [Formats des flux](../catalogue/formats-des-flux)) |
+| Catalogues › Flux & mapping | **Changement de fichier détecté** : nouvelle adresse analysée tout de suite, champs mappés disparus et nouvelles balises signalés sur le mapping et dans le rapport d'import ([Mapping](../catalogue/mapping)) |
 | Catalogues › Imports | Historique **paginé** ; page d'un import : résumé en 5 cartes, produits vendables et désactivés auto ([Imports](../catalogue/imports)) |
 | Optimisations › Règles de boost | Produit affiché sous chaque SKU, **fiche complète** au clic ([Règles de boost](../recherche-et-pertinence/regles-de-boost)) |
 | Paramètres › Intégration › Filtres | **Valeurs masquées** (ex. catégories « Destockage, Soldes ») ([Layers, filtres et tris](../affichage-du-widget/layers-filtres-et-tris)) |
