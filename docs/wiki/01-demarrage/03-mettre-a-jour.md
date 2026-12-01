@@ -53,5 +53,5 @@ Le serveur renvoie **toujours le dernier fichier** du widget, quel que soit le n
 | Catalogues › Flux & mapping | **Changement de fichier détecté** : nouvelle adresse analysée tout de suite, champs mappés disparus et nouvelles balises signalés sur le mapping et dans le rapport d'import ([Mapping](../catalogue/mapping)) |
 | Catalogues › Imports | Historique **paginé** ; page d'un import : résumé en 5 cartes, produits vendables et désactivés auto ([Imports](../catalogue/imports)) |
 | Optimisations › Règles de boost | Produit affiché sous chaque SKU, **fiche complète** au clic ([Règles de boost](../recherche-et-pertinence/regles-de-boost)) |
-| Paramètres › Intégration › Filtres | **Valeurs masquées** (ex. catégories « Destockage, Soldes ») ([Layers, filtres et tris](../affichage-du-widget/layers-filtres-et-tris)) |
+| Paramètres › Intégration › Filtres | **Valeurs masquées** (ex. catégories « Destockage, Soldes »), en **tags** avec bouton « + » et aperçu des valeurs concernées ([Layers, filtres et tris](../affichage-du-widget/layers-filtres-et-tris)) |
 | Widget (v39, v40) | Articles de blog sous les premiers produits sur mobile ; croix des notifications centrée |

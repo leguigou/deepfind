@@ -128,11 +128,39 @@ final class IntegrationController
             App::back('/admin/integration', ['tab' => 'filters']);
             return;
         }
-        $list = array_map(static fn ($f) => ['code' => $f['code'], 'label' => $f['label'], 'visible' => $f['visible'], 'limit' => $f['limit'], 'open' => $f['open'], 'order' => $f['order']], WidgetConfig::filters($lang));
+        // les réglages des filtres existants sont gardés tels quels (valeurs masquées comprises)
+        $list = array_map(static fn ($f) => ['code' => $f['code'], 'label' => $f['label'], 'visible' => $f['visible'], 'limit' => $f['limit'], 'open' => $f['open'], 'order' => $f['order'], 'hidden' => $f['hidden'] ?? []], WidgetConfig::filters($lang));
         $list[] = ['code' => $code, 'label' => (string) ($_POST['label'] ?? ''), 'visible' => isset($_POST['visible']), 'limit' => (int) ($_POST['limit'] ?? 0), 'open' => isset($_POST['open']), 'order' => (string) ($_POST['order'] ?? '')];
         WidgetConfig::saveFilters($lang, $list);
         Auth::flash('ok', 'Filtre ajouté.');
         App::back('/admin/integration', ['tab' => 'filters']);
+    }
+
+    /**
+     * Fenêtre « Valeurs masquées » : valeurs proposées par un filtre (les plus fréquentes, 100 au plus) avec leur nombre de
+     * produits, pour montrer en direct celles que les règles saisies masquent.
+     */
+    public function filterValues(): void
+    {
+        $lang = Auth::lang();
+        $code = (string) ($_GET['code'] ?? '');
+        $known = array_column(WidgetConfig::filters($lang), 'code');
+        $field = $code === 'brand' ? 'brand' : ($code === 'category' ? 'category_names' : (str_starts_with($code, 'attr.') ? $code : ''));
+        if ($field === '' || !in_array($code, $known, true)) {
+            \DeepFind\Http\Response::json(['values' => [], 'truncated' => false]);
+            return;
+        }
+        $values = [];
+        try {
+            $res = MeiliClient::search()->multiSearch([['indexUid' => Config::productIndex($lang), 'q' => '', 'limit' => 0, 'facets' => [$field]]]);
+            foreach ($res[0]['facetDistribution'][$field] ?? [] as $v => $n) {
+                $values[] = ['value' => (string) $v, 'count' => (int) $n];
+            }
+        } catch (\Throwable) {
+            // index absent : la fenêtre fonctionne sans aperçu
+        }
+        usort($values, static fn ($a, $b) => $b['count'] <=> $a['count'] ?: strnatcasecmp($a['value'], $b['value']));
+        \DeepFind\Http\Response::json(['values' => $values, 'truncated' => count($values) >= 100]);
     }
 
     public function saveSorts(): void

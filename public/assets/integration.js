@@ -283,3 +283,198 @@
     });
   });
 })();
+
+// Valeurs masquées d'un filtre : tags dans le tableau, fenêtre « + » pour en ajouter (virgule ou Entrée) et voir en direct
+// les valeurs du filtre concernées. Même règle que le serveur : majuscules et accents ignorés, « * » = n'importe quel texte.
+(function () {
+  'use strict';
+  var dlg = document.querySelector('[data-hv-dialog]');
+  if (!dlg) { return; }
+  var url = dlg.getAttribute('data-values-url');
+  var box = dlg.querySelector('[data-hv-tags]');
+  var input = dlg.querySelector('[data-hv-input]');
+  var search = dlg.querySelector('[data-hv-search]');
+  var list = dlg.querySelector('[data-hv-values]');
+  var stateEl = dlg.querySelector('[data-hv-state]');
+  var countEl = dlg.querySelector('[data-hv-count]');
+  var sub = dlg.querySelector('[data-hv-sub]');
+  var cache = {};
+  var tags = [];
+  var values = null;
+  var truncated = false;
+  var current = null;
+
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) { n.className = cls; } if (text !== undefined) { n.textContent = text; } return n; }
+  function fold(s) { return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim(); }
+  function esc(s) { return s.replace(/[.+?^${}()|[\]\\]/g, '\\$&'); }
+  function matcher(p) {
+    p = fold(p);
+    if (p === '' || p.replace(/\*/g, '') === '') { return function () { return false; }; }
+    if (p.indexOf('*') < 0) { return function (v) { return v === p; }; }
+    var re = new RegExp('^' + p.split('*').map(esc).join('.*') + '$');
+    return function (v) { return re.test(v); };
+  }
+  function parse(str) {
+    var out = [];
+    String(str || '').split(/[,;\n]/).forEach(function (part) {
+      var t = part.replace(/\s+/g, ' ').trim();
+      if (t && !out.some(function (x) { return fold(x) === fold(t); })) { out.push(t); }
+    });
+    return out;
+  }
+  // index du premier tag qui masque la valeur, -1 sinon
+  function hiddenBy(value) {
+    var v = fold(value);
+    for (var i = 0; i < tags.length; i++) { if (matcher(tags[i])(v)) { return i; } }
+    return -1;
+  }
+  function matches(tag) {
+    if (!values) { return null; }
+    var m = matcher(tag);
+    return values.filter(function (x) { return m(fold(x.value)); });
+  }
+
+  function chip(text, onRemove, cls) {
+    var c = el('span', 'chip' + (cls ? ' ' + cls : ''), text);
+    if (onRemove) {
+      var x = el('button', 'chip-x', '✕');
+      x.type = 'button';
+      x.title = 'Retirer';
+      x.setAttribute('aria-label', 'Retirer ' + text);
+      x.addEventListener('click', function (ev) { ev.stopPropagation(); onRemove(); });
+      c.appendChild(x);
+    }
+    return c;
+  }
+
+  // ---- Ligne du tableau
+  function renderRow(cell) {
+    var hidden = cell.querySelector('[data-f="hidden"]');
+    var holder = cell.querySelector('[data-hv-chips]');
+    var t = parse(hidden.value);
+    holder.textContent = '';
+    t.slice(0, 3).forEach(function (v, i) {
+      holder.appendChild(chip(v, function () {
+        t.splice(i, 1);
+        hidden.value = t.join(', ');
+        renderRow(cell);
+        submit(cell); // retrait enregistré tout de suite
+      }));
+    });
+    if (t.length > 3) {
+      var more = el('button', 'chip chip-more', '+' + (t.length - 3));
+      more.type = 'button';
+      more.title = 'Voir toutes les valeurs masquées';
+      more.addEventListener('click', function () { open(cell); });
+      holder.appendChild(more);
+    }
+  }
+  function submit(cell) {
+    var form = cell.closest('form');
+    if (!form) { return; }
+    if (typeof form.requestSubmit === 'function') { form.requestSubmit(); } else { form.submit(); }
+  }
+
+  // ---- Fenêtre
+  function renderTags() {
+    box.querySelectorAll('.chip').forEach(function (c) { c.remove(); });
+    tags.forEach(function (t, i) {
+      var m = matches(t);
+      var label = m === null ? t : t + ' · ' + m.length;
+      var c = chip(label, function () { tags.splice(i, 1); refresh(); input.focus(); }, m !== null && m.length === 0 ? 'chip-none' : '');
+      c.title = m === null ? '' : (m.length === 0 ? 'Aucune valeur actuelle du filtre ne correspond (elle sera masquée si elle apparaît)'
+        : m.length + ' valeur(s) masquée(s) : ' + m.slice(0, 8).map(function (x) { return x.value; }).join(', ') + (m.length > 8 ? '…' : ''));
+      box.insertBefore(c, input);
+    });
+    input.placeholder = tags.length ? 'Ajouter…' : 'ex. Destockage, *soldes*';
+  }
+  function renderValues() {
+    list.textContent = '';
+    if (!values) { return; }
+    var q = fold(search.value);
+    var hiddenCount = 0;
+    values.forEach(function (x) { if (hiddenBy(x.value) >= 0) { hiddenCount++; } });
+    countEl.textContent = values.length ? '(' + hiddenCount + ' masquée(s) sur ' + values.length + (truncated ? '+' : '') + ')' : '';
+    var shown = values.filter(function (x) { return !q || fold(x.value).indexOf(q) >= 0; });
+    // les valeurs masquées d'abord : c'est le résultat des règles saisies
+    shown.sort(function (a, b) { return (hiddenBy(b.value) >= 0) - (hiddenBy(a.value) >= 0); });
+    shown.slice(0, 200).forEach(function (x) {
+      var by = hiddenBy(x.value);
+      var li = el('li', by >= 0 ? 'is-hidden' : '');
+      var b = el('button', 'hv-value');
+      b.type = 'button';
+      b.appendChild(el('span', 'hv-name', x.value));
+      b.appendChild(el('span', 'hv-n', x.count + ' produit' + (x.count > 1 ? 's' : '')));
+      var exact = by >= 0 && fold(tags[by]) === fold(x.value);
+      b.appendChild(el('span', 'hv-tag', by < 0 ? 'Masquer' : (exact ? 'masquée · cliquer pour ré-afficher' : 'masquée par « ' + tags[by] + ' »')));
+      b.title = by < 0 ? 'Masquer « ' + x.value + ' »' : (exact ? 'Ré-afficher « ' + x.value + ' »' : 'Masquée par « ' + tags[by] + ' » : retirez ce tag pour la ré-afficher');
+      b.addEventListener('click', function () {
+        if (by >= 0) {
+          // un clic sur une valeur masquée par son nom exact la ré-affiche
+          if (exact) { tags.splice(by, 1); refresh(); }
+          return;
+        }
+        tags.push(x.value);
+        refresh();
+      });
+      li.appendChild(b);
+      list.appendChild(li);
+    });
+    stateEl.hidden = shown.length > 0;
+    stateEl.textContent = values.length === 0 ? 'Aucune valeur disponible pour l\'aperçu (catalogue pas encore importé ?). Vous pouvez quand même saisir des valeurs.'
+      : 'Aucune valeur ne correspond à cette recherche.';
+  }
+  function refresh() { renderTags(); renderValues(); }
+  function addFrom(text) {
+    parse(text).forEach(function (t) { if (!tags.some(function (x) { return fold(x) === fold(t); })) { tags.push(t); } });
+    input.value = '';
+    refresh();
+  }
+
+  function open(cell) {
+    current = cell;
+    var code = cell.closest('[data-code]').getAttribute('data-code');
+    tags = parse(cell.querySelector('[data-f="hidden"]').value);
+    sub.textContent = 'Filtre « ' + cell.getAttribute('data-label') + ' »';
+    search.value = '';
+    input.value = '';
+    values = cache[code] ? cache[code].values : null;
+    truncated = cache[code] ? cache[code].truncated : false;
+    stateEl.hidden = false;
+    stateEl.textContent = 'Chargement des valeurs…';
+    refresh();
+    if (!cache[code]) {
+      fetch(url + '?code=' + encodeURIComponent(code), { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+        .then(function (r) { return r.ok ? r.json() : { values: [] }; })
+        .catch(function () { return { values: [] }; })
+        .then(function (d) {
+          cache[code] = { values: d.values || [], truncated: !!d.truncated };
+          if (current === cell) { values = cache[code].values; truncated = cache[code].truncated; refresh(); }
+        });
+    }
+    if (typeof dlg.showModal === 'function') { dlg.showModal(); } else { dlg.setAttribute('open', ''); }
+    input.focus();
+  }
+
+  input.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Enter' || ev.key === ',') { ev.preventDefault(); addFrom(input.value); }
+    if (ev.key === 'Backspace' && input.value === '' && tags.length) { tags.pop(); refresh(); }
+  });
+  input.addEventListener('paste', function () { setTimeout(function () { if (input.value.indexOf(',') >= 0) { addFrom(input.value); } }, 0); });
+  box.addEventListener('click', function (ev) { if (ev.target === box) { input.focus(); } });
+  search.addEventListener('input', renderValues);
+  search.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); } });
+  dlg.querySelector('[data-hv-save]').addEventListener('click', function () {
+    if (!current) { return; }
+    if (input.value.trim()) { addFrom(input.value); }
+    current.querySelector('[data-f="hidden"]').value = tags.join(', ');
+    renderRow(current);
+    dlg.close();
+    submit(current);
+  });
+
+  document.querySelectorAll('[data-hv]').forEach(function (cell) {
+    renderRow(cell);
+    cell.querySelector('[data-hv-open]').addEventListener('click', function () { open(cell); });
+  });
+})();
