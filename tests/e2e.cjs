@@ -463,22 +463,43 @@ fs.mkdirSync(OUT, { recursive: true });
   const catBefore = await catOf();
   const hideCat = catBefore.values[0] || '';
   await page.goto(BASE + '/admin/integration?tab=filters');
-  const catRow = page.locator('tr[data-code=category] [data-f=hidden]');
+  const catRow = page.locator('tr[data-code=category] [data-hv-open]');
   const hasCatRow = await catRow.count() > 0;
   if (hasCatRow && hideCat) {
-    await catRow.fill(hideCat.toUpperCase() + ', Soldes');
-    await Promise.all([page.waitForNavigation(), page.click('form[data-order-form=filters] .form-foot button.btn')]);
+    // fenêtre « + » : tags séparés par des virgules, aperçu en direct des valeurs du filtre concernées, clic sur une valeur pour la masquer
+    await catRow.click();
+    await page.waitForSelector('[data-hv-values] li', { timeout: 5000 });
+    await page.fill('[data-hv-input]', '*palme*, ');
+    await page.press('[data-hv-input]', 'Enter');
+    const wildHidden = await page.locator('[data-hv-values] li.is-hidden').count();
+    const wildChip = (await page.textContent('[data-hv-tags] .chip')) || '';
+    await page.press('[data-hv-input]', 'Backspace');
+    const afterBack = await page.locator('[data-hv-values] li.is-hidden').count();
+    await page.fill('[data-hv-input]', 'Soldes');
+    await page.press('[data-hv-input]', ',');
+    await page.locator('[data-hv-values] .hv-value', { hasText: hideCat }).first().click();
+    const dlgTags = await page.locator('[data-hv-tags] .chip').count();
+    const soldesNone = await page.locator('[data-hv-tags] .chip.chip-none').count();
+    await page.locator('[data-hv-dialog]').screenshot({ path: OUT + '/filtre-valeurs-masquees.png' });
+    check('filtres : fenêtre des valeurs masquées (joker « * » avec aperçu, virgule, clic sur une valeur, tag sans valeur signalé)',
+      wildHidden > 1 && /\*palme\* · \d+/.test(wildChip) && afterBack === 0 && dlgTags === 2 && soldesNone === 1, JSON.stringify([wildHidden, wildChip, afterBack, dlgTags, soldesNone]));
+    await Promise.all([page.waitForNavigation(), page.click('[data-hv-save]')]);
     const savedHidden = await page.inputValue('tr[data-code=category] [data-f=hidden]');
+    const rowChips = await page.locator('tr[data-code=category] [data-hv-chips] .chip').count();
+    await page.locator('tr[data-code=category] .flt-hv').screenshot({ path: OUT + '/filtre-valeurs-masquees-tags.png' });
     await page.goto(BASE + '/admin/demo');
     await page.fill('#search', 'palme');
     await page.waitForSelector('.df-card', { timeout: 5000 });
     await page.waitForTimeout(400);
     const catAfter = await catOf();
-    check('filtres : catégorie masquée absente du filtre, mêmes résultats', savedHidden.includes('Soldes') && !catAfter.values.includes(hideCat)
-      && catAfter.values.length === catBefore.values.length - 1 && catAfter.total === catBefore.total, JSON.stringify([hideCat, savedHidden, catBefore, catAfter]));
+    check('filtres : catégorie masquée absente du filtre, mêmes résultats', savedHidden.includes('Soldes') && rowChips === 2 && !catAfter.values.includes(hideCat)
+      && catAfter.values.length === catBefore.values.length - 1 && catAfter.total === catBefore.total, JSON.stringify([hideCat, savedHidden, rowChips, catBefore, catAfter]));
+    // retrait par la croix d'un tag dans le tableau : enregistré tout de suite
     await page.goto(BASE + '/admin/integration?tab=filters');
-    await page.fill('tr[data-code=category] [data-f=hidden]', '');
-    await Promise.all([page.waitForNavigation(), page.click('form[data-order-form=filters] .form-foot button.btn')]);
+    for (let i = 0; i < 2; i++) {
+      await Promise.all([page.waitForNavigation(), page.locator('tr[data-code=category] [data-hv-chips] .chip-x').first().click()]);
+    }
+    check('filtres : valeur masquée retirée par sa croix', (await page.inputValue('tr[data-code=category] [data-f=hidden]')) === '');
   } else {
     check('filtres : ligne « Catégories » et valeurs à masquer présentes', false, JSON.stringify([hasCatRow, catBefore]));
   }

@@ -164,7 +164,15 @@ $types = WidgetConfig::TYPES;
           </select>
         <?php else: ?><span class="muted">—</span><?php endif; ?></td>
         <td><?php if ($f['appearance'] === 'terms'): ?>
-          <textarea data-f="hidden" class="flt-hidden" rows="1" placeholder="ex. Destockage, *soldes*" aria-label="Valeurs masquées de « <?= e($f['label']) ?> »"><?= e(implode(', ', $f['hidden'])) ?></textarea>
+          <div class="flt-hv" data-hv data-label="<?= e($f['label'] !== '' ? $f['label'] : $f['default_label']) ?>">
+            <input type="hidden" data-f="hidden" value="<?= e(implode(', ', $f['hidden'])) ?>">
+            <span class="chips flt-hv-chips" data-hv-chips>
+              <?php foreach (array_slice($f['hidden'], 0, 3) as $hv): ?><span class="chip"><?= e($hv) ?></span><?php endforeach; ?>
+              <?php if (count($f['hidden']) > 3): ?><span class="chip chip-more">+<?= count($f['hidden']) - 3 ?></span><?php endif; ?>
+            </span>
+            <button type="button" class="icon-btn icon-btn-sm flt-hv-add" data-hv-open title="Ajouter ou voir les valeurs masquées"
+              aria-label="Valeurs masquées de « <?= e($f['label'] !== '' ? $f['label'] : $f['default_label']) ?> »"><?= admin_icon('plus') ?></button>
+          </div>
         <?php else: ?><span class="muted">—</span><?php endif; ?></td>
         <td><?php if ($f['appearance'] !== 'toggle'): ?>
           <label class="toggle toggle-sm" title="Bloc déplié par défaut (le visiteur peut le replier)"><input type="checkbox" role="switch" data-f="open" <?= $f['open'] ? 'checked' : '' ?> aria-label="« <?= e($f['label']) ?> » déplié par défaut"><span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span></label>
@@ -177,10 +185,35 @@ $types = WidgetConfig::TYPES;
     <?php if (!$filters): ?><tr><td colspan="10" class="muted">Aucun filtre : les visiteurs ne voient que les résultats. Ajoutez-en avec « Ajouter un filtre ».</td></tr><?php endif; ?>
     </tbody>
   </table>
-  <p class="muted small">« Valeurs affichées » : nombre de valeurs visibles dans le filtre (catégories, marques…), les suivantes derrière « + N ». « Ordre des valeurs » : du plus grand nombre de produits au plus petit, ou alphabétique. « Valeurs masquées » : valeurs jamais proposées dans le filtre, séparées par des virgules (ex. « Destockage, Soldes » pour les catégories), sans tenir compte des majuscules ni des accents ; « * » remplace n'importe quel texte : « *soldes* » masque toutes les valeurs qui contiennent « soldes », « soldes* » celles qui commencent par « soldes » ; les produits de ces valeurs restent dans les résultats, seule la ligne du filtre disparaît. « Déplié » : bloc ouvert à l'affichage des résultats ; le visiteur peut toujours le replier ou le déplier.
+  <p class="muted small">« Valeurs affichées » : nombre de valeurs visibles dans le filtre (catégories, marques…), les suivantes derrière « + N ». « Ordre des valeurs » : du plus grand nombre de produits au plus petit, ou alphabétique. « Valeurs masquées » : valeurs jamais proposées dans le filtre (ex. « Destockage », « *soldes* » pour les catégories) ; bouton « + » pour en ajouter et voir les valeurs concernées. Les produits de ces valeurs restent dans les résultats, seule la ligne du filtre disparaît. « Déplié » : bloc ouvert à l'affichage des résultats ; le visiteur peut toujours le replier ou le déplier.
     « En stock » et « En promotion » s'affichent en haut des résultats (ordinateur). Un filtre désactivé ou retiré n'est plus proposé.</p>
   <div class="form-foot"><button class="btn">Enregistrer</button></div>
 </form>
+
+<dialog id="hv-dialog" class="modal hv-dialog" aria-labelledby="hv-title" data-hv-dialog data-values-url="<?= e(url('/admin/integration/filter-values')) ?>">
+  <div class="modal-form">
+    <div class="modal-head">
+      <div class="modal-title"><h2 id="hv-title">Valeurs masquées</h2><p class="muted small" data-hv-sub></p></div>
+      <button type="button" class="icon-btn modal-close" data-dialog-close aria-label="Fermer">✕</button>
+    </div>
+    <div class="modal-body">
+      <p class="muted small">Ces valeurs ne sont jamais proposées dans le filtre ; leurs produits restent dans les résultats.</p>
+      <div class="ms-toggle tag-input hv-tags" data-hv-tags>
+        <input type="text" maxlength="190" data-hv-input placeholder="ex. Destockage, *soldes*" aria-label="Valeur à masquer (virgule ou Entrée pour ajouter)">
+      </div>
+      <p class="muted small hv-help">Séparez par des virgules ou validez avec Entrée. Majuscules et accents ignorés. « * » remplace n'importe quel texte :
+        <code>*soldes*</code> contient « soldes », <code>soldes*</code> commence par « soldes », <code>*soldes</code> finit par « soldes ».</p>
+      <h3>Valeurs du filtre <span class="muted" data-hv-count></span></h3>
+      <input type="search" class="hv-search" data-hv-search placeholder="Rechercher une valeur…" aria-label="Rechercher une valeur du filtre">
+      <p class="muted small" data-hv-state>Chargement des valeurs…</p>
+      <ul class="hv-values" data-hv-values></ul>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-light" data-dialog-close>Annuler</button>
+      <button type="button" class="btn" data-hv-save>Enregistrer</button>
+    </div>
+  </div>
+</dialog>
 
 <dialog id="flt-dialog" class="modal" aria-labelledby="flt-title">
   <form method="post" action="<?= e(url('/admin/integration/filters/add')) ?>" class="form modal-form" data-filter-add>

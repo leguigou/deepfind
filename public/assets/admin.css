@@ -1508,7 +1508,33 @@ a.is-loading { pointer-events: none; opacity: .7; cursor: progress; }
 .pv-btns form { margin: 0; }
 .pv-kpis { margin-top: 8px; }
 .pv-nav { margin-bottom: 14px; }
-.flt-hidden { min-width: 160px; min-height: 36px; font-size: 13px; resize: vertical; }
+/* Valeurs masquées d'un filtre : tags + bouton « + » (fenêtre d'ajout et d'aperçu) */
+.flt-hv { display: flex; align-items: center; gap: 6px; min-width: 150px; max-width: 280px; }
+.flt-hv-chips { flex: 1; min-width: 0; gap: 4px; }
+.flt-hv-chips:empty { display: none; }
+.flt-hv-chips .chip { font-size: 12px; padding: 2px 4px 2px 9px; gap: 2px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.flt-hv-chips .chip-x { display: inline-grid; place-items: center; width: 18px; height: 18px; padding: 0; border-radius: 50%; line-height: 1; }
+.flt-hv-chips .chip-x:hover, .flt-hv-chips .chip-x:focus-visible { color: var(--ko); background: var(--surface); outline: none; }
+.chip-more { padding: 2px 9px !important; cursor: pointer; font: inherit; font-size: 12px; font-weight: 600; color: var(--accent); background: var(--accent-soft); border-color: transparent; }
+.flt-hv-add { flex: 0 0 28px; border-radius: 50%; }
+dialog.hv-dialog { width: min(620px, calc(100vw - 32px)); }
+.hv-tags { cursor: text; min-height: 46px; }
+.hv-tags input { flex: 1; min-width: 140px; border: 0; background: none; padding: 4px 2px; margin: 0; box-shadow: none; outline: none; color: var(--text); }
+.hv-tags .chip-none { border-style: dashed; color: var(--muted); }
+.hv-help { margin: 6px 0 0; }
+.hv-help code { font-size: 12px; }
+.hv-search { margin: 0 0 8px; }
+.hv-values { list-style: none; margin: 0; padding: 0; max-height: 300px; overflow-y: auto; border: 1px solid var(--border); border-radius: 12px; }
+.hv-values:empty { display: none; }
+.hv-values li + li { border-top: 1px solid var(--border); }
+.hv-value { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 12px; border: 0; background: none; color: var(--text); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.hv-value:hover, .hv-value:focus-visible { background: var(--surface-2); outline: none; }
+.hv-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.hv-n { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.hv-tag { font-size: 12px; font-weight: 600; color: var(--accent); white-space: nowrap; opacity: 0; }
+.hv-value:hover .hv-tag, .hv-value:focus-visible .hv-tag { opacity: 1; }
+.hv-values li.is-hidden .hv-name { text-decoration: line-through; color: var(--muted); }
+.hv-values li.is-hidden .hv-tag { opacity: 1; color: var(--ko); font-weight: 500; }
 /* Boutons des tableaux (liens et formulaires mélangés) : même hauteur, alignés sur une ligne */
 td.actions > *, td.actions form { vertical-align: middle; }
 td.actions form > .btn { vertical-align: middle; }
