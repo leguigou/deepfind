@@ -163,7 +163,9 @@ fs.mkdirSync(OUT, { recursive: true });
   check('synonymes : modification enregistrée (sens unique)', synRow.includes('masques') && synRow.includes('→') && synRow.includes('Sens unique'));
   // Action : import manuel mis en file d'attente
   await page.goto(BASE + '/admin/sources');
-  await page.click('form[action$="/admin/sources/import"] button');
+  await page.click('tr:has-text("produits_fr") .kb-toggle');
+  await page.waitForSelector('.kb-floating form[action$="/admin/sources/import"] button');
+  await page.click('.kb-floating form[action$="/admin/sources/import"] button >> nth=0');
   await Promise.all([page.waitForNavigation(), confirmModal()]);
   check('import mis en file d\'attente', /mis en file|déjà en attente/.test(await page.textContent('body')));
   // Action : blocage manuel d'une IP
@@ -171,6 +173,19 @@ fs.mkdirSync(OUT, { recursive: true });
   await page.fill('input[name=ip]', '203.0.113.50');
   await page.click('form[action$="/admin/bots/block"] button.btn');
   check('blocage manuel', (await page.textContent('body')).includes('203.0.113.x'));
+  // Fiche d'une source : activation mise en avant, enregistrée tout de suite, conservée par « Enregistrer »
+  await page.goto(BASE + '/admin/sources/edit?id=1');
+  const srcOn = (await page.textContent('.src-status')).includes('Source active') && (await page.textContent('.src-status')).includes('Dernier import');
+  await Promise.all([page.waitForNavigation(), page.click('.src-status .toggle')]);
+  const srcOff = await page.locator('.src-status.is-off').count() === 1 && (await page.textContent('body')).includes('plus aucun import automatique');
+  await Promise.all([page.waitForNavigation(), page.click('form.form .cr-foot button.btn:not(.btn-light):not(.btn-danger)')]);
+  const srcStillOff = await page.locator('.src-status.is-off').count() === 1;
+  await page.goto(BASE + '/admin/sources');
+  const listOff = !(await page.isChecked('tr:has-text("produits_fr") .src-list-switch input[type=checkbox]'));
+  await Promise.all([page.waitForNavigation(), page.click('tr:has-text("produits_fr") .src-list-switch .toggle')]);
+  const listOn = await page.isChecked('tr:has-text("produits_fr") .src-list-switch input[type=checkbox]');
+  check('source : activation en haut de la fiche et dans la liste (immédiate, gardée à l\'enregistrement)', srcOn && srcOff && srcStillOff && listOff && listOn,
+    JSON.stringify([srcOn, srcOff, srcStillOff, listOff, listOn]));
   // Planification d'un flux
   await page.goto(BASE + '/admin/sources/edit?id=1');
   await page.selectOption('select[data-cron-preset="cron_delta"]', '*/15 6-23 * * *');
@@ -358,8 +373,8 @@ fs.mkdirSync(OUT, { recursive: true });
   check('cache : purge', (await page.textContent('body')).includes('supprimée(s)'));
 
   // Import manuel suivi en direct (le worker est lancé par le script de test)
-  await page.goto(BASE + '/admin/sources');
-  await page.click('form[action$="/admin/sources/import"] button >> nth=0');
+  await page.goto(BASE + '/admin/sources/edit?id=1');
+  await page.click('.src-actions form[action$="/admin/sources/import"] button');
   await Promise.all([page.waitForNavigation(), confirmModal()]);
   check('import : page de suivi ouverte', page.url().includes('/admin/imports/view'));
   check('import : barre de progression', (await page.$$('.prog-big .prog-bar')).length === 1);

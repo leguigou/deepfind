@@ -1,5 +1,13 @@
 # Mapping des flux
 
+## Fiche d'une source
+
+**Catalogues › Flux & mapping** liste les sources : code, type et langue, adresses du flux (complet, et delta en dessous), planification, dernier import, **Statut** (interrupteur Active / Désactivée, enregistré aussitôt), bouton **Mapping** et menu **« ⋮ »** (modifier, tester, lancer un import complet ou delta).
+
+En ouvrant une source :
+- **En haut, l'état de la source** : grand interrupteur **Source active / Source désactivée** (enregistré tout de suite, sans toucher au reste du formulaire), type et langue, **dernier import** (statut, date, lien vers son rapport), **prochain import** planifié, et les raccourcis **Mapping visuel**, **Tester**, **Importer maintenant**. Désactivée, le bandeau passe en orange : plus aucun import automatique, le lancement manuel reste possible, les horaires de planification sont conservés.
+- Puis quatre blocs numérotés : **1. Fichier du flux** (code, langue, adresses), **2. Accès au flux** (mot de passe, en-têtes, « Tester la connexion »), **3. Planification des imports**, **4. Mapping** (lien vers le mapping visuel ; le **mapping JSON** et l'aide des champs internes sont repliés dans « Mode avancé »).
+
 ## Mapping visuel (recommandé)
 
 ![Mapping visuel](docs/screenshots/13-mapping-visuel.png)

@@ -1,22 +1,72 @@
 <?php use DeepFind\Admin\Auth; ?>
-<form method="post" action="<?= e(url('/admin/sources/save')) ?>" class="form">
-  <?= csrf_field() ?>
-  <input type="hidden" name="id" value="<?= (int) $source['id'] ?>">
-  <input type="hidden" name="kind" value="<?= e($source['kind']) ?>">
-  <div class="grid2">
-    <label>Code de la source <input name="code" value="<?= e($source['code']) ?>" placeholder="magento_fr" required pattern="[a-z0-9_\-]+"></label>
-    <label>Langue
-      <select name="lang"><?php foreach (Auth::langs() as $l): ?><option <?= $source['lang'] === $l ? 'selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?></select>
+<?php
+$id = (int) $source['id'];
+$isProducts = $source['kind'] === 'products';
+$kindLabel = $isProducts ? 'Flux produits' : 'Flux articles de blog';
+?>
+<?php if ($id): ?>
+<section class="card src-status <?= $source['active'] ? 'is-on' : 'is-off' ?>" aria-label="État de la source">
+  <form method="post" action="<?= e(url('/admin/sources/active')) ?>" class="src-switch">
+    <?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="active" value="<?= $source['active'] ? '0' : '1' ?>">
+    <label class="toggle">
+      <input type="checkbox" role="switch" <?= $source['active'] ? 'checked' : '' ?> data-autosubmit data-src-active aria-describedby="src-active-help">
+      <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+      <span class="toggle-text"><strong><?= $source['active'] ? 'Source active' : 'Source désactivée' ?></strong>
+        <small id="src-active-help" class="muted"><?= $source['active'] ? 'Les imports planifiés tournent.' : 'Aucun import automatique. Le lancement manuel reste possible.' ?></small></span>
     </label>
+    <noscript><button class="btn btn-sm btn-light"><?= $source['active'] ? 'Désactiver' : 'Activer' ?></button></noscript>
+  </form>
+  <dl class="src-facts">
+    <div><dt>Type</dt><dd><?= e($kindLabel) ?> · <?= e(strtoupper((string) $source['lang'])) ?></dd></div>
+    <div><dt>Dernier import</dt><dd><?php if ($lastRun): ?><?= badge((string) $lastRun['status']) ?>
+      <a href="<?= e(url('/admin/imports/view', ['id' => $lastRun['id']])) ?>"><?= fmt_dt((string) ($lastRun['finished_at'] ?? $lastRun['created_at'])) ?></a><?php if ((int) $lastRun['items_indexed'] > 0): ?> <span class="muted">· <?= fmt_n((int) $lastRun['items_indexed']) ?> indexés</span><?php endif; ?>
+      <?php else: ?><span class="muted">jamais</span><?php endif; ?></dd></div>
+    <div><dt>Prochain import</dt><dd><?php if (!$source['active']): ?><span class="muted">aucun (source désactivée)</span>
+      <?php elseif ($nextRun): ?><?= e($nextRun[0]->format('d/m H:i')) ?> <span class="muted">· <?= e($nextRun[1]) ?></span>
+      <?php else: ?><span class="muted">aucun planifié</span><?php endif; ?></dd></div>
+  </dl>
+  <div class="src-actions">
+    <a class="btn btn-sm btn-light" href="<?= e(url('/admin/sources/mapping', ['id' => $id])) ?>"><?= admin_icon('hierarchy') ?> Mapping visuel</a>
+    <a class="btn btn-sm btn-light" href="<?= e(url('/admin/sources/test', ['id' => $id])) ?>"><?= admin_icon('eye') ?> Tester</a>
+    <form method="post" action="<?= e(url('/admin/sources/import')) ?>"><?= csrf_field() ?>
+      <input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="type" value="full">
+      <button class="btn btn-sm" data-confirm="Lancer maintenant un import complet de <?= e($source['code']) ?> ?"><?= admin_icon('download') ?> Importer maintenant</button></form>
   </div>
-  <label>Flux complet : URL http(s) ou chemin local (dossiers autorisés : FEED_LOCAL_DIRS)
-    <input name="url" value="<?= e($source['url']) ?>" placeholder="https://www.example.com/media/feeds/search_fr.xml.gz" required></label>
-  <?php if ($source['kind'] === 'products'): ?>
-  <label>Flux delta (stock / prix / suppressions), facultatif
-    <input name="delta_url" value="<?= e($source['delta_url']) ?>" placeholder="https://www.example.com/media/feeds/search_fr_delta.xml"></label>
+</section>
+<?php endif; ?>
+
+<form method="post" action="<?= e(url('/admin/sources/save')) ?>" class="form src-form">
+  <?= csrf_field() ?>
+  <input type="hidden" name="id" value="<?= $id ?>">
+  <input type="hidden" name="kind" value="<?= e($source['kind']) ?>">
+  <?php if ($id): ?>
+    <?php if ($source['active']): ?><input type="hidden" name="active" value="1"><?php endif; ?>
   <?php endif; ?>
+
+  <fieldset class="card">
+    <legend>1. Fichier du flux</legend>
+    <div class="grid2">
+      <label>Code de la source <input name="code" value="<?= e($source['code']) ?>" placeholder="magento_fr" required pattern="[a-z0-9_\-]+">
+        <small class="muted">Lettres minuscules, chiffres, - et _ (ex. produits_fr).</small></label>
+      <label>Langue
+        <select name="lang"><?php foreach (Auth::langs() as $l): ?><option <?= $source['lang'] === $l ? 'selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?></select>
+      </label>
+    </div>
+    <label>Flux complet
+      <input name="url" value="<?= e($source['url']) ?>" placeholder="https://www.example.com/media/feeds/search_fr.xml.gz" required>
+      <small class="muted">Adresse http(s), ou chemin d'un fichier sur le serveur (dossiers autorisés : FEED_LOCAL_DIRS).</small></label>
+    <?php if ($isProducts): ?>
+    <label>Flux delta <span class="muted">(facultatif)</span>
+      <input name="delta_url" value="<?= e($source['delta_url']) ?>" placeholder="https://www.example.com/media/feeds/search_fr_delta.xml">
+      <small class="muted">Mises à jour rapides : stock, prix, suppressions.</small></label>
+    <?php endif; ?>
+    <?php if (!$id): ?>
+    <label class="toggle toggle-sm"><input type="checkbox" role="switch" name="active" <?= $source['active'] ? 'checked' : '' ?>><span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span><span class="toggle-text">Source active (les imports planifiés ne tournent que si la source est active)</span></label>
+    <?php endif; ?>
+  </fieldset>
+
   <fieldset class="card src-access" data-src-access data-check-url="<?= e(url('/admin/sources/check')) ?>">
-    <legend>Accès au flux</legend>
+    <legend>2. Accès au flux</legend>
     <p class="muted small">Le flux contient des données confidentielles (marge) : protégez-le côté serveur (mot de passe .htaccess, jeton, filtrage d'adresse IP).</p>
     <div class="grid2">
       <label>Utilisateur (protection .htaccess / .htpasswd)
@@ -43,15 +93,14 @@
     </div>
     <div class="src-check-results" data-src-check-results aria-live="polite"></div>
   </fieldset>
-  <label class="toggle toggle-sm"><input type="checkbox" role="switch" name="active" <?= $source['active'] ? 'checked' : '' ?>><span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span><span class="toggle-text">Source active (les imports planifiés ne tournent que si la source est active)</span></label>
-
   <fieldset class="card">
-    <legend>Planification des imports</legend>
-    <p class="muted">Heures du serveur (<?= e(date_default_timezone_get()) ?>). Le planificateur doit tourner chaque minute
+    <legend>3. Planification des imports</legend>
+    <?php if ($id && !$source['active']): ?><p class="flash flash-warn">Source désactivée : ces horaires sont conservés mais ne s'appliquent pas. Réactivez la source en haut de la page.</p><?php endif; ?>
+    <p class="muted small">Heures du serveur (<?= e(date_default_timezone_get()) ?>). Le planificateur doit tourner chaque minute
       (<code>* * * * * php bin/console schedule:run</code>, voir README). Format libre : cron standard « minute heure jour mois jour-semaine ».</p>
     <?php
     $schedRows = ['cron_full' => ['Import complet', \DeepFind\Import\Cron::PRESETS_FULL]];
-    if ($source['kind'] === 'products') {
+    if ($isProducts) {
         $schedRows['cron_delta'] = ['Import delta (stock / prix)', \DeepFind\Import\Cron::PRESETS_DELTA];
     }
     foreach ($schedRows as $col => [$label, $presets]):
@@ -75,32 +124,24 @@
     <?php endforeach; ?>
   </fieldset>
 
-  <?php if ($source['id']): ?>
-  <div class="flash flash-info">Le plus simple : le <a href="<?= e(url('/admin/sources/mapping', ['id' => $source['id']])) ?>"><strong>mapping visuel</strong></a> analyse le flux et propose ses champs dans des listes déroulantes. Le JSON ci-dessous est le mode avancé.</div>
-  <?php else: ?>
-  <div class="flash flash-info">Enregistrez d'abord la source (code + URL) : le mapping visuel analysera ensuite le flux.</div>
-  <?php endif; ?>
-  <label>Mapping (JSON, mode avancé) : correspondance entre votre flux et les champs internes
-    <textarea name="mapping" rows="26" class="code" spellcheck="false"><?= e($source['mapping']) ?></textarea></label>
-  <div class="cr-foot">
-    <?php if ($source['id']): ?>
-      <button class="btn btn-danger cr-delete-btn" form="cr-delete-form" data-confirm="Supprimer définitivement cette source ?"><?= admin_icon('trash') ?> Supprimer la source</button>
-      <button class="btn btn-light" formaction="<?= e(url('/admin/sources/test', ['id' => $source['id']])) ?>">Tester ce mapping (sans enregistrer)</button>
+  <fieldset class="card">
+    <legend>4. Mapping</legend>
+    <?php if ($id): ?>
+    <div class="src-map">
+      <p>Le <strong>mapping visuel</strong> analyse le fichier et associe chaque champ DeepFind à une balise du flux, avec des exemples de valeurs. C'est la méthode conseillée.</p>
+      <a class="btn btn-sm" href="<?= e(url('/admin/sources/mapping', ['id' => $id])) ?>"><?= admin_icon('hierarchy') ?> Ouvrir le mapping visuel</a>
+    </div>
+    <?php else: ?>
+    <p class="flash flash-info">Enregistrez d'abord la source (code + adresse du flux) : le mapping visuel analysera ensuite le fichier.</p>
     <?php endif; ?>
-    <button class="btn btn-light" name="to_mapping" value="1">Enregistrer et ouvrir le mapping visuel</button>
-    <button class="btn">Enregistrer</button>
-  </div>
-</form>
-
-<?php if ($source['id']): ?>
-<form method="post" action="<?= e(url('/admin/sources/delete')) ?>" id="cr-delete-form" hidden>
-  <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $source['id'] ?>">
-</form>
-<?php endif; ?>
-
-<details class="help" open>
-  <summary>Aide : champs internes disponibles</summary>
-  <p>Chaque champ interne se mappe avec <code>{"path": "chemin", "transform": ["…"]}</code>. Chemins : <code>name</code>, <code>prices/final</code>,
+    <details class="src-json"<?= $id ? '' : ' open' ?>>
+      <summary>Mode avancé : mapping en JSON</summary>
+      <label>Correspondance entre votre flux et les champs internes
+        <textarea name="mapping" rows="22" class="code" spellcheck="false"><?= e($source['mapping']) ?></textarea></label>
+      <?php if ($id): ?><p><button class="btn btn-sm btn-light" formaction="<?= e(url('/admin/sources/test', ['id' => $id])) ?>">Tester ce JSON (sans enregistrer)</button></p><?php endif; ?>
+      <details class="help">
+        <summary>Aide : champs internes disponibles</summary>
+          <p>Chaque champ interne se mappe avec <code>{"path": "chemin", "transform": ["…"]}</code>. Chemins : <code>name</code>, <code>prices/final</code>,
     <code>@id</code> (attribut), <code>category/@path</code>, <code>.</code> (texte), ou XPath (<code>g:price</code>, <code>attribute[@code='color']</code>).
     Valeur fixe : <code>{"value": "simple"}</code>.</p>
   <p>Transformations : <code>trim, lowercase, uppercase, ucfirst, strip_html, to_float, to_int, to_bool, divide:100, multiply:N, default:X, split:|, prefix:X, suffix:X, replace:A|B, truncate:N, date_iso</code>.</p>
@@ -115,5 +156,24 @@
   <p><strong>Attributs filtrables</strong> : bloc <code>attributes</code> (liste générique code/libellé/valeur) et/ou
     <code>extra_attributes</code> : <code>{"couleur": {"path": "color", "label": "Couleur", "filterable": true}}</code>.</p>
   <?php endif; ?>
-</details>
+      </details>
+    </details>
+  </fieldset>
+
+  <div class="cr-foot">
+    <?php if ($id): ?>
+      <button class="btn btn-danger cr-delete-btn" form="cr-delete-form" data-confirm="Supprimer définitivement cette source ?"><?= admin_icon('trash') ?> Supprimer la source</button>
+    <?php endif; ?>
+    <button class="btn btn-light" name="to_mapping" value="1">Enregistrer et ouvrir le mapping visuel</button>
+    <button class="btn">Enregistrer</button>
+  </div>
+</form>
+
+<?php if ($source['id']): ?>
+<form method="post" action="<?= e(url('/admin/sources/delete')) ?>" id="cr-delete-form" hidden>
+  <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $source['id'] ?>">
+</form>
+<?php endif; ?>
+
+
 <script src="<?= e(asset('/assets/source-edit.js')) ?>"></script>
