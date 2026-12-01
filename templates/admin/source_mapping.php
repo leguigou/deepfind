@@ -4,7 +4,7 @@ $id = (int) $source['id'];
 $isProducts = $kind === 'products';
 $renderRows = static function (array $rows, string $prefix, array $opts, bool $required): void {
     foreach ($rows as $field => $r): ?>
-      <tr class="<?= $r['path'] === '' && $required ? 'map-missing' : '' ?>">
+      <tr class="<?= trim(($r['path'] === '' && $required ? 'map-missing' : '') . (!empty($r['lost']) ? ' map-changed' : '')) ?>">
         <td class="map-field">
           <strong><?= e($r['label']) ?></strong><?= $required ? ' <span class="req" title="Obligatoire">*</span>' : '' ?>
           <div class="muted"><code><?= e($field) ?></code><?= $r['help'] !== '' ? ' · ' . e($r['help']) : '' ?></div>
@@ -13,6 +13,7 @@ $renderRows = static function (array $rows, string $prefix, array $opts, bool $r
         <td class="map-source">
           <?= select_paths($prefix . '[' . $field . '][path]', $opts, $r['path'], $r['fixed'] !== null ? '— valeur fixe : ' . $r['fixed'] . ' —' : '— non mappé —', 'aria-label="Champ du flux pour ' . e($r['label']) . '"', in_array($field, ['in_stock', 'enabled'], true)) ?>
           <?php if ($r['auto']): ?><span class="badge badge-info badge-auto" title="Pré-sélectionné automatiquement d'après le nom du champ">auto</span><?php endif; ?>
+          <?php if (!empty($r['lost'])): ?><div class="map-lost">« <?= e($r['lost']) ?> » n'existe plus dans ce fichier<?= $r['auto'] ? ' : balise équivalente proposée, vérifiez-la.' : ' : choisissez la balise qui la remplace.' ?></div><?php endif; ?>
           <div class="map-sample muted" data-sample-out></div>
         </td>
         <td class="map-transform">
@@ -30,6 +31,32 @@ $tableHead = '<thead><tr><th>Champ DeepFind</th><th></th><th>Champ détecté dan
   <a href="<?= e(url('/admin/sources/edit', ['id' => $id])) ?>">Mode avancé (JSON)</a>
 </p>
 <?php if ($error): ?><div class="flash flash-error"><?= e($error) ?></div><?php endif; ?>
+
+<?php if (!empty($changes['changed'])):
+    $serious = $changes['item'] !== null || $changes['missing'] !== [];
+    $list = static fn (array $paths): string => implode(', ', array_map(static fn ($p) => '<code>' . e($p) . '</code>', array_slice($paths, 0, 20))) . (count($paths) > 20 ? ' … (+' . (count($paths) - 20) . ')' : ''); ?>
+<div class="flash <?= $serious ? 'flash-warn' : 'flash-info' ?> map-changes" role="<?= $serious ? 'alert' : 'status' ?>" data-map-changes>
+  <strong><?= $serious ? 'La structure du fichier a changé : le mapping est à vérifier.' : 'Le fichier contient de nouvelles balises ou en a perdu.' ?></strong>
+  <span class="muted"><?= $savedStructure ? 'Comparé au fichier analysé lors du dernier enregistrement du mapping (' . fmt_dt((string) $savedStructure['at']) . ').' : 'Comparé au mapping enregistré.' ?></span>
+  <ul>
+    <?php if ($changes['item'] !== null): ?>
+      <li>L'élément produit <code>&lt;<?= e($changes['item'][0]) ?>&gt;</code> n'existe plus dans ce fichier : <code>&lt;<?= e($changes['item'][1]) ?>&gt;</code> est utilisé à la place.</li>
+    <?php endif; ?>
+    <?php if ($changes['missing'] !== []): ?>
+      <li><?= count($changes['missing']) ?> champ(s) mappé(s) introuvable(s) dans ce fichier :
+        <?= implode(', ', array_map(static fn ($m) => e($m['label']) . ' (<code>' . e($m['path']) . '</code>)', array_slice($changes['missing'], 0, 8))) ?><?= count($changes['missing']) > 8 ? ' … et ' . (count($changes['missing']) - 8) . ' autre(s)' : '' ?>.
+        Les lignes concernées sont en rouge ci-dessous ; une balise équivalente est proposée quand il y en a une (badge « auto »).</li>
+    <?php endif; ?>
+    <?php if ($changes['added'] !== []): ?>
+      <li>Nouvelles balises (<?= count($changes['added']) ?>) : <?= $list($changes['added']) ?>.</li>
+    <?php endif; ?>
+    <?php if ($changes['removed'] !== []): ?>
+      <li>Balises disparues, non utilisées par le mapping (<?= count($changes['removed']) ?>) : <?= $list($changes['removed']) ?>.</li>
+    <?php endif; ?>
+  </ul>
+  <span>Rien n'est modifié tant que vous ne cliquez pas sur « Enregistrer le mapping » : d'ici là, les imports utilisent l'ancien mapping.</span>
+</div>
+<?php endif; ?>
 
 <?php if ($insp): ?>
 <form method="get" action="<?= e(url('/admin/sources/mapping')) ?>" class="card form inline map-analyse">

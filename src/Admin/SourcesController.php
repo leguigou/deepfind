@@ -110,6 +110,7 @@ final class SourcesController
         } elseif (isset($_POST['auth_password_clear']) || $data['auth_user'] === null) {
             $data['auth_password'] = null;
         }
+        $before = $id > 0 ? Db::one('SELECT code, url, delta_url, auth_header, auth_user FROM sources WHERE id = ? AND project_id = ?', [$id, \DeepFind\Project::id()]) : null;
         try {
             if ($id > 0) {
                 Db::update('sources', $data, 'id = ? AND project_id = ?', [$id, \DeepFind\Project::id()]);
@@ -122,6 +123,14 @@ final class SourcesController
             return;
         }
         Auth::flash('ok', 'Source enregistrée.');
+        if ($before !== null && (trim((string) $before['url']) !== $data['url'] || (string) ($before['delta_url'] ?? '') !== (string) ($data['delta_url'] ?? '')
+            || (string) ($before['auth_header'] ?? '') !== (string) ($data['auth_header'] ?? '') || (string) ($before['auth_user'] ?? '') !== (string) ($data['auth_user'] ?? ''))) {
+            // nouveau fichier : l'ancien téléchargement ne doit plus servir au mapping ni au test
+            \DeepFind\Import\FeedFetcher::forget((string) $before['code']);
+            if (trim((string) $before['url']) !== $data['url']) {
+                Auth::flash('warn', 'Adresse du flux modifiée : ouvrez le mapping visuel pour vérifier que la structure du nouveau fichier correspond toujours (les écarts y sont signalés).');
+            }
+        }
         App::back(isset($_POST['to_mapping']) ? '/admin/sources/mapping' : '/admin/sources/edit', ['id' => $id]);
     }
 

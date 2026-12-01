@@ -20,9 +20,49 @@ final class FeedFetcher
             throw new \RuntimeException('Aucune URL de flux ' . $type . ' configurée pour la source ' . $source['code']);
         }
         if (preg_match('#^https?://#i', $url)) {
-            return self::download($url, self::access($source), self::cachePath($source['code'], $type), $progress);
+            $target = self::cachePath($source['code'], $type);
+            $file = self::download($url, self::access($source), $target, $progress);
+            @file_put_contents($target . '.src', self::origin($source, $type));
+            return $file;
         }
         return self::local($url);
+    }
+
+    /** Empreinte de l'adresse et des accès : le fichier en cache n'est réutilisé que s'il vient de la même adresse. */
+    private static function origin(array $source, string $type): string
+    {
+        $url = trim((string) ($type === 'delta' ? ($source['delta_url'] ?? '') : ($source['url'] ?? '')));
+        return hash('sha256', $url . "\n" . trim((string) ($source['auth_header'] ?? '')) . "\n" . trim((string) ($source['auth_user'] ?? '')));
+    }
+
+    /** Le dernier téléchargement vient-il de l'adresse actuellement configurée ? */
+    public static function cacheMatches(array $source, string $type): bool
+    {
+        $cache = self::cachePath((string) $source['code'], $type);
+        return is_file($cache) && is_file($cache . '.src') && trim((string) file_get_contents($cache . '.src')) === self::origin($source, $type);
+    }
+
+    /** Fichier déjà disponible sans téléchargement (dernier téléchargement de la même adresse, ou fichier local), sinon null. */
+    public static function lastFile(array $source, string $type): ?string
+    {
+        $url = trim((string) ($type === 'delta' ? ($source['delta_url'] ?? '') : ($source['url'] ?? '')));
+        if ($url === '') {
+            return null;
+        }
+        if (!preg_match('#^https?://#i', $url)) {
+            return self::local($url);
+        }
+        return self::cacheMatches($source, $type) ? self::cachePath((string) $source['code'], $type) : null;
+    }
+
+    /** Oublie les fichiers téléchargés d'une source (ex. adresse du flux modifiée). */
+    public static function forget(string $code): void
+    {
+        foreach (['full', 'delta'] as $type) {
+            $cache = self::cachePath($code, $type);
+            @unlink($cache);
+            @unlink($cache . '.src');
+        }
     }
 
     /** Pour l'extranet : réutilise le dernier téléchargement de moins d'une heure (évite de retélécharger 300 Mo). */
@@ -30,7 +70,8 @@ final class FeedFetcher
     {
         $url = trim((string) ($type === 'delta' ? ($source['delta_url'] ?? '') : ($source['url'] ?? '')));
         $cache = self::cachePath($source['code'], $type);
-        if (!$refresh && preg_match('#^https?://#i', $url) && is_file($cache) && filemtime($cache) > time() - 3600) {
+        // fichier de moins d'une heure ET téléchargé depuis la même adresse : si l'adresse a changé, on retélécharge
+        if (!$refresh && preg_match('#^https?://#i', $url) && is_file($cache) && filemtime($cache) > time() - 3600 && self::cacheMatches($source, $type)) {
             return $cache;
         }
         return self::fetch($source, $type);

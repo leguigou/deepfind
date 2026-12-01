@@ -45,6 +45,17 @@ $keptOff = $sellable !== null ? max(0, (int) $rep['index_documents'] - $sellable
   <?php endif; ?>
 </div>
 <?php if ($run['message']): ?><div class="flash flash-<?= $run['status'] === 'success' ? 'ok' : ($run['status'] === 'aborted' ? 'warn' : 'error') ?>"><?= e($run['message']) ?></div><?php endif; ?>
+<?php if (!empty($rep['structure'])): $st = $rep['structure']; $serious = !empty($st['item']) || !empty($st['missing']); ?>
+<div class="flash <?= $serious ? 'flash-warn' : 'flash-info' ?> map-changes" data-structure-changes>
+  <strong><?= $serious ? 'Le fichier importé ne ressemble plus à celui du mapping.' : 'Nouvelles balises dans le fichier importé.' ?></strong>
+  <ul>
+    <?php if (!empty($st['item'])): ?><li>Élément produit <code>&lt;<?= e($st['item'][0]) ?>&gt;</code> introuvable : le fichier contient <code>&lt;<?= e($st['item'][1]) ?>&gt;</code>.</li><?php endif; ?>
+    <?php if (!empty($st['missing'])): ?><li>Champs mappés introuvables : <?= implode(', ', array_map(static fn ($m) => e($m['label']) . ' (<code>' . e($m['path']) . '</code>)', $st['missing'])) ?>.</li><?php endif; ?>
+    <?php if (!empty($st['added'])): ?><li>Nouvelles balises (<?= (int) ($st['added_count'] ?? count($st['added'])) ?>) : <?= implode(', ', array_map(static fn ($p) => '<code>' . e($p) . '</code>', $st['added'])) ?><?= ($st['added_count'] ?? 0) > count($st['added']) ? ' …' : '' ?>.</li><?php endif; ?>
+  </ul>
+  <a href="<?= e(url('/admin/sources/mapping', ['id' => (int) $run['source_id']])) ?>">Ouvrir le mapping visuel pour vérifier</a>
+</div>
+<?php endif; ?>
 <?php if (!empty($rep['filterable_attributes'])): ?><p class="imp-attrs"><span class="muted">Attributs filtrables détectés :</span>
   <?php foreach ($rep['filterable_attributes'] as $at): ?><code><?= e($at) ?></code><?php endforeach; ?></p><?php endif; ?>
 <?php if (!empty($rep['rejects'])): ?>

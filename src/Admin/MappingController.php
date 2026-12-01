@@ -7,6 +7,7 @@ namespace DeepFind\Admin;
 use DeepFind\Db;
 use DeepFind\Import\FeedFetcher;
 use DeepFind\Import\FeedInspector;
+use DeepFind\Import\FeedStructure;
 use DeepFind\Import\FieldCatalog;
 use DeepFind\Import\Mapper;
 use DeepFind\Text;
@@ -47,6 +48,28 @@ final class MappingController
             $vars['error'] = 'Aucun élément <' . $insp['item'] . '> trouvé : choisissez l\'élément qui représente un produit.';
         }
 
+        // Structure du fichier analysé, comparée à celle relevée au dernier enregistrement du mapping
+        $now = FeedStructure::fromInspection($insp);
+        $saved = FeedStructure::decode($source['feed_structure'] ?? null);
+        $partial = !empty($insp['partial']);
+        $cmpMapping = $mapping;
+        if (isset($_GET['item'])) {
+            $cmpMapping['item_element'] = $insp['item']; // élément choisi à la main : pas un changement de structure
+        }
+        $vars['changes'] = $insp['scanned'] > 0 ? FeedStructure::compare($cmpMapping, $kind, $saved, $now, $partial) : null;
+        if ($vars['changes'] !== null && $saved === null) {
+            // mapping par défaut jamais adapté à ce flux : ses chemins absents ne sont pas un changement de fichier
+            $defaults = [];
+            foreach (FeedStructure::mappedPaths($kind === 'posts' ? Mapper::defaultPosts() : Mapper::defaultProducts(), $kind) as $d) {
+                $defaults[$d['field'] . '|' . $d['path']] = true;
+            }
+            $vars['changes']['missing'] = array_values(array_filter($vars['changes']['missing'], static fn ($m) => !isset($defaults[$m['field'] . '|' . $m['path']])));
+            $vars['changes']['changed'] = $vars['changes']['item'] !== null || $vars['changes']['missing'] !== [];
+        }
+        $vars['savedStructure'] = $saved;
+        // chemin mappé introuvable dans ce fichier (parcours complet uniquement : sinon il peut être plus loin)
+        $absent = static fn (string $path): bool => !$partial && $insp['scanned'] > 0 && FeedStructure::has($now, $path) === false;
+
         $mode = in_array($_GET['mode'] ?? '', ['nested', 'flat'], true) ? $_GET['mode'] : (($mapping['variant_mode'] ?? 'nested') === 'flat' ? 'flat' : 'nested');
         $root = FeedInspector::options($insp, '');
         $groups = FeedInspector::repeatedGroups($insp);
@@ -82,28 +105,39 @@ final class MappingController
         }
 
         // $unmapped : champs volontairement laissés « non mappé » lors d'un enregistrement précédent (pas de re-suggestion).
-        $rows = static function (array $catalog, array $current, array $options, array $unmapped = []): array {
+        // Un champ mappé sur une balise disparue du fichier : on propose une balise équivalente (badge « auto ») et on garde l'ancienne en mémoire.
+        $rows = static function (array $catalog, array $current, array $options, array $unmapped = [], string $base = '') use ($absent): array {
             $out = [];
             foreach ($catalog as $field => $info) {
                 $conf = $current[$field] ?? null;
                 $path = is_string($conf) ? $conf : (string) ($conf['path'] ?? '');
                 $transform = is_array($conf) ? implode(', ', (array) ($conf['transform'] ?? [])) : '';
                 $auto = false;
+                $lost = null;
+                if ($path !== '' && $absent($base !== '' ? $base . '/' . $path : $path)) {
+                    $lost = $path;
+                    $suggested = FeedInspector::suggest($info['synonyms'], $options);
+                    if ($suggested !== '') {
+                        $path = $suggested;
+                        $auto = true;
+                    }
+                }
                 if ($path === '' && !isset($conf['value']) && !in_array($field, $unmapped, true)) {
                     $path = FeedInspector::suggest($info['synonyms'], $options);
                     $auto = $path !== '';
                 }
-                $out[$field] = $info + ['path' => $path, 'transform' => $transform, 'auto' => $auto, 'fixed' => is_array($conf) && isset($conf['value']) ? (string) $conf['value'] : null];
+                $out[$field] = $info + ['path' => $path, 'transform' => $transform, 'auto' => $auto, 'lost' => $lost, 'fixed' => is_array($conf) && isset($conf['value']) ? (string) $conf['value'] : null];
             }
             return $out;
         };
         $groupsFields = FieldCatalog::groups($kind, $mode);
         $current = $mapping['fields'] ?? [];
-        // Un mapping par défaut dont les chemins n'existent pas dans ce flux : on repart des suggestions.
+        // Un mapping par défaut (jamais enregistré sur un fichier) dont les chemins n'existent pas dans ce flux : on repart des suggestions.
+        // Une fois le mapping enregistré, une balise disparue est gardée et signalée (ligne rouge) plutôt que remplacée en silence.
         $knownPaths = array_column($root, 'value');
         foreach ($current as $f => $c) {
             $p = is_string($c) ? $c : ($c['path'] ?? null);
-            if ($p !== null && !in_array($p, $knownPaths, true) && !isset($c['value']) && self::isDefaultPath($kind, $f, $p)) {
+            if ($saved === null && $p !== null && !in_array($p, $knownPaths, true) && !isset($c['value']) && self::isDefaultPath($kind, $f, $p)) {
                 unset($current[$f]);
             }
         }
@@ -115,11 +149,11 @@ final class MappingController
         $vknown = array_column($varOpts, 'value');
         foreach ($vcurrent as $f => $c) {
             $p = is_string($c) ? $c : ($c['path'] ?? null);
-            if ($p !== null && !in_array($p, $vknown, true) && $p === $f) {
+            if ($saved === null && $p !== null && !in_array($p, $vknown, true) && $p === $f) {
                 unset($vcurrent[$f]);
             }
         }
-        $vars['variantRows'] = $variantsPath !== '' ? $rows(FieldCatalog::variants(), $vcurrent, $varOpts, array_map('strval', (array) ($mapping['variants']['unmapped'] ?? []))) : [];
+        $vars['variantRows'] = $variantsPath !== '' ? $rows(FieldCatalog::variants(), $vcurrent, $varOpts, array_map('strval', (array) ($mapping['variants']['unmapped'] ?? [])), $variantsPath) : [];
 
         // Catégories : éléments répétés ou dont le nom évoque une catégorie
         $catCandidates = [];
@@ -256,6 +290,7 @@ final class MappingController
         }
 
         Db::update('sources', ['mapping' => Text::json($mapping), 'updated_at' => date('Y-m-d H:i:s')], 'id = ? AND project_id = ?', [$id, \DeepFind\Project::id()]);
+        self::rememberStructure($source, $mapping);
 
         $missing = [];
         $f = $mapping['fields'];
@@ -280,6 +315,27 @@ final class MappingController
     }
 
     // ------------------------------------------------------------------
+
+    /**
+     * Relève la structure du fichier qui a servi au mapping (analyse déjà en cache : rapide) ; les imports et le mapping
+     * la comparent ensuite au nouveau fichier pour signaler un changement de structure.
+     */
+    private static function rememberStructure(array $source, array $mapping): void
+    {
+        try {
+            $file = FeedFetcher::lastFile($source, 'full'); // le fichier que l'écran vient d'analyser : pas de nouveau téléchargement
+            if ($file === null) {
+                return;
+            }
+            $insp = FeedInspector::inspect($file, (string) ($mapping['item_element'] ?? ''), 300);
+            if ($insp['scanned'] === 0 || $insp['item'] !== ($mapping['item_element'] ?? '')) {
+                return;
+            }
+            Db::update('sources', ['feed_structure' => Text::json(FeedStructure::fromInspection($insp))], 'id = ? AND project_id = ?', [(int) $source['id'], \DeepFind\Project::id()]);
+        } catch (\Throwable) {
+            // flux injoignable ou colonne pas encore créée (php bin/console install) : la détection attendra
+        }
+    }
 
     private static function fields(array $post, array $allowed, array $existing, string $kind): array
     {
