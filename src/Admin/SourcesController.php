@@ -46,7 +46,22 @@ final class SourcesController
         $hasPassword = (string) ($source['auth_password'] ?? '') !== '';
         $passwordReadable = !$hasPassword || \DeepFind\Security\Secrets::decrypt($source['auth_password']) !== null;
         unset($source['auth_password']);
+        // bandeau d'état : dernier import et prochains imports planifiés
+        $lastRun = $id > 0 ? Db::one('SELECT id, type, status, created_at, finished_at, items_indexed FROM import_runs WHERE source_id = ? ORDER BY id DESC LIMIT 1', [$id]) : null;
+        $nextRun = null;
+        foreach (['cron_full' => 'complet', 'cron_delta' => 'delta'] as $col => $label) {
+            $expr = (string) ($source[$col] ?? '');
+            if ($expr === '' || ($col === 'cron_delta' && trim((string) ($source['delta_url'] ?? '')) === '')) {
+                continue;
+            }
+            $n = \DeepFind\Import\Cron::nextRuns($expr, 1)[0] ?? null;
+            if ($n !== null && ($nextRun === null || $n < $nextRun[0])) {
+                $nextRun = [$n, $label];
+            }
+        }
         View::render('source_edit', [
+            'lastRun' => $lastRun,
+            'nextRun' => $nextRun,
             'active' => 'sources',
             'source' => $source,
             'hasPassword' => $hasPassword,
@@ -161,6 +176,25 @@ final class SourcesController
             $out[] = ['label' => $label, 'url' => $url] + FeedFetcher::check($source, $url);
         }
         \DeepFind\Http\Response::json(['results' => $out]);
+    }
+
+    /** Activer / désactiver une source (bandeau de la fiche, liste des flux) : enregistré tout de suite, rien d'autre ne change. */
+    public function active(): void
+    {
+        $id = (int) ($_POST['id'] ?? 0);
+        $on = ($_POST['active'] ?? '') === '1' ? 1 : 0;
+        $source = Db::one('SELECT code FROM sources WHERE id = ? AND project_id = ?', [$id, \DeepFind\Project::id()]);
+        if ($source !== null) {
+            Db::update('sources', ['active' => $on, 'updated_at' => date('Y-m-d H:i:s')], 'id = ? AND project_id = ?', [$id, \DeepFind\Project::id()]);
+            Auth::flash($on ? 'ok' : 'warn', $on
+                ? 'Source « ' . $source['code'] . ' » activée : les imports planifiés reprennent.'
+                : 'Source « ' . $source['code'] . ' » désactivée : plus aucun import automatique (le lancement manuel reste possible).');
+        }
+        if (($_POST['return'] ?? '') === 'list') {
+            App::back('/admin/sources');
+            return;
+        }
+        App::back('/admin/sources/edit', ['id' => $id]);
     }
 
     public function delete(): void
