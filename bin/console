@@ -242,6 +242,12 @@ try {
             $out('APP_SECRET=' . bin2hex(random_bytes(32)) . '   # si pas encore défini');
             break;
 
+        case 'security:admin-access-reset':
+            // secours : l'extranet redevient accessible depuis toutes les adresses (Sécurité › Accès à l'extranet)
+            DeepFind\Settings::set('admin_ip_allowlist', '');
+            $out('Restriction d\'accès à l\'extranet supprimée : l\'extranet est de nouveau ouvert depuis toutes les adresses IP.');
+            break;
+
         case 'help':
         default:
             $out(<<<TXT
@@ -261,6 +267,7 @@ DeepFind — commandes :
   logs:purge                              Supprime les journaux au-delà de la durée de conservation
   push:send                               Envoie les notifications programmées dont l'heure est passée
   push:keys                               Affiche la clé publique VAPID (notifications)
+  security:admin-access-reset             Secours : supprime la restriction d'IP de l'extranet (Sécurité › Accès à l'extranet)
 TXT);
     }
 } catch (Throwable $e) {

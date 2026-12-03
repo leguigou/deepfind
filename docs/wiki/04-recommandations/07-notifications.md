@@ -59,7 +59,7 @@ importScripts('https://search.example.com/widget/push-sw.js');
 2. Sur le site, ouvrez la console du navigateur (F12, onglet « Console ») puis cliquez sur le bouton d'abonnement : une ligne **`[DeepFind] notifications : …`** donne la cause :
    - `enregistrement refusé par DeepFind (HTTP 403, push_disabled)` : invitation désactivée dans *Paramètres › Notifications* pour ce projet ;
    - `HTTP 401` / `403` sans détail : clé du widget invalide, ou domaine du site non autorisé pour la clé (*Paramètres › Clés*) ;
-   - `HTTP 204` : navigateur bloqué par l'anti-robots (*Catalogues › Robots & blocages*) ;
+   - `HTTP 204` : navigateur bloqué par l'anti-robots (*Sécurité › Robots & limites*, *IP & plages bloquées*) ;
    - erreur sur `sw.js` (404, « Failed to register ») : le fichier `sw.js` manque à la racine du site, ou son adresse est fausse (*Paramètres › Notifications › Installation*).
 3. Depuis la version 40 du widget, un échec affiche aussi « Inscription impossible pour le moment… » dans l'invitation, au lieu de la fermer.
 4. Chrome : l'icône à gauche de l'adresse › *Paramètres du site* › Notifications doit être sur « Autoriser » ; « Réinitialiser l'autorisation » permet de recommencer de zéro.

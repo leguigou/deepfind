@@ -153,6 +153,14 @@ final class App
         'GET /admin/bots' => [BotsController::class, 'index'],
         'POST /admin/bots/block' => [BotsController::class, 'block'],
         'POST /admin/bots/unblock' => [BotsController::class, 'unblock'],
+        'POST /admin/bots/settings' => [BotsController::class, 'settings'],
+        'GET /admin/security/ips' => [SecurityController::class, 'ips'],
+        'POST /admin/security/ranges/delete' => [SecurityController::class, 'deleteRange'],
+        'GET /admin/security/widget' => [SecurityController::class, 'widget'],
+        'POST /admin/security/widget' => [SecurityController::class, 'saveWidget'],
+        'GET /admin/security/access' => [SecurityController::class, 'access'],
+        'POST /admin/security/access' => [SecurityController::class, 'saveAccess'],
+        'GET /admin/security/journal' => [SecurityController::class, 'journal'],
         'GET /admin/variables' => [VariablesController::class, 'index'],
         'POST /admin/variables/save' => [VariablesController::class, 'save'],
         'GET /admin/settings' => [SettingsController::class, 'index'],
@@ -175,6 +183,19 @@ final class App
         header("Content-Security-Policy: default-src 'self'; img-src * data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors "
             . ($framable ? "'self'" : "'none'") . "; form-action 'self'");
         header('Cache-Control: no-store');
+
+        // Sécurité › Accès à l'extranet : IP autorisées (aucune restriction si la liste est vide)
+        $clientIp = \DeepFind\Security\ClientIp::resolve($_SERVER);
+        if (!\DeepFind\Security\AdminAccess::allowed($clientIp)) {
+            http_response_code(403);
+            header('Content-Type: text/html; charset=utf-8');
+            echo '<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Accès refusé</title>'
+                . '<body style="font-family:system-ui,sans-serif;max-width:560px;margin:4rem auto;padding:0 16px;line-height:1.5">'
+                . '<h1>Accès à l\'extranet refusé</h1><p>L\'extranet DeepFind n\'est ouvert que depuis certaines adresses IP (siège, VPN…). '
+                . 'Votre adresse : <code>' . htmlspecialchars($clientIp, ENT_QUOTES) . '</code>.</p>'
+                . '<p>Connectez-vous au VPN de l\'entreprise, ou demandez au service informatique d\'ajouter cette adresse.</p></body>';
+            return;
+        }
 
         Auth::start();
         if ($method === 'POST' && $path === '/admin/login' && !Auth::checkCsrf()) {

@@ -82,6 +82,8 @@ final class Migrations
     public const GLOBAL_SETTINGS = [
         'rate_per_minute', 'rate_per_hour', 'same_query_per_minute', 'burst_multiplier', 'violations_before_block',
         'block_minutes', 'block_bad_user_agents', 'bad_user_agents', 'ip_allowlist', 'log_retention_days',
+        // Sécurité : plages d'IP bloquées, contrôle du widget, IP autorisées sur l'extranet
+        'ip_block_ranges', 'widget_check', 'admin_ip_allowlist',
         'scheduler_last_run', 'scores_scheduled_at',
         // journée de mesure (audience, parcours) : heure de changement de la clé du jour, commune à tous les projets
         'audience_day_hour', 'audience_day_hour_next', 'audience_day_hour_at',

@@ -264,9 +264,12 @@
 
   function resetFilters() { state.filters = {}; state.priceMin = ''; state.priceMax = ''; state.priceBounds = null; }
 
+  var vtRetried = false;
   function buildUrl(offset) {
     var p = new URLSearchParams();
     p.set('key', cfg.key);
+    // jeton délivré avec la configuration : prouve que l'appel vient du widget (Sécurité › Contrôle du widget)
+    if (cfg.vt) { p.set('vt', cfg.vt); }
     p.set('lang', cfg.lang);
     p.set('q', state.q);
     p.set('offset', String(offset));
@@ -306,6 +309,15 @@
     var p = cached ? Promise.resolve(cached) : fetch(url, { credentials: 'omit', signal: controller ? controller.signal : undefined, headers: { Accept: 'application/json' } })
       .then(function (r) {
         if (r.status === 429) { throw { busy: true }; }
+        if (r.status === 403 && !vtRetried) {
+          // jeton du widget absent ou expiré (configuration en cache trop ancienne) : configuration relue, puis un seul nouvel essai
+          return r.json().catch(function () { return {}; }).then(function (j) {
+            if (!j || j.error !== 'not_widget') { throw { status: 403 }; }
+            vtRetried = true;
+            return fetchCfg().then(function () { return fetch(buildUrl(offset), { credentials: 'omit', headers: { Accept: 'application/json' } }); })
+              .then(function (r2) { if (!r2.ok) { throw { status: r2.status }; } return r2.json(); });
+          });
+        }
         if (!r.ok) { throw { status: r.status }; }
         return r.json();
       });
@@ -882,7 +894,7 @@
     if (type === 'product') { historyAdd(id); }
     clickedSinceSearch = true;
     try {
-      var body = new URLSearchParams({ key: cfg.key, lang: cfg.lang, q: state.q, doc_type: type, doc_id: id, position: String(position), sid: sid, d: device });
+      var body = new URLSearchParams({ key: cfg.key, vt: cfg.vt || '', lang: cfg.lang, q: state.q, doc_type: type, doc_id: id, position: String(position), sid: sid, d: device });
       if (name) { body.set('n', String(name).slice(0, 200)); } // nom du produit (parcours)
       if (noAudience) { body.set('na', '1'); }
       if (cr) { body.set('cr', String(cr)); } // produit mis en avant par un résultat personnalisé
@@ -1362,7 +1374,7 @@
   function pushEvent(e) {
     if (noAudience) { return; }
     try {
-      var body = new URLSearchParams({ key: cfg.key, lang: cfg.lang, e: e });
+      var body = new URLSearchParams({ key: cfg.key, vt: cfg.vt || '', lang: cfg.lang, e: e });
       if (!(navigator.sendBeacon && navigator.sendBeacon(cfg.api + '/push/event', body))) {
         fetch(cfg.api + '/push/event', { method: 'POST', body: body, keepalive: true, credentials: 'omit' }).catch(function () { /* facultatif */ });
       }
@@ -1386,7 +1398,7 @@
   }
   function pushSave(sub) {
     var j = sub.toJSON ? sub.toJSON() : {};
-    var body = new URLSearchParams({ key: cfg.key, lang: cfg.lang, endpoint: j.endpoint || sub.endpoint, p256dh: (j.keys || {}).p256dh || '', auth: (j.keys || {}).auth || '', d: device });
+    var body = new URLSearchParams({ key: cfg.key, vt: cfg.vt || '', lang: cfg.lang, endpoint: j.endpoint || sub.endpoint, p256dh: (j.keys || {}).p256dh || '', auth: (j.keys || {}).auth || '', d: device });
     addSource(body, true);
     // l'abonnement n'est compté que si DeepFind l'a bien enregistré (sinon : message dans l'invitation, détail dans la console)
     return fetch(cfg.api + '/push/subscribe', { method: 'POST', body: body, credentials: 'omit' }).then(function (r) {
@@ -1429,7 +1441,7 @@
       return reg ? reg.pushManager.getSubscription() : null;
     }).then(function (sub) {
       if (!sub) { return; }
-      var body = new URLSearchParams({ key: cfg.key, lang: cfg.lang, endpoint: sub.endpoint });
+      var body = new URLSearchParams({ key: cfg.key, vt: cfg.vt || '', lang: cfg.lang, endpoint: sub.endpoint });
       return sub.unsubscribe().then(function () { return fetch(cfg.api + '/push/unsubscribe', { method: 'POST', body: body, credentials: 'omit' }); });
     }).catch(function () { /* déjà désabonné */ });
   }
@@ -1643,7 +1655,7 @@
   function popinEvent(p, e) {
     if (noAudience) { return; } // page Démo ou aperçu : non compté
     try {
-      var body = new URLSearchParams({ key: cfg.key, lang: cfg.lang, id: String(p.id), e: e, d: device });
+      var body = new URLSearchParams({ key: cfg.key, vt: cfg.vt || '', lang: cfg.lang, id: String(p.id), e: e, d: device });
       if (!(navigator.sendBeacon && navigator.sendBeacon(cfg.api + '/popin', body))) {
         fetch(cfg.api + '/popin', { method: 'POST', body: body, keepalive: true, credentials: 'omit' }).catch(function () { /* sans importance */ });
       }
@@ -1783,7 +1795,7 @@
   function carouselEvent(c, e, ids, name) {
     if (noAudience || !ids.length) { return; }
     try {
-      var body = new URLSearchParams({ key: cfg.key, lang: cfg.lang, id: String(c.id), e: e, d: device });
+      var body = new URLSearchParams({ key: cfg.key, vt: cfg.vt || '', lang: cfg.lang, id: String(c.id), e: e, d: device });
       if (name) { body.set('n', String(name).slice(0, 200)); }
       ids.forEach(function (id) { body.append('p[]', String(id)); });
       if (!(navigator.sendBeacon && navigator.sendBeacon(cfg.api + '/carousel', body))) {
@@ -1794,7 +1806,7 @@
   function startCarousels() {
     if (!carouselsWanted || carouselsLoaded || !pageReady || demo) { return; }
     carouselsLoaded = true;
-    var p = new URLSearchParams({ key: cfg.key, lang: cfg.lang, page: location.pathname || '/' });
+    var p = new URLSearchParams({ key: cfg.key, vt: cfg.vt || '', lang: cfg.lang, page: location.pathname || '/' });
     var sku = pageSku();
     if (sku) { p.set('sku', sku); }
     // historique envoyé seulement avec le consentement (vide : sert à reconnaître le produit de la page pour l'historique)
@@ -2083,12 +2095,13 @@
         carousels: c.carousels === true, personal: typeof c.personal === 'string' ? c.personal : 'consent',
         journey: c.journey === true, events: c.events === true, commerce: c.commerce || false,
         segments: c.segments === true, segment: c.segment || null, cart_context: c.cart_context === true, push: c.push || false, labels: c.labels || false,
-        texts: c.texts || null, vars: c.vars || null, t: Date.now() }));
+        texts: c.texts || null, vars: c.vars || null, vt: typeof c.vt === 'string' ? c.vt : '', t: Date.now() }));
     } catch (e) { /* stockage indisponible */ }
   }
   var TYPES = { below: 1, fullscreen: 1, floating: 1, embedded: 1 };
   function applyCfg(c) {
     if (!c) { return; }
+    if (typeof c.vt === 'string' && c.vt) { cfg.vt = c.vt; }
     applyTexts(c);
     if (cfg.enter === null && c.enter_submit !== undefined) { enterSubmit = c.enter_submit !== false; }
     // photo au survol : réglage de l'extranet (Paramètres › Widget sur le site), appliqué aux cartes affichées ensuite
@@ -2228,7 +2241,7 @@
     if (noAudience || !trackCfg.events && e !== 'cart' && e !== 'order') { return; }
     if ((e === 'cart' || e === 'order') && !trackCfg.commerce) { return; }
     try {
-      var body = new URLSearchParams({ key: cfg.key, lang: cfg.lang, e: e, d: device });
+      var body = new URLSearchParams({ key: cfg.key, vt: cfg.vt || '', lang: cfg.lang, e: e, d: device });
       Object.keys(data || {}).forEach(function (k) {
         var v = data[k];
         if (v === undefined || v === null || v === '') { return; }
@@ -2340,7 +2353,7 @@
     visitSent = true;
     try {
       var path = location.pathname || '/';
-      var body = new URLSearchParams({ key: cfg.key, lang: cfg.lang, d: device, p: path, a: counted ? '1' : '0' });
+      var body = new URLSearchParams({ key: cfg.key, vt: cfg.vt || '', lang: cfg.lang, d: device, p: path, a: counted ? '1' : '0' });
       if (c.journey && !PRIVATE_PATH.test(path)) { body.set('t', String(document.title || '').slice(0, 200)); }
       if (c.segments === true) { addSource(body); }
       var psku = pageSku();

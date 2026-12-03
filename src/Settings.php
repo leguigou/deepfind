@@ -22,6 +22,10 @@ final class Settings
         'block_bad_user_agents' => '1',
         'bad_user_agents' => 'bot|crawl|spider|slurp|curl|wget|python|scrapy|httpclient|go-http|java/|libwww|okhttp|axios|node-fetch|headless|phantomjs|selenium|puppeteer|playwright',
         'ip_allowlist' => '',
+        // Sécurité : plages d'IP bloquées (JSON), contrôle du widget (off | observe | block), IP autorisées sur l'extranet (vide = toutes)
+        'ip_block_ranges' => '[]',
+        'widget_check' => 'observe',
+        'admin_ip_allowlist' => '',
         // Classement métier (biz_score, recalculé à chaque import)
         'w_stock' => '30',
         'w_margin' => '20',
@@ -117,7 +121,7 @@ final class Settings
         'block_minutes' => 'Durée du blocage automatique (minutes)',
         'block_bad_user_agents' => 'Refuser les user-agents de robots',
         'bad_user_agents' => 'Motifs de user-agents refusés (regex, séparés par |)',
-        'ip_allowlist' => 'IP jamais limitées (séparées par des virgules)',
+        'ip_allowlist' => 'IP jamais limitées (séparées par des virgules, plages acceptées : 203.0.113.0/24)',
         'w_stock' => 'Poids : en stock',
         'w_margin' => 'Poids : rentabilité (marge 0 à 1)',
         'w_popularity' => 'Poids : popularité (ventes 30 j)',

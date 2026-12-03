@@ -17,7 +17,6 @@ L'extranet s'utilise depuis `/admin`, avec le jeton `ADMIN_TOKEN`. La connexion 
 |  | [Produits désactivés](../catalogue/produits-desactives) | Produits retirés des recherches avec le bouton « Désactiver » de l'aperçu interne, avec filtre, « Activer » et « Tout réactiver » |
 |  | [Articles de blog](../catalogue/articles-de-blog) | Articles importés depuis le flux du blog : image, titre, catégories, date, lien ; recherche comme sur le site, filtre par catégorie |
 |  | [Aperçu interne](../recherche-et-pertinence/pertinence-et-classement) | Résultats avec **marge, score métier, ventes, règles appliquées**, libellés produits affichés, boost rapide, épinglage, désactivation |
-|  | [Robots & blocages](../exploitation/anti-robots) | IP les plus actives, requêtes répétées, alertes, blocage et déblocage |
 | **Optimisations** | [Pertinence de la recherche](../recherche-et-pertinence/pertinence-et-classement) | Correspondance des mots, pertinence minimum, importance des champs (glisser-déposer), bonus « mot au début du nom » |
 |  | [Score métier](../recherche-et-pertinence/score-metier) | Poids des critères (stock, marge, ventes, clics, nouveauté, boosts), importance face à la pertinence, ruptures en fin de liste, recalcul des scores |
 |  | [Règles de boost](../recherche-et-pertinence/regles-de-boost) | Coefficients appliqués aux produits qui remplissent des conditions |
@@ -32,13 +31,18 @@ L'extranet s'utilise depuis `/admin`, avec le jeton `ADMIN_TOKEN`. La connexion 
 |  | [Libellés produits](../recommandations/libelles-produits) | Étiquettes (« Promo », « Exclu web »…) sur l'image des produits selon des conditions : style CSS avec aperçu en direct, 9 emplacements, priorité par glisser-déposer, nombre maximum par emplacement |
 |  | [Envoi de notifications](../recommandations/notifications) | Messages envoyés aux abonnés (téléphone, ordinateur) : rédaction, destinataires, programmation, affichages et clics, voir et dupliquer un message, import d'image, liste des abonnés, groupe de test |
 |  | [Démo du widget](../affichage-du-widget/tester-sur-le-site) | Le widget sur une page de démonstration, avec le **layer de votre choix** |
+| **Sécurité** | [Robots & limites](../exploitation/anti-robots) | Limites par IP et robots refusés (réglages), IP les plus actives, requêtes répétées, alertes |
+|  | [IP & plages bloquées](../securite-et-rgpd/securite) | Blocage d'une IP ou d'une **plage** (`203.0.113.0/24`), durée, motif ; requêtes refusées du jour ; déblocage |
+|  | [Contrôle du widget](../securite-et-rgpd/securite) | Vérifie que les appels viennent du widget (jeton signé) : désactivé, observation (comptage) ou blocage |
+|  | [Accès à l'extranet](../securite-et-rgpd/securite) | IP ou plages autorisées à ouvrir l'extranet (vide = toutes), avec garde-fou |
+|  | [Journal de sécurité](../securite-et-rgpd/securite) | Alertes par motif et blocages d'IP de la période |
 | **Paramètres** | [Projets](../exploitation/projets) | Production, Test… |
 |  | [Clés](integrer-le-widget) | Clés publiques et domaines autorisés |
 |  | [Intégration](../affichage-du-widget/layers-filtres-et-tris) | Layers, filtres, options de tri, code du site, favori de test |
 |  | [Variables](../affichage-du-widget/variables-et-textes) | Variables système (lecture seule), textes du widget modifiables par langue, variables personnalisées `{{code}}` |
 |  | [Notifications](../recommandations/notifications) | Invitation à recevoir les notifications : forme (bandeau, popin, cloche, bloc), appareils (téléphones seulement…), exclusion des iPhone, contenu, style, installation du sw.js |
 |  | [Cache](../exploitation/cache) | État et purge des caches |
-|  | [Paramètres](../exploitation/parametres) | Seuils anti-robots, recherche, widget sur le site, journaux, sécurité des imports ; seuil de livraison offerte |
+|  | [Paramètres](../exploitation/parametres) | Recherche, widget sur le site, journaux, sécurité des imports ; seuil de livraison offerte (les limites anti-robots sont dans Sécurité › Robots & limites) |
 | **Aide** | Aide | Documentation complète (wiki), s'ouvre dans un nouvel onglet : rubriques à gauche ; à droite, toutes les pages de la rubrique à la suite, la page lue étant surlignée à gauche pendant le défilement ; recherche. Adresse `/admin/wiki` (raccourci `/wiki`), connexion à l'extranet requise. Contenu : fichiers Markdown de `docs/wiki/` (voir « Contribuer à l'aide » sur sa page d'accueil) |
 
 > 💡 Le projet affiché en haut du menu (Production, Test…) s'applique à toutes les pages : réglages, règles et statistiques sont propres à chaque projet. Voir [Projets](../exploitation/projets).

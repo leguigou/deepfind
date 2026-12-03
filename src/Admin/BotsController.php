@@ -9,8 +9,9 @@ use DeepFind\Security\BotGuard;
 use DeepFind\Security\ClientIp;
 use DeepFind\Settings;
 use DeepFind\Store\Store;
+use DeepFind\Text;
 
-/** Robots & blocages : IP les plus actives, événements, blocages manuels/automatiques. */
+/** Sécurité › Robots & limites : seuils, IP les plus actives, alertes ; blocage d'une IP ou d'une plage (aussi depuis IP & plages bloquées). */
 final class BotsController
 {
     public function index(): void
@@ -37,8 +38,9 @@ final class BotsController
             'hours' => $hours,
             'top' => $top,
             'repeated' => $repeated,
-            'blocks' => Db::all('SELECT * FROM ip_blocks WHERE blocked_until IS NULL OR blocked_until > NOW() ORDER BY created_at DESC'),
-            'events' => Db::all('SELECT * FROM bot_events ORDER BY id DESC LIMIT 100'),
+            'activeBlocks' => (int) Db::value('SELECT COUNT(*) FROM ip_blocks WHERE blocked_until IS NULL OR blocked_until > NOW()') + count(BotGuard::ranges()),
+            'groups' => SettingsController::ROBOT_GROUP,
+            'values' => Settings::all(),
             'eventStats' => Db::all('SELECT reason, COUNT(*) AS n, COUNT(DISTINCT ip_hash) AS ips FROM bot_events WHERE created_at >= ? GROUP BY reason', [$since]),
             'thresholds' => [
                 'Par minute' => Settings::int('rate_per_minute'),
@@ -47,7 +49,14 @@ final class BotsController
                 'Blocage après (minutes en dépassement)' => Settings::int('violations_before_block'),
                 'Durée de blocage (min)' => Settings::int('block_minutes'),
             ],
-        ], 'Robots & blocages');
+        ], 'Robots & limites');
+    }
+
+    public function settings(): void
+    {
+        SettingsController::saveGroups(SettingsController::ROBOT_GROUP);
+        Auth::flash('ok', 'Limites enregistrées (prises en compte immédiatement).');
+        App::back('/admin/bots');
     }
 
     public function block(): void
@@ -57,11 +66,18 @@ final class BotsController
         $reason = trim((string) ($_POST['reason'] ?? '')) ?: 'Blocage manuel';
         $hash = trim((string) ($_POST['ip_hash'] ?? ''));
         $ip = trim((string) ($_POST['ip'] ?? ''));
+        if (str_contains($ip, '/')) {
+            $this->blockRange($ip, $reason, $minutes);
+            return;
+        }
         if ($ip !== '') {
             if (!filter_var($ip, FILTER_VALIDATE_IP)) {
-                Auth::flash('error', 'Adresse IP invalide.');
-                App::back('/admin/bots');
+                Auth::flash('error', 'Adresse IP invalide. Pour une plage, écrivez-la avec sa taille, par ex. 203.0.113.0/24.');
+                App::backTo('/admin/security/ips');
                 return;
+            }
+            if ($ip === ClientIp::resolve($_SERVER)) {
+                Auth::flash('warn', 'C\'est votre propre adresse IP : la recherche DeepFind sera coupée pour vous aussi (l\'extranet reste accessible).');
             }
             $guard->block(ClientIp::hash($ip), $ip, 'manual', $reason, $minutes);
         } elseif (preg_match('/^[a-f0-9]{16}$/', $hash)) {
@@ -69,11 +85,41 @@ final class BotsController
             $guard->block($hash, '', 'manual', $reason, $minutes, $masked);
         } else {
             Auth::flash('error', 'IP ou empreinte manquante.');
-            App::back('/admin/bots');
+            App::backTo('/admin/security/ips');
             return;
         }
         Auth::flash('ok', 'IP bloquée ' . ($minutes > 0 ? 'pour ' . $minutes . ' minutes' : 'définitivement') . '.');
-        App::back('/admin/bots');
+        App::backTo('/admin/security/ips');
+    }
+
+    /** Plage d'IP (CIDR) : gardée dans un paramètre commun, vérifiée en mémoire à chaque appel (aucune lecture en base). */
+    private function blockRange(string $input, string $reason, int $minutes): void
+    {
+        $cidr = BotGuard::normalizeCidr($input);
+        if ($cidr === null) {
+            Auth::flash('error', 'Plage invalide : écrivez l\'adresse de début suivie de la taille, par ex. 203.0.113.0/24 (IPv4 : /8 à /32 ; IPv6 : /16 à /128).');
+            App::backTo('/admin/security/ips');
+            return;
+        }
+        $allow = array_filter(array_map('trim', explode(',', Settings::get('ip_allowlist'))));
+        $ranges = array_values(array_filter(BotGuard::ranges(), static fn (array $r): bool => $r['cidr'] !== $cidr));
+        $ranges[] = ['cidr' => $cidr, 'reason' => Text::truncate($reason, 200), 'until' => $minutes > 0 ? time() + $minutes * 60 : 0, 'created_at' => time()];
+        BotGuard::saveRanges($ranges);
+        $msg = 'Plage ' . $cidr . ' bloquée ' . ($minutes > 0 ? 'pour ' . $minutes . ' minutes' : 'définitivement') . '.';
+        if ($cidr !== $input) {
+            $msg .= ' (Saisie « ' . $input . ' » ramenée au début de la plage.)';
+        }
+        Auth::flash('ok', $msg);
+        if (ClientIp::inCidr(ClientIp::resolve($_SERVER), $cidr)) {
+            Auth::flash('warn', 'Votre propre adresse IP fait partie de cette plage : la recherche DeepFind sera coupée pour vous aussi (l\'extranet reste accessible).');
+        }
+        foreach ($allow as $a) {
+            if ($a === $cidr || (!str_contains($a, '/') && ClientIp::inCidr($a, $cidr))) {
+                Auth::flash('warn', 'Attention : « ' . $a . ' » est dans les IP jamais limitées (Robots & limites) ; elle reste autorisée malgré ce blocage.');
+                break;
+            }
+        }
+        App::backTo('/admin/security/ips');
     }
 
     public function unblock(): void
@@ -83,6 +129,6 @@ final class BotsController
             (new BotGuard(Store::get()))->unblock($hash);
             Auth::flash('ok', 'IP débloquée.');
         }
-        App::back('/admin/bots');
+        App::backTo('/admin/security/ips');
     }
 }

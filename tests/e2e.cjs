@@ -43,7 +43,7 @@ fs.mkdirSync(OUT, { recursive: true });
   await page.screenshot({ path: OUT + '/01-dashboard-sombre.png', fullPage: true });
 
   const pages = ['/admin/sources', '/admin/sources/edit?id=1', '/admin/sources/test?id=1', '/admin/imports', '/admin/imports/view?id=1',
-    '/admin/synonyms', '/admin/custom-results', '/admin/custom-results/edit', '/admin/page-rules', '/admin/page-rules/edit', '/admin/banners', '/admin/banners/edit', '/admin/popins', '/admin/popins/edit', '/admin/carousels', '/admin/carousels/edit', '/admin/labels', '/admin/labels/edit', '/admin/redirects', '/admin/redirects/edit', '/admin/preview?q=palme', '/admin/preview?q=palme&brand[]=C4&show_disabled=1', '/admin/disabled', '/admin/business-score', '/admin/boost-rules', '/admin/monitor', '/admin/stats', '/admin/audience', '/admin/audience?days=365', '/admin/logs', '/admin/logs?zero=1&nofilter=1&days=30', '/admin/bots',
+    '/admin/synonyms', '/admin/custom-results', '/admin/custom-results/edit', '/admin/page-rules', '/admin/page-rules/edit', '/admin/banners', '/admin/banners/edit', '/admin/popins', '/admin/popins/edit', '/admin/carousels', '/admin/carousels/edit', '/admin/labels', '/admin/labels/edit', '/admin/redirects', '/admin/redirects/edit', '/admin/preview?q=palme', '/admin/preview?q=palme&brand[]=C4&show_disabled=1', '/admin/disabled', '/admin/business-score', '/admin/boost-rules', '/admin/monitor', '/admin/stats', '/admin/audience', '/admin/audience?days=365', '/admin/logs', '/admin/logs?zero=1&nofilter=1&days=30', '/admin/bots', '/admin/security/ips', '/admin/security/widget', '/admin/security/access', '/admin/security/journal', '/admin/security/journal?days=30&reason=user_agent',
     '/admin/keys', '/admin/variables', '/admin/integration', '/admin/integration?tab=filters', '/admin/integration?tab=sorts', '/admin/settings'];
   for (const p of pages) {
     const resp = await page.goto(BASE + p);
@@ -168,11 +168,50 @@ fs.mkdirSync(OUT, { recursive: true });
   await page.click('.kb-floating form[action$="/admin/sources/import"] button >> nth=0');
   await Promise.all([page.waitForNavigation(), confirmModal()]);
   check('import mis en file d\'attente', /mis en file|déjà en attente/.test(await page.textContent('body')));
-  // Action : blocage manuel d'une IP
+  // Action : blocage manuel d'une IP (Sécurité › IP & plages bloquées)
+  await page.goto(BASE + '/admin/security/ips');
+  check('sécurité : menu', await page.locator('nav.side a[href$="/admin/security/ips"]').count() === 1
+    && (await page.locator('a[href$="/admin/bots"]').first().textContent()).includes('Robots & limites'));
+  await page.fill('#bloquer input[name=ip]', '203.0.113.50');
+  await page.click('#bloquer button.btn');
+  check('blocage manuel', (await page.textContent('body')).includes('203.0.113.x') && page.url().includes('/admin/security/ips'));
+  // plage : saisie ramenée au début de la plage, listée avec sa taille, puis débloquée
+  await page.fill('#bloquer input[name=ip]', '198.51.100.77/24');
+  await page.fill('#bloquer input[name=reason]', 'Hébergeur de robots');
+  await page.click('#bloquer button.btn');
+  const rngTxt = await page.textContent('[data-ranges]');
+  check('plage bloquée (ramenée au début, taille)', rngTxt.includes('198.51.100.0/24') && rngTxt.includes('256 adresses') && rngTxt.includes('Hébergeur de robots'), rngTxt);
+  await page.screenshot({ path: OUT + '/securite-ip-plages.png', fullPage: true });
+  await page.fill('#bloquer input[name=ip]', '198.51.100.0/99');
+  await page.click('#bloquer button.btn');
+  check('plage invalide refusée', (await page.textContent('body')).includes('Plage invalide'));
+  await page.click('[data-ranges] form[action$="/admin/security/ranges/delete"] button');
+  check('plage débloquée', (await page.textContent('[data-ranges]')).includes('Aucune plage bloquée'));
+  // Robots & limites : réglages des limites sur la même page
   await page.goto(BASE + '/admin/bots');
-  await page.fill('input[name=ip]', '203.0.113.50');
-  await page.click('form[action$="/admin/bots/block"] button.btn');
-  check('blocage manuel', (await page.textContent('body')).includes('203.0.113.x'));
+  await page.click('#limites summary');
+  await page.click('#limites label.toggle:has(input[name=block_bad_user_agents])');
+  await page.click('#limites form.st .st-foot button.btn');
+  await page.click('#limites summary');
+  check('robots & limites : réglage enregistré sur la page', page.url().endsWith('/admin/bots') && (await page.isChecked('#limites input[name=block_bad_user_agents][type=checkbox]')) === false);
+  await page.click('#limites label.toggle:has(input[name=block_bad_user_agents])');
+  await page.click('#limites form.st .st-foot button.btn');
+  await page.click('#limites summary');
+  check('robots & limites : réglage rétabli', await page.isChecked('#limites input[name=block_bad_user_agents][type=checkbox]'));
+  await page.screenshot({ path: OUT + '/securite-robots-limites.png', fullPage: false });
+  // Accès à l'extranet : garde-fou (adresse actuelle absente => refus), puis liste vidée
+  await page.goto(BASE + '/admin/security/access');
+  const myIp = (await page.textContent('[data-my-ip]')).trim();
+  await page.fill('textarea[name=admin_ip_allowlist]', '192.0.2.0/24 # siège');
+  await page.click('form[action$="/admin/security/access"] button.btn');
+  check('accès extranet : garde-fou', (await page.textContent('body')).includes('vous perdriez l\'accès'));
+  await page.fill('textarea[name=admin_ip_allowlist]', '192.0.2.0/24 # siège\n' + myIp + ' # moi');
+  await page.click('form[action$="/admin/security/access"] button.btn');
+  check('accès extranet : liste enregistrée, page toujours ouverte', (await page.textContent('body')).includes('limité à 2 adresse') && (await page.textContent('.badge-ok')).includes('autorisée'));
+  await page.screenshot({ path: OUT + '/securite-acces-extranet.png', fullPage: false });
+  await page.fill('textarea[name=admin_ip_allowlist]', '');
+  await page.click('form[action$="/admin/security/access"] button.btn');
+  check('accès extranet : restriction supprimée', (await page.textContent('body')).includes('Restriction supprimée'));
   // Fiche d'une source : activation mise en avant, enregistrée tout de suite, conservée par « Enregistrer »
   await page.goto(BASE + '/admin/sources/edit?id=1');
   const srcOn = (await page.textContent('.src-status')).includes('Source active') && (await page.textContent('.src-status')).includes('Dernier import');
@@ -266,15 +305,15 @@ fs.mkdirSync(OUT, { recursive: true });
 
   // Paramètres : interrupteurs marche/arrêt
   await page.goto(BASE + '/admin/settings');
-  // anti-robots, touche Entrée, autocomplétion d'origine, photo au survol, journaux
-  check('paramètres : interrupteurs', (await page.$$('.toggle input[role=switch]')).length === 5);
-  await page.click('label.toggle:has(input[name=block_bad_user_agents])');
+  // touche Entrée, autocomplétion d'origine, photo au survol, journaux (l'anti-robots est dans Sécurité › Robots & limites)
+  check('paramètres : interrupteurs', (await page.$$('.toggle input[role=switch]')).length === 4 && await page.locator('input[name=rate_per_minute]').count() === 0);
+  await page.click('label.toggle:has(input[name=widget_hover_image])');
   await page.click('form.st .st-foot button.btn');
-  check('interrupteur : désactivé et enregistré', (await page.isChecked('input[name=block_bad_user_agents][type=checkbox]')) === false);
+  check('interrupteur : désactivé et enregistré', (await page.isChecked('input[name=widget_hover_image][type=checkbox]')) === false);
   await page.screenshot({ path: OUT + '/14-parametres-interrupteurs.png', fullPage: false });
-  await page.click('label.toggle:has(input[name=block_bad_user_agents])');
+  await page.click('label.toggle:has(input[name=widget_hover_image])');
   await page.click('form.st .st-foot button.btn');
-  check('interrupteur : réactivé', await page.isChecked('input[name=block_bad_user_agents][type=checkbox]'));
+  check('interrupteur : réactivé', await page.isChecked('input[name=widget_hover_image][type=checkbox]'));
 
   // Optimisations › Pertinence de la recherche, puis Score métier (deux pages, chacune n'enregistre que ses réglages)
   await page.goto(BASE + '/admin/relevance');
@@ -509,6 +548,24 @@ fs.mkdirSync(OUT, { recursive: true });
   check('articles de blog : liste et recherche', pstRows > 0 && (await page.textContent('.pst-table')).length > 20 && page.url().includes('q=masque')
     && await page.locator('.pst-table tbody tr').count() >= 1, String(pstRows));
   await page.screenshot({ path: OUT + '/articles-de-blog.png', fullPage: false });
+
+  // Sécurité › Contrôle du widget : en mode blocage, le widget (jeton de sa configuration) cherche toujours normalement
+  await page.goto(BASE + '/admin/security/widget');
+  await page.check('input[name=widget_check][value=block]');
+  await page.click('[data-widget-check] button.btn');
+  check('contrôle du widget : mode blocage', (await page.textContent('body')).includes('Contrôle du widget actif'));
+  await page.goto(BASE + '/admin/demo');
+  await page.fill('#search', 'palme');
+  let wcOk = true;
+  try { await page.waitForSelector('.df-card', { timeout: 5000 }); } catch (e) { wcOk = false; }
+  check('contrôle du widget : recherche du widget acceptée en mode blocage', wcOk);
+  await page.goto(BASE + '/admin/security/widget');
+  const wcTxt = await page.textContent('[data-widget-counters]');
+  check('contrôle du widget : appels avec jeton comptés', /Avec jeton valable\s*[1-9]/.test(wcTxt), wcTxt.replace(/\s+/g, ' '));
+  await page.screenshot({ path: OUT + '/securite-controle-widget.png', fullPage: true });
+  await page.check('input[name=widget_check][value=observe]');
+  await page.click('[data-widget-check] button.btn');
+  check('contrôle du widget : retour en observation', (await page.textContent('body')).includes('en observation'));
 
   // Intégration › Filtres : valeurs masquées (ex. catégorie « Destockage ») : absentes du filtre, produits toujours là
   const catOf = async () => page.evaluate(() => {

@@ -397,12 +397,14 @@ final class ApiController
     {
         $lang = (string) ($_GET['lang'] ?? 'fr');
         $lang = preg_match('/^[a-z]{2}$/', $lang) ? $lang : 'fr';
-        [$key, $cors] = $this->authorize((string) ($_GET['key'] ?? ''), $lang);
+        [$key, $cors] = $this->authorize((string) ($_GET['key'] ?? ''), $lang, false);
         if ($key === null) {
             return;
         }
         Response::json([
             'enabled' => \DeepFind\Project::isActive(),
+            // jeton du widget : renvoyé dans chaque appel (Sécurité › Contrôle du widget)
+            'vt' => \DeepFind\Security\WidgetCheck::issue((string) $key['public_key']),
             'enter_submit' => Settings::int('widget_enter_submit') === 1,
             // neutraliser l'autocomplétion d'origine du site (data-native="keep" / "block" sur le script reste prioritaire)
             'block_native' => Settings::int('widget_block_native') === 1,
@@ -453,7 +455,8 @@ final class ApiController
     }
 
     /** @return array{0:array|null, 1:array<string,string>} */
-    private function authorize(string $publicKey, string $lang): array
+    /** @param bool $widget false : appel qui délivre le jeton du widget (configuration), donc sans contrôle du jeton */
+    private function authorize(string $publicKey, string $lang, bool $widget = true): array
     {
         $key = ApiKeys::find($publicKey);
         if ($key === null || (int) $key['active'] !== 1 || \DeepFind\Project::find((int) ($key['project_id'] ?? 0)) === null) {
@@ -472,6 +475,13 @@ final class ApiController
         $langs = array_filter(explode(',', (string) $key['langs']));
         if ($langs !== [] && !in_array($lang, $langs, true)) {
             Response::json(['error' => 'lang_not_allowed'], 400, $cors);
+            return [null, []];
+        }
+        // L'appel vient-il bien du widget ? (jeton délivré par la configuration ; compteurs en mémoire)
+        if ($widget && \DeepFind\Security\WidgetCheck::check(Store::get(), $publicKey, (string) ($_GET['vt'] ?? $_POST['vt'] ?? ''), $_SERVER)) {
+            $ip = ClientIp::resolve($_SERVER);
+            (new BotGuard(Store::get()))->note($ip, (string) ($_SERVER['HTTP_USER_AGENT'] ?? ''), 'not_widget');
+            Response::json(['error' => 'not_widget'], 403, $cors);
             return [null, []];
         }
         return [$key, $cors];

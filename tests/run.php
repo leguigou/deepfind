@@ -136,7 +136,8 @@ foreach ([...$wkNodes, DeepFind\Wiki\Wiki::find('/admin/wiki')] as $wn) {
     }
 }
 // L'aide suit le code : chaque menu de l'extranet y est décrit, la version du widget figure dans le tableau des versions
-preg_match_all("~=> \\['/admin[^']*', '([^']+)'~", (string) file_get_contents(APP_ROOT . '/templates/admin/_layout.php'), $wkMenu);
+preg_match_all("~=> \\['/admin[^']*', '((?:[^'\\\\]|\\\\.)+)'~", (string) file_get_contents(APP_ROOT . '/templates/admin/_layout.php'), $wkMenu);
+$wkMenu[1] = array_map('stripslashes', $wkMenu[1]); // « Accès à l\'extranet »
 $wkMenuPage = (string) file_get_contents(APP_ROOT . '/docs/wiki/01-demarrage/05-utiliser-l-extranet.md');
 $wkMissing = array_values(array_filter($wkMenu[1], static fn ($l) => !str_contains($wkMenuPage, $l)));
 check('wiki : chaque menu de l\'extranet est décrit dans « Utiliser l\'extranet »', count($wkMenu[1]) > 20 && $wkMissing === [], implode(', ', $wkMissing));
@@ -417,6 +418,74 @@ if ($base) {
     $RD::delete($rdId, 'fr');
     [, $d] = $get("/api/v1/search?key=$key&q=nageoire");
     check('API : synonymes', $d['total'] > 0);
+
+    // ---- Sécurité : contrôle du widget (jeton signé délivré par la configuration)
+    $secLimits = [DeepFind\Settings::get('same_query_per_minute'), DeepFind\Settings::get('rate_per_minute')];
+    DeepFind\Settings::set('same_query_per_minute', '500'); // requêtes répétées ci-dessous : pas de refus anti-robots
+    DeepFind\Settings::set('rate_per_minute', '1000');
+    $WC = DeepFind\Security\WidgetCheck::class;
+    $t0 = 1_800_000_000;
+    $vt = $WC::issue($key, $t0);
+    check('contrôle du widget : jeton valable / absent / faux / expiré / autre clé',
+        $WC::verify($key, $vt, $t0 + 60) === 'valid' && $WC::verify($key, '', $t0) === 'missing'
+        && $WC::verify($key, substr($vt, 0, -1) . (str_ends_with($vt, 'a') ? 'b' : 'a'), $t0) === 'invalid'
+        && $WC::verify($key, $vt, $t0 + $WC::TTL + 1) === 'invalid' && $WC::verify($key, $vt, $t0 - 3600) === 'invalid'
+        && $WC::verify('autre-cle', $vt, $t0) === 'invalid' && $WC::verify($key, 'abc.def', $t0) === 'invalid');
+    [$c, $cfgW] = $get("/api/v1/config?key=$key&lang=fr");
+    $vtLive = (string) ($cfgW['vt'] ?? '');
+    check('contrôle du widget : jeton dans la configuration', $c === 200 && $WC::verify($key, $vtLive) === 'valid');
+    check('contrôle du widget : observation par défaut (appel sans jeton accepté)', $WC::mode() === 'observe' && $get("/api/v1/search?key=$key&q=combinaison&limit=1")[0] === 200);
+    DeepFind\Settings::set('widget_check', 'block');
+    [$c1, $d1] = $get("/api/v1/search?key=$key&q=combinaison&limit=1");
+    [$c2] = $get("/api/v1/search?key=$key&q=combinaison&limit=1&vt=" . rawurlencode($vtLive));
+    [$c3] = $get("/api/v1/search?key=$key&q=combinaison&limit=1&vt=" . rawurlencode(substr($vtLive, 0, -2) . 'zz'));
+    [$c4] = $get("/api/v1/config?key=$key&lang=fr");
+    [$c5] = $get("/api/v1/carousels?key=$key&lang=fr&page=/");
+    check('contrôle du widget (blocage) : sans jeton 403 not_widget, avec jeton 200, jeton faux 403, configuration toujours servie',
+        $c1 === 403 && ($d1['error'] ?? '') === 'not_widget' && $c2 === 200 && $c3 === 403 && $c4 === 200 && $c5 === 403, "$c1 $c2 $c3 $c4 $c5");
+    check('contrôle du widget (blocage) : alerte notée dans le journal de sécurité',
+        (int) DeepFind\Db::value("SELECT COUNT(*) FROM bot_events WHERE reason = 'not_widget'") >= 1);
+    DeepFind\Settings::set('widget_check', 'observe');
+    check('contrôle du widget : retour en observation', $get("/api/v1/search?key=$key&q=combinaison&limit=1")[0] === 200);
+    check('contrôle du widget : le widget renvoie le jeton dans chaque appel',
+        substr_count((string) file_get_contents(APP_ROOT . '/public/widget/deepfind.js'), "vt: cfg.vt || ''") >= 9
+        && str_contains((string) file_get_contents(APP_ROOT . '/public/widget/deepfind.js'), "p.set('vt', cfg.vt)"));
+
+    // ---- Sécurité : plages d'IP bloquées
+    $BG = DeepFind\Security\BotGuard::class;
+    check('plages : écriture normalisée et tailles refusées',
+        $BG::normalizeCidr('203.0.113.57/24') === '203.0.113.0/24' && $BG::normalizeCidr('10.1.2.3/8') === '10.0.0.0/8'
+        && $BG::normalizeCidr('2001:db8:abcd::1/32') === '2001:db8::/32' && $BG::normalizeCidr('203.0.113.0/7') === null
+        && $BG::normalizeCidr('203.0.113.0/33') === null && $BG::normalizeCidr('203.0.113.0') === null && $BG::normalizeCidr('abc/24') === null
+        && $BG::normalizeCidr('2001:db8::/8') === null);
+    $BG::saveRanges([['cidr' => '127.0.0.0/8', 'reason' => 'test', 'until' => 0, 'created_at' => time()], ['cidr' => '192.0.2.0/24', 'reason' => 'expirée', 'until' => time() - 10, 'created_at' => time() - 100]]);
+    [$c, $d] = $get("/api/v1/search?key=$key&q=combinaison&limit=1");
+    check('plages : IP d\'une plage bloquée refusée (403), plage expirée ignorée', $c === 403 && ($d['error'] ?? '') === 'ip_blocked'
+        && $BG::rangeFor('127.0.0.1') !== null && $BG::rangeFor('192.0.2.10') === null && count($BG::ranges(true)) === 2, (string) $c);
+    check('plages : alerte « IP d\'une plage bloquée » (une par minute au plus)', (int) DeepFind\Db::value("SELECT COUNT(*) FROM bot_events WHERE reason = 'ip_range'") === 1
+        && $get("/api/v1/search?key=$key&q=combinaison&limit=1")[0] === 403 && (int) DeepFind\Db::value("SELECT COUNT(*) FROM bot_events WHERE reason = 'ip_range'") === 1);
+    DeepFind\Settings::set('ip_allowlist', '127.0.0.1');
+    check('plages : « IP jamais limitées » prioritaires', $get("/api/v1/search?key=$key&q=combinaison&limit=1")[0] === 200);
+    DeepFind\Settings::set('ip_allowlist', '');
+    $BG::saveRanges([]);
+    check('plages : débloquée', $get("/api/v1/search?key=$key&q=combinaison&limit=1")[0] === 200);
+
+    // ---- Sécurité : accès à l'extranet limité à certaines IP
+    $AA = DeepFind\Security\AdminAccess::class;
+    [$aOk, $aBad] = $AA::parse("203.0.113.0/24  # siège\n198.51.100.7, 10.0.0.1/8\n\n# commentaire seul\nn'importe quoi\n203.0.113.9/40");
+    check('accès extranet : lecture de la liste (commentaires, virgules, plages normalisées, erreurs)',
+        $aOk === ['203.0.113.0/24', '198.51.100.7', '10.0.0.0/8'] && $aBad === ["n'importe quoi", '203.0.113.9/40'], json_encode([$aOk, $aBad]));
+    DeepFind\Settings::set('admin_ip_allowlist', "192.0.2.0/24 # siège");
+    [$c, $body] = $get('/admin/login');
+    check('accès extranet : adresse hors liste refusée (403, message clair)', $c === 403 && str_contains((string) $body, 'Accès à l\'extranet refusé') && str_contains((string) $body, '127.0.0.1'), (string) $c);
+    DeepFind\Settings::set('admin_ip_allowlist', "192.0.2.0/24\n127.0.0.0/8 # tests");
+    check('accès extranet : adresse dans une plage autorisée', $get('/admin/login')[0] === 200 && $AA::allowed('127.0.0.1') && !$AA::allowed('198.51.100.1'));
+    DeepFind\Settings::set('admin_ip_allowlist', '192.0.2.0/24');
+    exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(APP_ROOT . '/bin/console') . ' security:admin-access-reset 2>&1', $resetOut, $resetCode);
+    check('accès extranet : remise à zéro de secours par la console', $resetCode === 0 && $get('/admin/login')[0] === 200 && $AA::entries() === [], implode(' ', $resetOut));
+    check('API : le widget ne dépend pas de l\'accès à l\'extranet', $get("/api/v1/search?key=$key&q=combinaison&limit=1")[0] === 200);
+    DeepFind\Settings::set('same_query_per_minute', $secLimits[0]);
+    DeepFind\Settings::set('rate_per_minute', $secLimits[1]);
     // Modification d'un synonyme (fenêtre « Modifier » de la page Synonymes & alias)
     DeepFind\Rules\RulesRepository::addSynonym('fr', 'equivalent', 'ecoflau', 'ecoflo');
     $synId = (int) DeepFind\Db::value('SELECT id FROM synonyms WHERE term = ? AND project_id = ?', ['ecoflau', DeepFind\Project::id()]);

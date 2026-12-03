@@ -214,7 +214,7 @@ Ajoutez ensuite les lignes de `deploy/crontab` dans la crontab de `www-data` (`c
 Le code exact (avec votre clé et le bon numéro de version) est donné dans **Paramètres › Intégration › Layers › Code à ajouter sur le site**. Sur Magento, ajoutez-le avant `</body>`, par exemple dans *Contenu › Design › Configuration › HTML Head › Scripts et feuilles de style* ou dans un bloc du thème :
 
 ```html
-<script src="https://search.example.com/widget/deepfind.js?v=42" defer
+<script src="https://search.example.com/widget/deepfind.js?v=43" defer
   data-key="pk_VOTRE_CLE_PUBLIQUE"
   data-lang="fr"
   data-input="#search"
@@ -247,7 +247,7 @@ Le code exact (avec votre clé et le bon numéro de version) est donné dans **P
 | `data-currency`, `data-locale` | Format des prix (`EUR`, `fr-FR` par défaut) |
 | `data-min-chars`, `data-page-size` | Caractères avant recherche, produits chargés à la fois (sinon : réglages du layer) |
 
-> Après une mise à jour du widget, changez le numéro `?v=` (ex. `?v=41` en `?v=42`) pour forcer le rechargement par les navigateurs. Le numéro à jour est toujours celui du code donné dans **Intégration**.
+> Après une mise à jour du widget, changez le numéro `?v=` (ex. `?v=42` en `?v=43`) pour forcer le rechargement par les navigateurs. Le numéro à jour est toujours celui du code donné dans **Intégration**.
 
 ## 5. Formats des flux et mapping
 
@@ -395,7 +395,6 @@ L'extranet s'utilise depuis `/admin`, avec le jeton `ADMIN_TOKEN`. La connexion 
 | | Produits désactivés | Produits retirés des recherches avec le bouton « Désactiver » de l'aperçu interne, avec filtre, « Activer » et « Tout réactiver » |
 | | Articles de blog | Articles importés depuis le flux du blog : image, titre, catégories, date, lien ; recherche comme sur le site, filtre par catégorie |
 | | Aperçu interne | Résultats avec **marge, score métier, ventes, règles appliquées**, boost rapide, épinglage, désactivation |
-| | Robots & blocages | IP les plus actives, requêtes répétées, alertes, blocage et déblocage |
 | **Optimisations** | Pertinence de la recherche | Correspondance des mots, importance des champs, bonus « mot au début du nom » (section 8) |
 | | Score métier | Poids des critères, importance face à la pertinence, ruptures en fin de liste, recalcul des scores (section 8) |
 | | Règles de boost | Coefficients appliqués aux produits qui remplissent des conditions (section 8) |
@@ -410,13 +409,18 @@ L'extranet s'utilise depuis `/admin`, avec le jeton `ADMIN_TOKEN`. La connexion 
 | | Envoi de notifications | Messages envoyés aux abonnés aux notifications (téléphone, ordinateur) : rédaction (image importée ou par adresse), destinataires, programmation, affichages et clics, voir un message envoyé, dupliquer (voir « Notifications » ci-dessous) |
 | | Campagnes | Produits à pousser sur une période : clics, affichages, paniers, commandes, chiffre d'affaires par produit et par emplacement, comparés à la période précédente |
 | | Démo du widget | Le widget sur une page de démonstration, avec le **layer de votre choix** |
+| **Sécurité** | Robots & limites | Limites par IP et robots refusés (réglages), IP les plus actives, requêtes répétées, alertes (section 9) |
+| | IP & plages bloquées | Blocage d'une IP ou d'une **plage** (`203.0.113.0/24`), durée, motif, requêtes refusées du jour, déblocage (section 9) |
+| | Contrôle du widget | Vérifie que les appels viennent du widget (jeton signé) : désactivé, observation (comptage, par défaut) ou blocage (section 9) |
+| | Accès à l'extranet | IP ou plages autorisées à ouvrir l'extranet (vide = toutes), avec garde-fou (section 9) |
+| | Journal de sécurité | Alertes par motif et blocages d'IP de la période |
 | **Paramètres** | Projets | Production, Test… (voir plus bas) |
 | | Clés | Clés publiques et domaines autorisés |
 | | Intégration | Layers, filtres, options de tri, code du site, favori de test (section 7) |
 | | Notifications | Invitation à recevoir les notifications : forme (bandeau, popin, cloche, bloc), appareils, exclusion des iPhone, contenu, style, installation du sw.js |
 | | Variables | Variables système (lecture seule), textes du widget modifiables par langue, variables personnalisées `{{code}}` (section 6, « Variables ») |
 | | Cache | État et purge des caches |
-| | Paramètres | Seuils anti-robots, recherche, widget sur le site (dont le seuil de livraison offerte), journaux, sécurité des imports |
+| | Paramètres | Recherche, widget sur le site (dont le seuil de livraison offerte), journaux, sécurité des imports |
 | **Aide** | | Documentation complète (wiki), s'ouvre dans un nouvel onglet : rubriques à gauche ; à droite, toutes les pages de la rubrique à la suite, la page lue étant surlignée à gauche pendant le défilement ; recherche. Adresse `/admin/wiki` (raccourci `/wiki`), connexion à l'extranet requise. Contenu : fichiers Markdown de `docs/wiki/` (voir « Contribuer à l'aide » sur sa page d'accueil) |
 
 ### Aperçu interne
@@ -860,21 +864,28 @@ Délai de prise en compte : quelques minutes (configuration du widget gardée en
 
 **Ordre de classement :** le nombre de mots trouvés passe en premier ; les résultats personnalisés passent avant le reste. Vérifiez l'effet de vos réglages dans l'**aperçu interne**.
 
-## 9. Anti-robots
+## 9. Anti-robots et sécurité
+
+Menu **Sécurité** de l'extranet, commun à tous les projets. DeepFind ne protège que ses propres appels (recherche, carrousels, statistiques), pas les pages du site.
 
 À chaque appel de l'API publique :
 
-1. **IP bloquée** (manuellement ou automatiquement) → réponse 403.
-2. **User-agent de robot ou vide** (curl, python, scrapy, navigateur « headless »…) → réponse 403. La liste se modifie dans Paramètres.
-3. **Seuils par IP** : 90 requêtes par minute, 1 500 par heure, et 15 fois la même requête par minute (valeurs par défaut) → réponse 429. Le widget affiche alors « patientez ».
-4. **Blocage automatique** : 3 minutes en dépassement sur une heure, ou une rafale supérieure à 5 fois la limite par minute → blocage pendant 60 minutes.
+1. **Clé et provenance** : clé active, domaine du site autorisé pour la clé → sinon 401 / 403.
+2. **Contrôle du widget** (*Sécurité › Contrôle du widget*) : la configuration (`/api/v1/config`) renvoie un jeton signé `vt` (HMAC avec `APP_SECRET`, valable 24 h) que le widget renvoie dans chaque appel. Mode **observation** par défaut (appels comptés en mémoire, aucun refus) ; mode **blocage** : appel sans jeton valable → 403 `not_widget`.
+3. **IP jamais limitées** : dispensées des contrôles suivants (plages acceptées).
+4. **Plage d'IP bloquée** (*Sécurité › IP & plages bloquées*, ex. `203.0.113.0/24`, paramètre commun `ip_block_ranges`, contrôlé sans lecture en base) ou **IP bloquée** (manuellement ou automatiquement) → réponse 403.
+5. **User-agent de robot ou vide** (curl, python, scrapy, navigateur « headless »…) → réponse 403. La liste se modifie dans *Sécurité › Robots & limites*.
+6. **Seuils par IP** : 90 requêtes par minute, 1 500 par heure, et 15 fois la même requête par minute (valeurs par défaut) → réponse 429. Le widget affiche alors « patientez ».
+7. **Blocage automatique** : 3 minutes en dépassement sur une heure, ou une rafale supérieure à 5 fois la limite par minute → blocage pendant 60 minutes.
 
 **Fonctionnement :**
-- Les compteurs sont en mémoire (APCu ou Redis) : un robot ne provoque **aucune écriture en base** au-delà d'une alerte par minute.
+- Les compteurs sont en mémoire (APCu ou Redis) : un robot ne provoque **aucune écriture en base** au-delà d'une alerte par minute (*Sécurité › Journal de sécurité*).
 - La saisie normale d'un visiteur (une requête toutes les ~180 ms de frappe) reste très en dessous des seuils.
 - Si un proxy, un CDN ou un équilibreur de charge est placé devant Apache, renseignez `TRUSTED_PROXIES`. Sinon, tous les visiteurs auront la même IP.
-- Les IP de vos bureaux ou d'un outil de supervision peuvent être exemptées : Paramètres › « IP jamais limitées ».
+- Les IP de vos bureaux ou d'un outil de supervision peuvent être exemptées : *Sécurité › Robots & limites* › « IP jamais limitées ».
 - Un déblocage fait directement en base de données n'est pris en compte qu'au bout de 60 secondes (cache). Le bouton « Débloquer » de l'extranet agit immédiatement.
+- **Accès à l'extranet** (*Sécurité › Accès à l'extranet*) : liste d'IP ou de plages autorisées (vide = aucune restriction). Enregistrement refusé si votre adresse actuelle n'y est pas. Secours : `php bin/console security:admin-access-reset` ou `ADMIN_IP_BYPASS=1` dans `.env`.
+- Le blocage par pays n'est pas encore disponible (voir l'aide, *Sécurité*).
 
 ## 10. Journaux de recherche et RGPD
 
@@ -907,6 +918,7 @@ php bin/console help
 | `rules:sync` | Renvoie les synonymes au moteur |
 | `rules:import --lang=fr --synonyms=… --rules=… --redirects=… [--replace]` | Import CSV en ligne de commande |
 | `logs:purge` | Purge des journaux |
+| `security:admin-access-reset` | Secours : supprime la restriction d'IP de l'extranet (Sécurité › Accès à l'extranet) |
 
 ## 12. Tests
 
@@ -956,7 +968,7 @@ Il vérifie (environ 90 contrôles) la connexion, toutes les pages, les thèmes,
 
 | Symptôme | Piste |
 |---|---|
-| Le widget n'affiche rien | Console du navigateur : `invalid_key` (clé), `origin_not_allowed` (ajoutez le domaine dans la clé), `bad_user_agent` / `ip_blocked` (Robots & blocages), `project_disabled` (Projets) |
+| Le widget n'affiche rien | Console du navigateur : `invalid_key` (clé), `origin_not_allowed` (ajoutez le domaine dans la clé), `bad_user_agent` / `ip_blocked` (Sécurité › Robots & limites, IP & plages bloquées), `not_widget` (Sécurité › Contrôle du widget en mode blocage : widget trop ancien, mettre à jour `?v=`), `project_disabled` (Projets) |
 | `engine_unavailable` (503) | `systemctl status meilisearch`, `curl 127.0.0.1:7700/health`, `MEILI_MASTER_KEY` identique des deux côtés |
 | Un réglage d'affichage n'apparaît pas sur le site | Délai de 5 minutes au plus ; vérifiez aussi le numéro `?v=` du script (section 4) |
 | Import « Bloqué » | Le flux contient beaucoup moins de produits vendables qu'avant (seuil en Paramètres). Vérifiez le flux, ou augmentez temporairement le seuil |
