@@ -6,7 +6,7 @@
 
 - **+ Nouveau libellé** ouvre la fiche ; **Modifier** ou un clic sur le nom ouvre celle d'un libellé existant.
 - La colonne **Libellé** montre le libellé avec son style, **Emplacement** sa case sur l'image, **Conditions** les produits concernés.
-- L'interrupteur **Statut** active ou désactive le libellé, sans le supprimer.
+- L'interrupteur **Statut** active ou désactive le libellé, sans le supprimer. Sous le nom : « En continu » ou la période ; **programmé** (pas encore commencé) et **terminé** sont signalés, la ligne est alors grisée.
 - **Priorité** : faites glisser les lignes (poignée à gauche). L'ordre est enregistré au lâcher.
 - **Au plus N libellé(s) affiché(s) par produit** (de 1 à 9, 2 par défaut) : si un produit remplit les conditions de plus de libellés, seuls les **premiers de la liste** sont affichés.
 
@@ -14,7 +14,12 @@
 
 ## La fiche d'un libellé
 
-1. **Texte** affiché sur l'image (60 caractères au plus). `{remise}` est remplacé par la remise du produit : « -{remise}% » donne « -20% ». Un produit **sans remise** n'affiche pas ce libellé (et il ne compte pas dans le maximum). Le **nom interne** est facultatif (par défaut, le texte) : il sert à distinguer deux libellés de même texte.
+En haut, le **nom interne** (facultatif, par défaut le texte affiché) : il sert à retrouver le libellé dans la liste, par exemple deux « Promo » de styles différents. Puis le **statut** (*Actif* / *Inactif*) et la **durée** :
+
+- **Appliquer en continu à partir d'aujourd'hui** ;
+- **Définir une période** : date de début et date de fin dans le calendrier (incluses, heure de Paris). Hors période, le libellé n'est pas affiché ; il s'arrête tout seul le lendemain de la date de fin.
+
+1. **Texte affiché** sur l'image (60 caractères au plus). `{remise}` est remplacé par la remise du produit : « -{remise}% » donne « -20% ». Un produit **sans remise** n'affiche pas ce libellé (et il ne compte pas dans le maximum).
 2. **Produits concernés** : mêmes conditions que les [règles de boost](../recherche-et-pertinence/regles-de-boost) — marque, catégorie, type, SKU, nom du produit, disponibilité, promotion, nouveauté, prix, remise, marge, ventes, **attributs du flux** (ex. *Exclusivité est « Web »*) ; *est*, *contient*, *ne contient pas*, *commence par*, *finit par*, *≥*, *≤* ; **toutes** les conditions ou **au moins une**.
 3. **Emplacement sur l'image** : cliquez sur l'une des **9 cases** (en haut à gauche, au centre, en bas à droite…). Plusieurs libellés au même emplacement s'empilent, dans l'ordre de priorité.
 4. **Style** :

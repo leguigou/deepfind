@@ -36,7 +36,7 @@ final class LabelsController
             App::back('/admin/labels');
             return;
         }
-        $l ??= ['id' => 0, 'name' => '', 'text' => '', 'css' => Labels::DEFAULT_CSS, 'position' => 'tl', 'active' => true,
+        $l ??= ['id' => 0, 'name' => '', 'text' => '', 'css' => Labels::DEFAULT_CSS, 'position' => 'tl', 'active' => true, 'starts_at' => null, 'ends_at' => null,
             'match_all' => true, 'conditions' => []];
         $fields = [];
         foreach (BoostRules::fields($lang) as $code => [$label, $type]) {

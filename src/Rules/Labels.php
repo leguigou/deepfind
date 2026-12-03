@@ -52,17 +52,18 @@ final class Labels
         return $row ? self::decode($row) : null;
     }
 
-    /** Libellés actifs, par priorité (cache invalidé par CacheVersion). @return list<array> */
+    /** Libellés actifs aujourd'hui, par priorité (cache invalidé par CacheVersion ; la date du jour fait partie de la clé). @return list<array> */
     public static function active(string $lang): array
     {
         $store = Store::get();
-        $key = 'labels:' . \DeepFind\Project::id() . ':' . $lang . ':' . \DeepFind\CacheVersion::get();
+        $today = date('Y-m-d');
+        $key = 'labels:' . \DeepFind\Project::id() . ':' . $lang . ':' . $today . ':' . \DeepFind\CacheVersion::get();
         $cached = $store->get($key);
         if (is_array($cached)) {
             return $cached;
         }
         try {
-            $labels = array_values(array_filter(self::all($lang), static fn ($l) => $l['active'] && $l['conditions'] !== []));
+            $labels = array_values(array_filter(self::all($lang), static fn ($l) => $l['active'] && $l['conditions'] !== [] && self::period($l, $today) === 'current'));
         } catch (\Throwable $e) {
             // table absente tant que « php bin/console install » n'a pas été relancé après la mise à jour
             error_log('[deepfind] libellés produits : ' . $e->getMessage());
@@ -82,9 +83,17 @@ final class Labels
             'position' => isset(self::POSITIONS[$row['position']]) ? (string) $row['position'] : 'tl',
             'priority' => (int) $row['priority'],
             'active' => (int) $row['active'] === 1,
+            'starts_at' => $row['starts_at'] ?: null,
+            'ends_at' => $row['ends_at'] ?: null,
             'match_all' => (int) $row['match_all'] === 1,
             'conditions' => json_decode((string) $row['conditions'], true) ?: [],
         ];
+    }
+
+    /** current | scheduled (pas encore commencé) | expired (terminé) : dates de début et de fin incluses, facultatives. */
+    public static function period(array $l, ?string $today = null): string
+    {
+        return CustomResults::period($l, $today);
     }
 
     /** Nombre maximum de libellés affichés sur un même produit. */
@@ -119,6 +128,17 @@ final class Labels
         if (!isset(self::POSITIONS[$position])) {
             $position = 'tl';
         }
+        $start = $end = null;
+        if (($in['duration'] ?? 'always') === 'period') {
+            $date = static fn ($v) => preg_match('/^\d{4}-\d{2}-\d{2}$/', $v = trim((string) $v)) && strtotime($v) !== false ? $v : null;
+            $start = $date($in['starts_at'] ?? '');
+            $end = $date($in['ends_at'] ?? '');
+            if ($start === null || $end === null) {
+                $errors[] = 'Choisissez la date de début et la date de fin de la période.';
+            } elseif ($end < $start) {
+                $errors[] = 'La date de fin est antérieure à la date de début.';
+            }
+        }
         $before = count($errors);
         $conds = BoostRules::sanitizeConditions((array) ($in['conditions'] ?? []), $lang, $errors);
         if ($conds === [] && count($errors) === $before) {
@@ -129,7 +149,8 @@ final class Labels
         }
         return [[
             'name' => $name, 'text' => $text, 'css' => self::css((string) ($in['css'] ?? '')), 'position' => $position,
-            'active' => !empty($in['active']), 'match_all' => ($in['match'] ?? 'all') !== 'any', 'conditions' => $conds,
+            'active' => !empty($in['active']), 'starts_at' => $start, 'ends_at' => $end,
+            'match_all' => ($in['match'] ?? 'all') !== 'any', 'conditions' => $conds,
         ], []];
     }
 
@@ -151,7 +172,8 @@ final class Labels
     {
         $row = [
             'name' => $l['name'], 'text' => $l['text'], 'css' => $l['css'], 'position' => $l['position'],
-            'active' => $l['active'] ? 1 : 0, 'match_all' => $l['match_all'] ? 1 : 0,
+            'active' => $l['active'] ? 1 : 0, 'starts_at' => $l['starts_at'] ?? null, 'ends_at' => $l['ends_at'] ?? null,
+            'match_all' => $l['match_all'] ? 1 : 0,
             'conditions' => Text::json($l['conditions']), 'updated_at' => date('Y-m-d H:i:s'),
         ];
         if ($id) {

@@ -35,8 +35,18 @@
 
     // ---------------------------------------------------------------- Valeurs de départ
     f('active').checked = label.active !== false;
+    // durée : en continu / période (calendrier commun, editor-tools.js)
+    var editor = window.DFEditor(form, { starts_at: label.starts_at, ends_at: label.ends_at });
+    var stateText = q('[data-lb-state]');
+    function showState() {
+      var on = f('active').checked;
+      stateText.textContent = on ? 'Actif' : 'Inactif';
+      q('[data-lb-status]').classList.toggle('is-on', on);
+    }
+    f('active').addEventListener('change', showState);
+    showState();
     f('text').value = label.text || '';
-    f('name').value = label.name && label.name !== label.text ? label.name : '';
+    f('name').value = label.name || '';
     f('css').value = label.css || '';
     q('input[name=lb_match][value=' + (label.match_all === false ? 'any' : 'all') + ']').checked = true;
     var posInput = q('input[name=lb_position][value="' + (POS[label.position] ? label.position : 'tl') + '"]');
@@ -179,9 +189,12 @@
       var conds = [];
       condsBox.querySelectorAll('.br-cond').forEach(function (r) { var c = r.getCondition && r.getCondition(); if (c) { conds.push(c); } });
       if (!conds.length) { ev.preventDefault(); window.DeepFindUI.alert('Ajoutez au moins une condition : elle décide quels produits portent ce libellé.'); return; }
+      var period = editor.period();
+      if (period.on && (!period.start || !period.end)) { ev.preventDefault(); window.DeepFindUI.alert('Choisissez la date de début et la date de fin de la période.'); return; }
       form.querySelector('input[name=payload]').value = JSON.stringify({
         id: label.id || 0, active: f('active').checked, name: f('name').value, text: f('text').value, css: f('css').value,
         position: (q('input[name=lb_position]:checked') || posInput).value,
+        duration: period.on ? 'period' : 'always', starts_at: period.start, ends_at: period.end,
         match: q('input[name=lb_match]:checked').value, conditions: conds
       });
     });
