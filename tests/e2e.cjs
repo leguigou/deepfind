@@ -519,6 +519,25 @@ fs.mkdirSync(OUT, { recursive: true });
     check('filtres : ligne « Catégories » et valeurs à masquer présentes', false, JSON.stringify([hasCatRow, catBefore]));
   }
 
+  // Filtres : deux valeurs cochées l'une sous l'autre restent séparées par un petit espace
+  await page.goto(BASE + '/admin/demo');
+  await page.fill('#search', 'palme');
+  await page.waitForSelector('.df-card', { timeout: 5000 });
+  await page.waitForTimeout(400);
+  const catSec = page.locator('.df-side .df-sec', { hasText: 'Catégories' }).first();
+  await catSec.locator('.df-fv').nth(0).click();
+  await page.waitForTimeout(700);
+  await catSec.locator('.df-fv:not(.df-on)').first().click();
+  await page.waitForTimeout(700);
+  const fvGap = await page.evaluate(() => {
+    const on = Array.from(document.querySelectorAll('.df-side .df-fv.df-on'));
+    if (on.length < 2) { return -1; }
+    const r = on.map((b) => b.getBoundingClientRect()).sort((a, b) => a.top - b.top);
+    return Math.round(r[1].top - r[0].bottom);
+  });
+  await catSec.screenshot({ path: OUT + '/filtres-valeurs-espacees.png' });
+  check('filtres : valeurs cochées séparées par un espace', fvGap >= 3, String(fvGap));
+
   // Widget sur la page de démo
   await page.goto(BASE + '/admin/demo');
   await page.fill('#search', 'palme');
