@@ -39,7 +39,7 @@ Le serveur renvoie **toujours le dernier fichier** du widget, quel que soit le n
 | 39 | Articles de blog aussi dans la colonne des résultats sur mobile (sous les premiers produits, ou sous « Aucun résultat ») ; feuille de style `?v=33` |
 | 40 | Notifications : cloche cachée une fois le visiteur abonné (réglage) ; croix de fermeture dessinée (parfaitement centrée) ; abonnement vérifié auprès de DeepFind (message « Inscription impossible… » en cas d'échec, au lieu d'un échec silencieux) ; abonnement fait avec d'autres clés (autre serveur DeepFind) refait automatiquement ; feuille de style `?v=34` |
 | 41 | Filtres : petit espace entre les valeurs (deux valeurs cochées ne se collent plus) ; feuille de style `?v=35` |
-| 42 | Libellés produits sur l'image des cartes (recherche et carrousels) ; feuille de style `?v=36` |
+| 42 | Libellés produits sur l'image des cartes (recherche et carrousels) ; feuille de style `?v=37` |
 
 ## Nouveautés récentes (extranet)
 

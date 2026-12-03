@@ -1635,7 +1635,7 @@ a.kb-item { text-decoration: none; }
 .lb-max select { width: auto; display: inline-block; margin: 0 6px; }
 .lb-mini-lg { grid-template-columns: repeat(3, 10px); }
 .lb-mini-lg i { width: 10px; height: 10px; }
-.lb-table .lb-sample { position: static; }
+.lb-table .lb-sample { position: static; display: inline-block; }
 .lb-mini { display: inline-grid; grid-template-columns: repeat(3, 8px); gap: 2px; vertical-align: middle; margin-right: 6px; padding: 3px; border: 1px solid var(--border); border-radius: 4px; }
 .lb-mini i { width: 8px; height: 8px; border-radius: 2px; background: var(--surface-2); }
 .lb-mini i.on { background: var(--accent); }

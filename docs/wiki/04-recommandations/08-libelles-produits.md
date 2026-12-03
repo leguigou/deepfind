@@ -23,7 +23,7 @@ En haut, le **nom interne** (facultatif, par défaut le texte affiché) : il ser
 
 1. **Texte affiché** sur l'image (60 caractères au plus). `{remise}` est remplacé par la remise du produit : « -{remise}% » donne « -20% ». Un produit **sans remise** n'affiche pas ce libellé (et il ne compte pas dans le maximum de son emplacement).
 2. **Produits concernés** : mêmes conditions que les [règles de boost](../recherche-et-pertinence/regles-de-boost) — marque, catégorie, type, SKU, nom du produit, disponibilité, promotion, nouveauté, prix, remise, marge, ventes, **attributs du flux** (ex. *Exclusivité est « Web »*) ; *est*, *contient*, *ne contient pas*, *commence par*, *finit par*, *≥*, *≤* ; **toutes** les conditions ou **au moins une**.
-3. **Emplacement sur l'image** : cliquez sur l'une des **9 cases** (en haut à gauche, au centre, en bas à droite…). Plusieurs libellés au même emplacement s'empilent, dans l'ordre de priorité.
+3. **Emplacement sur l'image** : cliquez sur l'une des **9 cases** (en haut à gauche, au centre, en bas à droite…). Plusieurs libellés au même emplacement s'empilent, dans l'ordre de priorité, avec **la même largeur** (celle du plus long, texte centré).
 4. **Style** :
    - **Partir d'un modèle** : pastille rouge, contour, noir, vert, jaune, rond ;
    - **réglages rapides** : couleur du fond, du texte, arrondi, taille ;
