@@ -10,7 +10,7 @@ Les libellés sont regroupés en **une carte par emplacement** (en haut à gauch
 - Colonnes : **Priorité**, **Nom** (avec « En continu » ou la période), **Statut**, **Libellé** (aperçu avec son style), **Conditions**.
 - L'interrupteur **Statut** active ou désactive le libellé, sans le supprimer. **Programmé** (pas encore commencé) et **terminé** sont signalés, la ligne est alors grisée.
 - **Au plus N affiché(s) ici par produit**, en haut de chaque carte (de 1 à 9, 2 par défaut) : le maximum **de cet emplacement**. Ex. 2 en haut à gauche, 1 en haut à droite, 1 en bas au centre.
-- **Priorité** : faites glisser les lignes à l'intérieur d'une carte (poignée à gauche) ; l'ordre est enregistré au lâcher. Si un produit remplit les conditions de plus de libellés d'un emplacement que son maximum, seuls les **premiers** sont affichés. Les lignes au-delà du maximum portent la mention **au-delà du maximum** : elles ne s'affichent que sur les produits qui ne remplissent pas les conditions des libellés du dessus.
+- **Priorité** : faites glisser les lignes à l'intérieur d'une carte (poignée à gauche) ; l'ordre est enregistré au lâcher. Si un produit remplit les conditions de plus de libellés d'un emplacement que son maximum, seuls les **premiers** sont affichés.
 
 > 💡 Exemple : en haut à gauche « Promo » en 1, « Exclu web » en 2, « Nouveau » en 3, au plus 2 ; en haut à droite « Rentable », au plus 1. Un produit en promotion, exclusif web, nouveau et rentable affiche « Promo » et « Exclu web » à gauche, « Rentable » à droite.
 

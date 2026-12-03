@@ -49,7 +49,7 @@ foreach ($list as $l) {
       <thead><tr><th class="ly-grip" aria-label="Ordre"></th><th class="num">Priorité</th><th>Nom</th><th>Statut</th><th>Libellé</th><th>Conditions</th><th></th></tr></thead>
       <tbody data-lb-list>
       <?php foreach ($rows as $i => $l): $per = Labels::period($l); ?>
-        <tr draggable="true" data-row data-id="<?= (int) $l['id'] ?>" class="<?= $l['active'] && $per === 'current' ? '' : 'dim-soft' ?><?= $i >= $max ? ' lb-over' : '' ?>">
+        <tr draggable="true" data-row data-id="<?= (int) $l['id'] ?>" class="<?= $l['active'] && $per === 'current' ? '' : 'dim-soft' ?>">
           <td class="ly-grip"><span class="ly-handle" title="Faire glisser pour changer la priorité"><?= admin_icon('grip-vertical') ?></span></td>
           <td class="num muted" data-rank><?= $i + 1 ?></td>
           <td class="lb-name">
@@ -63,8 +63,7 @@ foreach ($list as $l) {
               <noscript><button class="btn btn-sm">Basculer</button></noscript>
             </form>
           </td>
-          <td><span class="df-lbl df-lbl-<?= (int) $l['id'] ?> lb-sample"><?= e(str_replace(Labels::VAR_DISCOUNT, '20', $l['text'])) ?></span>
-            <?php if ($i >= $max): ?><br><span class="badge badge-info lb-over-badge" title="Affiché seulement si un produit ne remplit pas les conditions des libellés au-dessus">au-delà du maximum</span><?php endif; ?></td>
+          <td><span class="df-lbl df-lbl-<?= (int) $l['id'] ?> lb-sample"><?= e(str_replace(Labels::VAR_DISCOUNT, '20', $l['text'])) ?></span></td>
           <td class="br-desc"><?= e(BoostRules::describe($l, $lang)) ?></td>
           <td class="actions">
             <a class="btn btn-sm btn-light" href="<?= e(url('/admin/labels/edit', ['id' => $l['id']])) ?>">Modifier</a>
@@ -76,9 +75,6 @@ foreach ($list as $l) {
       </tbody>
     </table>
     </div>
-    <?php if (count($rows) > $max): ?>
-      <p class="muted small lb-over-note">« Au-delà du maximum » : ces libellés ne s'affichent sur un produit que si celui-ci ne remplit pas les conditions des libellés placés au-dessus.</p>
-    <?php endif; ?>
   </section>
 <?php endforeach; ?>
 <script src="<?= e(asset('/assets/labels.js')) ?>"></script>
