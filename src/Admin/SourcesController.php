@@ -257,6 +257,9 @@ final class SourcesController
                     } else {
                         $mapped = $mapper->mapProduct($el, $type === 'delta');
                         $doc = $type === 'full' && $mapper->variantMode() === 'nested' ? $builder->build($mapped, $mapped['variants']) : null;
+                        if (is_array($doc) && $mapper->excludes($doc)) {
+                            $doc = ['_excluded' => true] + $doc;
+                        }
                     }
                     $samples[] = ['xml' => Text::truncate($xml, 4000), 'mapped' => $mapped, 'doc' => $doc];
                 }

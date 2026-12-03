@@ -55,6 +55,8 @@ Le serveur renvoie **toujours le dernier fichier** du widget, quel que soit le n
 | Catalogues › Flux & mapping | Blog en **sitemap** (identifiant facultatif, `loc`, `lastmod`, balises à préfixe), page **Tester** plus parlante ([Mapping](../catalogue/mapping), [Formats des flux](../catalogue/formats-des-flux)) |
 | Catalogues › Flux & mapping | **Changement de fichier détecté** : nouvelle adresse analysée tout de suite, champs mappés disparus et nouvelles balises signalés sur le mapping et dans le rapport d'import ([Mapping](../catalogue/mapping)) |
 | Catalogues › Imports | Historique **paginé** ; page d'un import : résumé en 5 cartes, produits vendables et désactivés auto ([Imports](../catalogue/imports)) |
+| Optimisations › Règles de boost | **Pages du site** : règle appliquée seulement quand le visiteur cherche depuis certaines pages (ex. adresse contient `/alimentation`) ; nouvelle colonne `pages` (`php bin/console install`) ([Règles de boost](../recherche-et-pertinence/regles-de-boost)) |
+| Catalogues › Flux & mapping | **Exclure des produits de l'import** selon des conditions (ex. attribut « Exclu produit ») ([Mapping](../catalogue/mapping)) |
 | Optimisations › Règles de boost | Produit affiché sous chaque SKU, **fiche complète** au clic ([Règles de boost](../recherche-et-pertinence/regles-de-boost)) |
 | Paramètres › Intégration › Filtres | **Valeurs masquées** (ex. catégories « Destockage, Soldes »), en **tags** avec bouton « + » et aperçu des valeurs concernées ([Layers, filtres et tris](../affichage-du-widget/layers-filtres-et-tris)) |
 | Widget (v39 à v42) | Articles de blog sous les premiers produits sur mobile ; croix des notifications centrée ; espace entre les valeurs des filtres ; libellés produits |

@@ -121,7 +121,7 @@ final class SearchService
         // Bonus « mot au début du nom » : DeepFind réordonne lui-même les N premiers résultats (tri pertinence uniquement).
         $window = Relevance::rerankWindow();
         // Règles de boost (page « Règles de boost ») : appliquées au même réordonnancement.
-        $boostRules = $r->sort === 'relevance' ? BoostRules::forQuery($r->lang, $r->q) : [];
+        $boostRules = $r->sort === 'relevance' ? BoostRules::forQuery($r->lang, $r->q, $r->page) : [];
         $rerank = $r->sort === 'relevance' && $mainOffset < $window
             && (($r->q !== '' && Relevance::namePositionWeight() > 0) || $boostRules !== [])
             ? ['offset' => $mainOffset, 'limit' => $mainLimit] : null;

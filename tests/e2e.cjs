@@ -224,6 +224,26 @@ fs.mkdirSync(OUT, { recursive: true });
   await page.selectOption('select[name="f[type][path]"]', 'type');
   await page.click('.sticky-actions button.btn');
   check('mapping visuel : champ re-mappé', (await page.inputValue('select[name="f[type][path]"]')) === 'type');
+  {
+    // Exclure des produits de l'import : conditions enregistrées dans le mapping, puis retirées
+    await page.click('[data-ex-add]');
+    await page.selectOption('[data-map-exclude] .br-cond select.br-field', 'brand');
+    await page.click('[data-map-exclude] .ms-toggle');
+    await page.locator('[data-map-exclude] .ms-list .ms-item', { hasText: 'C4' }).first().click();
+    await page.click('#exclure');
+    await page.click('.sticky-actions button.btn');
+    const exSaved = await page.locator('[data-map-exclude] .br-cond').count();
+    const exText = await page.textContent('[data-map-exclude] .br-cond');
+    const exJson = await page.getAttribute('[data-map-exclude]', 'data-exclude');
+    check('mapping visuel : règle d\'exclusion enregistrée', exSaved === 1 && exText.includes('C4') && exJson.includes('"field":"brand"'), JSON.stringify([exSaved, exJson]));
+    await page.goto(BASE + '/admin/sources/test?id=1');
+    check('test du mapping : produit exclu signalé', (await page.textContent('body')).includes('Exclu par la règle d\'exclusion') || !(await page.textContent('body')).includes('"brand": "C4"'));
+    await page.goto(BASE + '/admin/sources/mapping?id=1');
+    await page.click('[data-map-exclude] .br-cond [aria-label="Retirer la condition"]');
+    await page.click('.sticky-actions button.btn');
+    check('mapping visuel : règle d\'exclusion retirée', (await page.locator('[data-map-exclude] .br-cond').count()) === 0
+      && !(await page.getAttribute('[data-map-exclude]', 'data-exclude')).includes('brand'));
+  }
   check('mapping visuel : même fichier = pas d\'alerte de structure', await page.locator('[data-map-changes]').count() === 0);
 
   // Changement de fichier : nouvelle adresse => structure comparée à celle du mapping enregistré
@@ -356,8 +376,18 @@ fs.mkdirSync(OUT, { recursive: true });
   await nameText.press('Enter');
   await page.locator('.br-cond').nth(1).locator('.tag-input .chip').nth(1).locator('.chip-x').click();
   check('conditions : plusieurs textes en tags, retrait par la croix', (await page.locator('.br-cond').nth(1).locator('.tag-input .chip').allTextContents()).map((t) => t.replace('✕', '').trim()).join('|') === 'batterie|a');
+  // Pages du site : adresse de la page du visiteur
+  const pgHidden = await page.locator('[data-pages-box]').isHidden();
+  await page.click('.br-section:has([data-f=pages_enabled]) .toggle-track');
+  await page.fill('[data-pages] .pr-url-text', '/alimentation');
   await Promise.all([page.waitForNavigation(), page.click('.modal-foot button.btn:not(.btn-light)')]);
   check('règles de boost : règle enregistrée', (await page.textContent('body')).includes('Règle « Test e2e » enregistrée') && (await page.textContent('table')).includes('×2'));
+  check('règles de boost : pages du site (masqué par défaut, affiché dans la liste, rouvert dans la fenêtre)', pgHidden
+    && (await page.textContent('table')).includes('Pages : contient « /alimentation »'), await page.textContent('table'));
+  await page.click('button[data-br-open][data-rule]');
+  check('règles de boost : pages du site rechargées', (await page.isChecked('[data-f=pages_enabled]')) && (await page.inputValue('[data-pages] .pr-url-text')) === '/alimentation');
+  await page.locator('.br-section:has([data-f=pages_enabled])').screenshot({ path: OUT + '/boost-pages-du-site.png' });
+  await page.click('.modal-foot button.btn-light');
   await page.screenshot({ path: OUT + '/16-boosts.png', fullPage: false });
   await page.click('form[action$="/admin/boost-rules/delete"] button, .cr-delete-btn');
   await Promise.all([page.waitForNavigation(), confirmModal()]);

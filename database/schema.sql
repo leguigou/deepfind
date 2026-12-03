@@ -157,6 +157,7 @@ CREATE TABLE IF NOT EXISTS boost_rules (
   active TINYINT(1) NOT NULL DEFAULT 1,
   boost DECIMAL(4,2) NOT NULL DEFAULT 1.00,
   terms TEXT NOT NULL,
+  pages TEXT NULL,
   match_all TINYINT(1) NOT NULL DEFAULT 1,
   conditions TEXT NOT NULL,
   created_at DATETIME NOT NULL,

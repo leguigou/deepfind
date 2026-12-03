@@ -11,6 +11,9 @@
     var termsBox = form.querySelector('[data-terms-box]');
     var termsList = form.querySelector('[data-terms]');
     var condsBox = form.querySelector('[data-conds]');
+    var pagesBox = form.querySelector('[data-pages-box]');
+    var pagesList = form.querySelector('[data-pages]');
+    var urlOps = JSON.parse(form.getAttribute('data-url-ops') || '{}');
     var state = { id: 0, terms: [] };
 
     var lib = window.DFConditions({ fields: fields, valuesUrl: valuesUrl, root: form, textOps: true });
@@ -53,6 +56,44 @@
     f('term').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); addTerm(); } });
     f('terms_enabled').addEventListener('change', function () { termsBox.hidden = !f('terms_enabled').checked; });
 
+    // ---------------------------------------------------------------- Pages du site (adresse de la page du visiteur)
+    function addPage(u) {
+      u = u || { match: 'contains', text: '' };
+      var row = el('div', 'pr-url');
+      var op = el('select', 'pr-url-op');
+      op.setAttribute('aria-label', 'Comparaison de l\'adresse');
+      Object.keys(urlOps).forEach(function (k) { var o = el('option', '', urlOps[k]); o.value = k; op.appendChild(o); });
+      op.value = urlOps[u.match] ? u.match : 'contains';
+      var txt = el('input', 'pr-url-text');
+      txt.type = 'text';
+      txt.maxLength = 300;
+      txt.placeholder = '/alimentation';
+      txt.value = u.text || '';
+      txt.setAttribute('aria-label', 'Adresse de la page');
+      var rm = el('button', 'icon-btn', '✕');
+      rm.type = 'button';
+      rm.setAttribute('aria-label', 'Retirer cette adresse');
+      rm.addEventListener('click', function () { row.remove(); if (!pagesList.children.length) { addPage(); } });
+      row.appendChild(op);
+      row.appendChild(txt);
+      row.appendChild(rm);
+      pagesList.appendChild(row);
+      return txt;
+    }
+    function pages() {
+      var out = [];
+      pagesList.querySelectorAll('.pr-url').forEach(function (r) {
+        var text = r.querySelector('.pr-url-text').value.trim();
+        if (text) { out.push({ match: r.querySelector('.pr-url-op').value, text: text }); }
+      });
+      return out;
+    }
+    form.querySelector('[data-add-page]').addEventListener('click', function () { addPage().focus(); });
+    f('pages_enabled').addEventListener('change', function () {
+      pagesBox.hidden = !f('pages_enabled').checked;
+      if (!pagesBox.hidden) { var empty = pagesList.querySelector('.pr-url-text'); if (empty && !empty.value) { empty.focus(); } }
+    });
+
     form.querySelector('[data-add-cond]').addEventListener('click', function () { addCondition(); });
 
     // Fermer les listes ouvertes au clic ailleurs
@@ -78,6 +119,11 @@
       f('terms_enabled').checked = state.terms.length > 0;
       termsBox.hidden = state.terms.length === 0;
       f('term').value = '';
+      var rulePages = rule.pages || [];
+      f('pages_enabled').checked = rulePages.length > 0;
+      pagesBox.hidden = rulePages.length === 0;
+      pagesList.textContent = '';
+      (rulePages.length ? rulePages : [{}]).forEach(function (u) { addPage(u); });
       form.querySelector('input[name=br_match][value=' + (rule.match_all === false ? 'any' : 'all') + ']').checked = true;
       condsBox.textContent = '';
       renderTerms();
@@ -100,9 +146,11 @@
       condsBox.querySelectorAll('.br-cond').forEach(function (r) { var c = r.getCondition && r.getCondition(); if (c) { conds.push(c); } });
       if (!conds.length) { ev.preventDefault(); window.DeepFindUI.alert('Ajoutez au moins une condition (champ + valeurs).'); return; }
       if (f('terms_enabled').checked && !state.terms.length) { ev.preventDefault(); window.DeepFindUI.alert('Ajoutez au moins un terme de recherche, ou désactivez « Termes de recherche ».'); return; }
+      if (f('pages_enabled').checked && !pages().length) { ev.preventDefault(); window.DeepFindUI.alert('Ajoutez au moins une adresse de page (ex. contient « /alimentation »), ou désactivez « Pages du site ».'); return; }
       form.querySelector('input[name=payload]').value = JSON.stringify({
         id: state.id, name: f('name').value, active: f('active').checked, boost: f('boost').value,
         terms_enabled: f('terms_enabled').checked, terms: state.terms,
+        pages_enabled: f('pages_enabled').checked, pages: pages(),
         match: form.querySelector('input[name=br_match]:checked').value, conditions: conds
       });
     });

@@ -35,7 +35,8 @@ $keptOff = $sellable !== null ? max(0, (int) $rep['index_documents'] - $sellable
   <div class="card kpi"><div class="kpi-label">Source</div><div class="kpi-value imp-src" title="<?= e($run['code']) ?>"><?= e($run['code']) ?></div>
     <div class="muted small"><?= e($typeLabel) ?></div></div>
   <div class="card kpi"><div class="kpi-label">Produits du flux</div><div class="kpi-value"><?= fmt_n($run['items_read']) ?> <small class="muted">lus</small></div>
-    <div class="small"><span class="imp-ok"><?= fmt_n($run['items_indexed']) ?> indexés</span> · <span class="<?= $run['items_rejected'] > 0 ? 'imp-ko' : 'muted' ?>"><?= fmt_n($run['items_rejected']) ?> rejetés</span></div></div>
+    <div class="small"><span class="imp-ok"><?= fmt_n($run['items_indexed']) ?> indexés</span> · <span class="<?= $run['items_rejected'] > 0 ? 'imp-ko' : 'muted' ?>"><?= fmt_n($run['items_rejected']) ?> rejetés</span>
+      <?php if (!empty($rep['excluded'])): ?> · <span title="Exclus par la règle d'exclusion du mapping : retirés de l'index"><?= fmt_n($rep['excluded']) ?> exclus</span><?php endif; ?></div></div>
   <div class="card kpi"><div class="kpi-label">Durée</div><div class="kpi-value"><?= isset($rep['duration_s']) ? e(\DeepFind\Import\Progress::duration((int) round($rep['duration_s']))) : '—' ?></div>
     <?php if (isset($rep['memory_peak_mb'])): ?><div class="muted small">mémoire max. <?= fmt_n($rep['memory_peak_mb'], 1) ?> Mo</div><?php endif; ?></div>
   <?php if ($sellable !== null): ?>
@@ -58,6 +59,10 @@ $keptOff = $sellable !== null ? max(0, (int) $rep['index_documents'] - $sellable
 <?php endif; ?>
 <?php if (!empty($rep['filterable_attributes'])): ?><p class="imp-attrs"><span class="muted">Attributs filtrables détectés :</span>
   <?php foreach ($rep['filterable_attributes'] as $at): ?><code><?= e($at) ?></code><?php endforeach; ?></p><?php endif; ?>
+<?php if (!empty($rep['excluded'])): ?>
+  <p class="imp-attrs"><span class="muted"><?= fmt_n($rep['excluded']) ?> produit(s) exclu(s) par la <a href="<?= e(url('/admin/sources/mapping', ['id' => (int) $run['source_id']])) ?>#exclure">règle d'exclusion du mapping</a>, par exemple :</span>
+    <?php foreach ($rep['excluded_samples'] ?? [] as $sk): ?><code><?= e($sk) ?></code><?php endforeach; ?></p>
+<?php endif; ?>
 <?php if (!empty($rep['rejects'])): ?>
   <h2>Motifs de rejet</h2>
   <table class="table compact"><thead><tr><th>Motif</th><th class="num">Nombre</th></tr></thead><tbody>
