@@ -39,13 +39,15 @@ Le serveur renvoie **toujours le dernier fichier** du widget, quel que soit le n
 | 39 | Articles de blog aussi dans la colonne des résultats sur mobile (sous les premiers produits, ou sous « Aucun résultat ») ; feuille de style `?v=33` |
 | 40 | Notifications : cloche cachée une fois le visiteur abonné (réglage) ; croix de fermeture dessinée (parfaitement centrée) ; abonnement vérifié auprès de DeepFind (message « Inscription impossible… » en cas d'échec, au lieu d'un échec silencieux) ; abonnement fait avec d'autres clés (autre serveur DeepFind) refait automatiquement ; feuille de style `?v=34` |
 | 41 | Filtres : petit espace entre les valeurs (deux valeurs cochées ne se collent plus) ; feuille de style `?v=35` |
+| 42 | Libellés produits sur l'image des cartes (recherche et carrousels) ; feuille de style `?v=36` |
 
 ## Nouveautés récentes (extranet)
 
-À installer avec `php bin/console install` (nouvelles colonnes), puis widget `?v=41`.
+À installer avec `php bin/console install` (nouvelles colonnes et tables), puis widget `?v=42`.
 
 | Où | Nouveauté |
 |---|---|
+| Recommandations › Libellés produits | Nouvelle page : étiquettes sur l'image des produits selon des conditions, style CSS avec **aperçu en direct**, **9 emplacements**, **priorité** par glisser-déposer, nombre maximum par produit ([Libellés produits](../recommandations/libelles-produits)) |
 | Recommandations › Campagnes | Produits choisis **par règles** (comme les boosts) ; **mise en avant pendant la campagne** dans la recherche et les carrousels ; résultats et formulaire sur deux pages, bouton « Modifier » ([Campagnes](../recommandations/campagnes)) |
 | Recommandations › Envoi de notifications | **Groupe de test**, liste des abonnés, **Voir** et **Dupliquer** un message, **Importer une image** ([Notifications](../recommandations/notifications)) |
 | Catalogues › Articles de blog | Nouvelle page : articles importés, recherche, catégories ([Articles de blog](../catalogue/articles-de-blog)) |
@@ -55,4 +57,4 @@ Le serveur renvoie **toujours le dernier fichier** du widget, quel que soit le n
 | Catalogues › Imports | Historique **paginé** ; page d'un import : résumé en 5 cartes, produits vendables et désactivés auto ([Imports](../catalogue/imports)) |
 | Optimisations › Règles de boost | Produit affiché sous chaque SKU, **fiche complète** au clic ([Règles de boost](../recherche-et-pertinence/regles-de-boost)) |
 | Paramètres › Intégration › Filtres | **Valeurs masquées** (ex. catégories « Destockage, Soldes »), en **tags** avec bouton « + » et aperçu des valeurs concernées ([Layers, filtres et tris](../affichage-du-widget/layers-filtres-et-tris)) |
-| Widget (v39, v40) | Articles de blog sous les premiers produits sur mobile ; croix des notifications centrée |
+| Widget (v39 à v42) | Articles de blog sous les premiers produits sur mobile ; croix des notifications centrée ; espace entre les valeurs des filtres ; libellés produits |

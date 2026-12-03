@@ -32,6 +32,7 @@ $navGroups = [
         'popins' => ['/admin/popins', 'Popins', 'app-window'],
         'carousels' => ['/admin/carousels', 'Carrousels', 'carousel'],
         'campaigns' => ['/admin/campaigns', 'Campagnes', 'target'],
+        'labels' => ['/admin/labels', 'Libellés produits', 'label'],
         'push' => ['/admin/push', 'Envoi de notifications', 'bell'],
         'demo' => ['/admin/demo', 'Démo du widget', 'external-link'],
     ]],

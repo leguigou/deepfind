@@ -458,6 +458,12 @@ final class Carousels
             }
             $out[] = self::payload($c) + $extra + ['products' => $products];
         }
+        // libellés produits (« Promo »…) : calculés à chaque affichage, hors cache des produits du carrousel
+        if ($out !== []) {
+            foreach (Labels::attach($lang, array_column($out, 'products')) as $i => $products) {
+                $out[$i]['products'] = $products;
+            }
+        }
         return ['carousels' => $out, 'page_product' => $pageProduct['id'] ?? null];
     }
 

@@ -1,0 +1,281 @@
+<?php
+
+declare(strict_types=1);
+
+namespace DeepFind\Rules;
+
+use DeepFind\Db;
+use DeepFind\Search\Filter;
+use DeepFind\Settings;
+use DeepFind\Store\Store;
+use DeepFind\Text;
+
+/**
+ * Libellés produits : « Promo », « Exclu web »… affichés sur l'image des cartes produits (recherche, carrousels)
+ * quand le produit remplit des conditions (mêmes conditions que les règles de boost : marque, catégorie, attributs, prix…).
+ * Chaque libellé a son style (déclarations CSS), son emplacement sur l'image (grille 3 × 3) et une priorité :
+ * si plusieurs libellés concernent un produit, les premiers de la liste sont affichés, dans la limite du nombre maximum.
+ */
+final class Labels
+{
+    /** Emplacements sur l'image : code => libellé (ordre de la grille, ligne par ligne). */
+    public const POSITIONS = [
+        'tl' => 'En haut à gauche', 'tc' => 'En haut au centre', 'tr' => 'En haut à droite',
+        'ml' => 'Au milieu à gauche', 'mc' => 'Au centre', 'mr' => 'Au milieu à droite',
+        'bl' => 'En bas à gauche', 'bc' => 'En bas au centre', 'br' => 'En bas à droite',
+    ];
+
+    /** Nombre maximum de libellés par produit : défaut et bornes. */
+    public const MAX_DEFAULT = 2;
+    public const MAX_LIMIT = 9;
+
+    /** Style proposé pour un nouveau libellé. */
+    public const DEFAULT_CSS = "background: #e30613;\ncolor: #fff;\nborder-radius: 999px;\npadding: 4px 10px;\nfont-weight: 700;";
+
+    /** Variable remplacée dans le texte : remise du produit en %. */
+    public const VAR_DISCOUNT = '{remise}';
+
+    // ------------------------------------------------------------------ Lecture / écriture
+
+    /** @return list<array> libellés du projet et de la langue, par priorité */
+    public static function all(string $lang): array
+    {
+        return array_map([self::class, 'decode'], Db::all(
+            'SELECT * FROM product_labels WHERE project_id = ? AND lang = ? ORDER BY priority, id',
+            [\DeepFind\Project::id(), $lang]
+        ));
+    }
+
+    public static function find(string $lang, int $id): ?array
+    {
+        $row = Db::one('SELECT * FROM product_labels WHERE id = ? AND project_id = ? AND lang = ?', [$id, \DeepFind\Project::id(), $lang]);
+        return $row ? self::decode($row) : null;
+    }
+
+    /** Libellés actifs, par priorité (cache invalidé par CacheVersion). @return list<array> */
+    public static function active(string $lang): array
+    {
+        $store = Store::get();
+        $key = 'labels:' . \DeepFind\Project::id() . ':' . $lang . ':' . \DeepFind\CacheVersion::get();
+        $cached = $store->get($key);
+        if (is_array($cached)) {
+            return $cached;
+        }
+        try {
+            $labels = array_values(array_filter(self::all($lang), static fn ($l) => $l['active'] && $l['conditions'] !== []));
+        } catch (\Throwable $e) {
+            // table absente tant que « php bin/console install » n'a pas été relancé après la mise à jour
+            error_log('[deepfind] libellés produits : ' . $e->getMessage());
+            $labels = [];
+        }
+        $store->set($key, $labels, 300);
+        return $labels;
+    }
+
+    private static function decode(array $row): array
+    {
+        return [
+            'id' => (int) $row['id'],
+            'name' => (string) $row['name'],
+            'text' => (string) $row['text'],
+            'css' => (string) $row['css'],
+            'position' => isset(self::POSITIONS[$row['position']]) ? (string) $row['position'] : 'tl',
+            'priority' => (int) $row['priority'],
+            'active' => (int) $row['active'] === 1,
+            'match_all' => (int) $row['match_all'] === 1,
+            'conditions' => json_decode((string) $row['conditions'], true) ?: [],
+        ];
+    }
+
+    /** Nombre maximum de libellés affichés sur un même produit. */
+    public static function max(string $lang): int
+    {
+        $v = Settings::get('labels_max_' . $lang);
+        return $v === '' ? self::MAX_DEFAULT : max(1, min(self::MAX_LIMIT, (int) $v));
+    }
+
+    public static function setMax(string $lang, int $max): void
+    {
+        Settings::set('labels_max_' . $lang, (string) max(1, min(self::MAX_LIMIT, $max)));
+        \DeepFind\CacheVersion::bump();
+    }
+
+    /**
+     * Valide et nettoie un libellé envoyé par le formulaire.
+     * @return array{0:?array, 1:list<string>} [libellé propre ou null, erreurs]
+     */
+    public static function sanitize(array $in, string $lang): array
+    {
+        $errors = [];
+        $name = mb_substr(trim((string) ($in['name'] ?? '')), 0, 190, 'UTF-8');
+        $text = mb_substr(trim((string) preg_replace('/\s+/u', ' ', (string) ($in['text'] ?? ''))), 0, 60, 'UTF-8');
+        if ($text === '') {
+            $errors[] = 'Le texte du libellé est obligatoire.';
+        }
+        if ($name === '') {
+            $name = $text;
+        }
+        $position = (string) ($in['position'] ?? 'tl');
+        if (!isset(self::POSITIONS[$position])) {
+            $position = 'tl';
+        }
+        $before = count($errors);
+        $conds = BoostRules::sanitizeConditions((array) ($in['conditions'] ?? []), $lang, $errors);
+        if ($conds === [] && count($errors) === $before) {
+            $errors[] = 'Ajoutez au moins une condition : elle décide quels produits portent ce libellé.';
+        }
+        if ($errors !== []) {
+            return [null, $errors];
+        }
+        return [[
+            'name' => $name, 'text' => $text, 'css' => self::css((string) ($in['css'] ?? '')), 'position' => $position,
+            'active' => !empty($in['active']), 'match_all' => ($in['match'] ?? 'all') !== 'any', 'conditions' => $conds,
+        ], []];
+    }
+
+    /**
+     * Style d'un libellé : déclarations CSS seulement (« background: red; color: #fff »), sans accolade ni balise,
+     * sans @import, url() javascript, expression… ; 2 000 caractères au plus.
+     */
+    public static function css(string $css): string
+    {
+        $css = Carousels::css($css);
+        $css = (string) preg_replace('~/\*.*?\*/~s', '', $css);
+        $css = str_replace(['{', '}', '@', '\\'], '', $css);
+        $css = (string) preg_replace('~url\s*\(\s*[\'"]?\s*(?!https://)[^)]*\)~i', '', $css);
+        return mb_substr(trim($css), 0, 2000, 'UTF-8');
+    }
+
+    /** @return int identifiant */
+    public static function save(string $lang, array $l, ?int $id): int
+    {
+        $row = [
+            'name' => $l['name'], 'text' => $l['text'], 'css' => $l['css'], 'position' => $l['position'],
+            'active' => $l['active'] ? 1 : 0, 'match_all' => $l['match_all'] ? 1 : 0,
+            'conditions' => Text::json($l['conditions']), 'updated_at' => date('Y-m-d H:i:s'),
+        ];
+        if ($id) {
+            Db::update('product_labels', $row, 'id = ? AND project_id = ? AND lang = ?', [$id, \DeepFind\Project::id(), $lang]);
+        } else {
+            // nouveau libellé : en fin de liste (priorité la plus basse)
+            $last = (int) (Db::value('SELECT MAX(priority) FROM product_labels WHERE project_id = ? AND lang = ?', [\DeepFind\Project::id(), $lang]) ?? 0);
+            $id = Db::insert('product_labels', $row + ['project_id' => \DeepFind\Project::id(), 'lang' => $lang,
+                'priority' => $last + 1, 'created_at' => $row['updated_at']]);
+        }
+        \DeepFind\CacheVersion::bump();
+        return (int) $id;
+    }
+
+    /** Nouvel ordre de priorité (identifiants du premier au dernier). */
+    public static function reorder(string $lang, array $ids): void
+    {
+        $known = array_column(self::all($lang), 'id');
+        $ids = array_values(array_unique(array_filter(array_map('intval', $ids), static fn ($i) => in_array($i, $known, true))));
+        foreach ([...$ids, ...array_values(array_diff($known, $ids))] as $pos => $id) {
+            Db::exec('UPDATE product_labels SET priority = ? WHERE id = ? AND project_id = ? AND lang = ?', [$pos + 1, $id, \DeepFind\Project::id(), $lang]);
+        }
+        \DeepFind\CacheVersion::bump();
+    }
+
+    public static function setActive(string $lang, int $id, bool $active): void
+    {
+        Db::exec('UPDATE product_labels SET active = ?, updated_at = ? WHERE id = ? AND project_id = ? AND lang = ?',
+            [$active ? 1 : 0, date('Y-m-d H:i:s'), $id, \DeepFind\Project::id(), $lang]);
+        \DeepFind\CacheVersion::bump();
+    }
+
+    public static function delete(string $lang, int $id): void
+    {
+        Db::exec('DELETE FROM product_labels WHERE id = ? AND project_id = ? AND lang = ?', [$id, \DeepFind\Project::id(), $lang]);
+        \DeepFind\CacheVersion::bump();
+    }
+
+    // ------------------------------------------------------------------ Application
+
+    /**
+     * Libellés d'un produit : identifiants des libellés dont il remplit les conditions, par priorité, $max au plus.
+     * @param list<array> $labels libellés actifs (par priorité)
+     * @return list<int>
+     */
+    public static function forDoc(array $labels, array $doc, int $max): array
+    {
+        $out = [];
+        foreach ($labels as $l) {
+            // « -{remise}% » : sans remise, le libellé n'aurait pas de sens (il ne prend pas de place)
+            if (str_contains($l['text'], self::VAR_DISCOUNT) && (float) ($doc['discount_percent'] ?? 0) <= 0) {
+                continue;
+            }
+            if (BoostRules::matches($l, $doc)) {
+                $out[] = $l['id'];
+                if (count($out) >= $max) {
+                    break;
+                }
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * Ajoute « labels » aux produits déjà prêts pour le site (carrousels) : relit les champs des conditions en une requête.
+     * @param list<list<array>> $lists listes de produits (chacun avec « id »)
+     * @return list<list<array>>
+     */
+    public static function attach(string $lang, array $lists): array
+    {
+        $labels = self::active($lang);
+        if ($labels === []) {
+            return $lists;
+        }
+        $ids = [];
+        foreach ($lists as $products) {
+            foreach ($products as $p) {
+                if (isset($p['id'])) {
+                    $ids[(string) $p['id']] = true;
+                }
+            }
+        }
+        if ($ids === []) {
+            return $lists;
+        }
+        $ids = array_keys($ids);
+        try {
+            $res = \DeepFind\Meili\MeiliClient::search()->multiSearch([['indexUid' => \DeepFind\Config::productIndex($lang), 'q' => '',
+                'filter' => [Filter::in('id', array_map('strval', $ids))], 'limit' => count($ids),
+                'attributesToRetrieve' => ['id', ...BoostRules::DOC_FIELDS]]]);
+        } catch (\Throwable $e) {
+            error_log('[deepfind] libellés produits : ' . $e->getMessage());
+            return $lists;
+        }
+        $max = self::max($lang);
+        $byId = [];
+        foreach ($res[0]['hits'] ?? [] as $doc) {
+            $byId[(string) $doc['id']] = self::forDoc($labels, $doc, $max);
+        }
+        foreach ($lists as &$products) {
+            foreach ($products as &$p) {
+                $found = $byId[(string) ($p['id'] ?? '')] ?? [];
+                if ($found !== []) {
+                    $p['labels'] = $found;
+                }
+            }
+            unset($p);
+        }
+        unset($products);
+        return $lists;
+    }
+
+    /**
+     * Définitions envoyées au widget avec /config : le produit ne porte que les identifiants.
+     * @return array{max:int, list:list<array{id:int, text:string, pos:string, css:string}>}|false
+     */
+    public static function widgetConfig(string $lang): array|false
+    {
+        $labels = self::active($lang);
+        if ($labels === []) {
+            return false;
+        }
+        return ['max' => self::max($lang), 'list' => array_map(static fn ($l) => [
+            'id' => $l['id'], 'text' => $l['text'], 'pos' => $l['position'], 'css' => $l['css'],
+        ], $labels)];
+    }
+}

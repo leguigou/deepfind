@@ -34,6 +34,7 @@ final class ConfigTransfer
         'popins' => 'Popins',
         'carousels' => 'Carrousels de produits',
         'campaigns' => 'Campagnes de produits à pousser',
+        'labels' => 'Libellés produits (et nombre maximum par produit)',
         'redirects' => 'Redirections',
         'boost_rules' => 'Règles de boost (conditions et termes)',
         'sources' => 'Flux : mapping et planification des imports',
@@ -59,6 +60,8 @@ final class ConfigTransfer
             'campaigns' => $strip(Db::all('SELECT * FROM campaigns WHERE project_id = ? ORDER BY id', [$pid]), ['id', 'project_id']),
             'redirects' => $strip(Db::all('SELECT * FROM redirections WHERE project_id = ? ORDER BY id', [$pid]), ['id', 'project_id']),
             'boost_rules' => $strip(Db::all('SELECT * FROM boost_rules WHERE project_id = ? ORDER BY id', [$pid]), ['id', 'project_id']),
+            'labels' => $strip(Db::all('SELECT * FROM product_labels WHERE project_id = ? ORDER BY lang, priority, id', [$pid]), ['id', 'project_id']),
+            'labels_max' => array_filter($settings, static fn ($k) => str_starts_with((string) $k, 'labels_max_'), ARRAY_FILTER_USE_KEY),
             'sources' => $strip(
                 Db::all('SELECT code, kind, lang, url, delta_url, auth_header, auth_user, auth_password, mapping, active, cron_full, cron_delta FROM sources WHERE project_id = ? ORDER BY id', [$pid]),
                 []
@@ -145,6 +148,20 @@ final class ConfigTransfer
                     Db::insert($sec === 'redirects' && isset($row['query']) ? 'redirects' : $table, ['project_id' => $to] + $row);
                 }
                 $msgs[] = self::SECTIONS[$sec] . ' : ' . count($data[$sec] ?? []) . ' élément(s)';
+            }
+            // libellés : absents d'une sauvegarde antérieure à leur création → la cible garde les siens
+            if (in_array('labels', $sections, true) && array_key_exists('labels', $data)) {
+                Db::exec('DELETE FROM product_labels WHERE project_id = ?', [$to]);
+                foreach ((array) $data['labels'] as $row) {
+                    Db::insert('product_labels', ['project_id' => $to] + $row);
+                }
+                Db::exec("DELETE FROM project_settings WHERE project_id = ? AND name LIKE 'labels\\_max\\_%'", [$to]);
+                foreach ((array) ($data['labels_max'] ?? []) as $n => $v) {
+                    if (preg_match('/^labels_max_[a-z]{2}$/', (string) $n)) {
+                        Db::exec('INSERT INTO project_settings (project_id, name, value) VALUES (?, ?, ?)', [$to, $n, (string) $v]);
+                    }
+                }
+                $msgs[] = self::SECTIONS['labels'] . ' : ' . count((array) $data['labels']) . ' élément(s)';
             }
             if (in_array('sources', $sections, true)) {
                 $now = date('Y-m-d H:i:s');

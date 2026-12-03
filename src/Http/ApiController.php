@@ -419,6 +419,8 @@ final class ApiController
             'commerce' => Audience::tracks('commerce') || Journeys::enabled() ? ['datalayer' => Settings::int('audience_datalayer') === 1] : false,
             // popins en cours : le widget choisit celle de la page (adresse, appareil, fermeture mémorisée)
             'popins' => \DeepFind\Project::isActive() ? \DeepFind\Rules\Popins::forWidget($lang) : [],
+            // libellés produits (« Promo », « Exclu web ») : texte, emplacement et style ; chaque produit porte les identifiants des siens
+            'labels' => \DeepFind\Project::isActive() ? \DeepFind\Rules\Labels::widgetConfig($lang) : false,
             // notifications : invitation à s'abonner (forme, appareils, textes, style), ou false
             'push' => \DeepFind\Push\Push::widgetConfig(),
             // carrousels : le widget demande ceux de la page seulement s'il en existe ; historique du visiteur (off | consent | always)

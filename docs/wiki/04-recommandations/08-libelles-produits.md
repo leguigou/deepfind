@@ -1,0 +1,38 @@
+# Libellés produits
+
+*Recommandations › Libellés produits* affiche de petites étiquettes (« Promo », « Exclu web », « Made in France », « -20% »…) sur l'**image des produits** qui remplissent des conditions, dans la **recherche** et les **carrousels** du widget.
+
+## La liste
+
+- **+ Nouveau libellé** ouvre la fiche ; **Modifier** ou un clic sur le nom ouvre celle d'un libellé existant.
+- La colonne **Libellé** montre le libellé avec son style, **Emplacement** sa case sur l'image, **Conditions** les produits concernés.
+- L'interrupteur **Statut** active ou désactive le libellé, sans le supprimer.
+- **Priorité** : faites glisser les lignes (poignée à gauche). L'ordre est enregistré au lâcher.
+- **Au plus N libellé(s) affiché(s) par produit** (de 1 à 9, 2 par défaut) : si un produit remplit les conditions de plus de libellés, seuls les **premiers de la liste** sont affichés.
+
+> 💡 Exemple : « Promo » en 1, « Exclu web » en 2, « Nouveau » en 3, au plus 2 par produit. Un produit en promotion, exclusif web et nouveau affiche « Promo » et « Exclu web ».
+
+## La fiche d'un libellé
+
+1. **Texte** affiché sur l'image (60 caractères au plus). `{remise}` est remplacé par la remise du produit : « -{remise}% » donne « -20% ». Un produit **sans remise** n'affiche pas ce libellé (et il ne compte pas dans le maximum). Le **nom interne** est facultatif (par défaut, le texte) : il sert à distinguer deux libellés de même texte.
+2. **Produits concernés** : mêmes conditions que les [règles de boost](../recherche-et-pertinence/regles-de-boost) — marque, catégorie, type, SKU, nom du produit, disponibilité, promotion, nouveauté, prix, remise, marge, ventes, **attributs du flux** (ex. *Exclusivité est « Web »*) ; *est*, *contient*, *ne contient pas*, *commence par*, *finit par*, *≥*, *≤* ; **toutes** les conditions ou **au moins une**.
+3. **Emplacement sur l'image** : cliquez sur l'une des **9 cases** (en haut à gauche, au centre, en bas à droite…). Plusieurs libellés au même emplacement s'empilent, dans l'ordre de priorité.
+4. **Style** :
+   - **Partir d'un modèle** : pastille rouge, contour, noir, vert, jaune, rond ;
+   - **réglages rapides** : couleur du fond, du texte, arrondi, taille ;
+   - **CSS du libellé** : déclarations CSS, une par ligne (`background: #e30613;`, `border: 1px solid #fff;`, `text-transform: uppercase;`…). Elles s'appliquent à ce libellé seulement.
+
+L'**aperçu en direct**, à droite, montre le libellé sur une carte produit pendant la saisie (texte, emplacement, style). Les flèches **‹ ›** passent d'un produit d'exemple à l'autre ; en premier, ceux qui portent le libellé d'après les conditions **enregistrées**. **Afficher aussi les autres libellés actifs** montre les chevauchements et la limite par produit.
+
+> ⚠️ Le CSS est nettoyé à l'enregistrement : pas d'accolade, pas de `@` (`@import`, `@media`), pas de balise, `url()` seulement en `https://`. Un message prévient si une partie a été retirée. Le rendu final dépend aussi du thème du site : vérifiez sur la **recette** ([Tester sur le site](../affichage-du-widget/tester-sur-le-site)).
+
+## Sur le site
+
+- Les libellés apparaissent dans la recherche et les carrousels **d'ici quelques minutes** (configuration du widget gardée 1 à 5 minutes par les navigateurs). Widget **version 42** ou plus.
+- Ils sont posés dans le bloc image de la carte (`.df-media`). Avec un [modèle de carte](../affichage-du-widget/modele-de-carte) personnalisé sans ce bloc, ils se placent sur la carte entière.
+- Les pastilles d'origine de la carte (remise, nouveau, rupture) restent affichées : si un libellé les remplace, retirez-les du modèle de carte pour éviter les doublons.
+- Personnaliser pour tous les libellés (CSS du site ou d'*Intégration*) : `.df-lbl` (chaque libellé, `.df-lbl-<numéro>` pour un seul), `.df-lbls` (groupe d'un emplacement, `.df-lbls-tl` … `.df-lbls-br`).
+
+## Ce que reçoit le site
+
+Le widget reçoit le **texte, l'emplacement et le style** des libellés actifs, et chaque produit ne porte que les **numéros** de ses libellés. Les conditions (marge, ventes…) restent sur le serveur.

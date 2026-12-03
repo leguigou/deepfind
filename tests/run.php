@@ -1760,6 +1760,63 @@ if ($base) {
         array_unique($evCodes) === [204] && $caSt === ['views' => 3, 'clicks' => 3, 'ctr' => 100.0] && ($ps[$lastId] ?? null) === ['views' => 3, 'clicks' => 3]
         && ($ps[$learnIds[0]]['clicks'] ?? -1) === 0, json_encode([$evCodes, $caSt, $ps]));
     check('carrousels : apprentissage (le produit le plus cliqué remonte en tête)', count($learnIds) > 1 && ($learned[0] ?? '') === $lastId, json_encode([$learnIds, $learned]));
+    // ------------------------------------------------ Libellés produits (Recommandations › Libellés produits)
+    $LB = DeepFind\Rules\Labels::class;
+    DeepFind\Db::exec('DELETE FROM product_labels');
+    [$lbBad, $lbErr] = $LB::sanitize(['text' => '  ', 'conditions' => []], 'fr');
+    check('libellés : texte et condition obligatoires', $lbBad === null && count($lbErr) === 2, json_encode($lbErr));
+    check('libellés : CSS réduit à des déclarations (accolades, @, balises, url non https, commentaires retirés)',
+        $LB::css("color: red;\n}</style><script>body{x}") === "color: red;\nscriptbodyx"
+        && $LB::css('@import "x.css"; background: url(javascript:alert(1)); color: blue') === 'background: ); color: blue'
+        && $LB::css('background: url(https://cdn.example.com/a.png) /* note */; color: #fff') === 'background: url(https://cdn.example.com/a.png) ; color: #fff'
+        && $LB::css('width: expression(alert(1))') === 'width: alert(1))');
+    $lbC4 = array_values(array_filter($caDocs, static fn ($d) => ($d['brand'] ?? '') === 'C4'))[0];
+    [$lb1] = $LB::sanitize(['text' => 'Exclu web', 'css' => "background:#e30613;color:#fff", 'position' => 'zz', 'active' => true,
+        'conditions' => [['field' => 'brand', 'values' => ['C4']]]], 'fr');
+    [$lb2] = $LB::sanitize(['text' => 'Stock', 'name' => 'En stock', 'position' => 'br', 'active' => true, 'conditions' => [['field' => 'in_stock', 'values' => ['1']]]], 'fr');
+    [$lb3] = $LB::sanitize(['text' => '-{remise}%', 'position' => 'tr', 'active' => true, 'conditions' => [['field' => 'in_stock', 'values' => ['1']]]], 'fr');
+    [$lb4] = $LB::sanitize(['text' => 'Inactif', 'position' => 'mc', 'active' => false, 'conditions' => [['field' => 'in_stock', 'values' => ['1']]]], 'fr');
+    $idLb1 = $LB::save('fr', $lb1, null);
+    $idLb2 = $LB::save('fr', $lb2, null);
+    $idLb3 = $LB::save('fr', $lb3, null);
+    $idLb4 = $LB::save('fr', $lb4, null);
+    check('libellés : emplacement inconnu = en haut à gauche, nom par défaut = texte, nouveau en dernier',
+        $lb1['position'] === 'tl' && $lb1['name'] === 'Exclu web' && array_column($LB::all('fr'), 'id') === [$idLb1, $idLb2, $idLb3, $idLb4]);
+    $lbAct = $LB::active('fr');
+    $docSale = ['brand' => 'C4', 'in_stock' => 1, 'discount_percent' => 20];
+    $docNoSale = ['brand' => 'C4', 'in_stock' => 1, 'discount_percent' => 0];
+    check('libellés : par priorité, limités au maximum, inactif ignoré, {remise} sans remise ignoré',
+        $LB::forDoc($lbAct, $docSale, 9) === [$idLb1, $idLb2, $idLb3] && $LB::forDoc($lbAct, $docSale, 2) === [$idLb1, $idLb2]
+        && $LB::forDoc($lbAct, $docNoSale, 9) === [$idLb1, $idLb2] && $LB::forDoc($lbAct, ['brand' => 'Cressi', 'in_stock' => 0], 9) === []);
+    $LB::reorder('fr', [$idLb3, $idLb1, 99999]);
+    $LB::setMax('fr', 2);
+    check('libellés : nouvel ordre (identifiants inconnus ignorés, oubliés à la fin) et maximum enregistré',
+        array_column($LB::all('fr'), 'id') === [$idLb3, $idLb1, $idLb2, $idLb4] && $LB::max('fr') === 2
+        && $LB::forDoc($LB::active('fr'), $docSale, 2) === [$idLb3, $idLb1]);
+    $LB::setMax('fr', 1);
+    $svcLb = new DeepFind\Search\SearchService(DeepFind\Meili\MeiliClient::search());
+    $resLb = $svcLb->search(DeepFind\Search\SearchRequest::fromArray(['q' => '', 'lang' => 'fr', 'limit' => 48]));
+    $lbHits = $resLb['hits'] ?? $resLb['products'] ?? [];
+    $lbOfC4 = array_values(array_filter($lbHits, static fn ($p) => ($p['brand'] ?? '') === 'C4' && ($p['in_stock'] ?? false)))[0] ?? null;
+    $lbOther = array_values(array_filter($lbHits, static fn ($p) => ($p['brand'] ?? '') !== 'C4' && ($p['in_stock'] ?? false) && empty($p['discount_percent'])))[0] ?? null;
+    check('libellés : recherche (identifiants seulement, limite 1, champs des conditions non renvoyés)', $lbOfC4 !== null && $lbOther !== null
+        && in_array($lbOfC4['labels'] ?? null, [[$idLb3], [$idLb1]], true) && ($lbOther['labels'] ?? null) === [$idLb2]
+        && !array_key_exists('category_names', $lbOfC4) && !array_key_exists('attr', $lbOfC4), json_encode([$lbOfC4, $lbOther]));
+    $fpLb = $CA::forPage('fr', ['page' => '/fr/plongee/palmes.html', 'history' => null]);
+    $lbCar = array_merge(...array_map(static fn ($c) => $c['products'], $fpLb['carousels'] ?: [['products' => []]]));
+    check('libellés : carrousels (libellés ajoutés aux produits)', $lbCar !== [] && array_filter($lbCar, static fn ($p) => !empty($p['labels'])) !== []
+        && array_filter($lbCar, static fn ($p) => count($p['labels'] ?? []) > 1) === [], json_encode(array_slice($lbCar, 0, 3)));
+    DeepFind\CacheVersion::bump();
+    [, $cfLb] = $get("/api/v1/config?key=$key&lang=fr");
+    check('libellés : configuration du widget (texte, emplacement, style, maximum ; sans conditions)', ($cfLb['labels']['max'] ?? 0) === 1
+        && array_column($cfLb['labels']['list'] ?? [], 'id') === [$idLb3, $idLb1, $idLb2] && ($cfLb['labels']['list'][1]['css'] ?? '') === 'background:#e30613;color:#fff'
+        && ($cfLb['labels']['list'][1]['pos'] ?? '') === 'tl' && !str_contains(json_encode($cfLb['labels']), 'conditions'), json_encode($cfLb['labels'] ?? null));
+    DeepFind\Db::exec('DELETE FROM product_labels');
+    DeepFind\Settings::set('labels_max_fr', '');
+    DeepFind\CacheVersion::bump();
+    [, $cfLb0] = $get("/api/v1/config?key=$key&lang=fr");
+    check('libellés : aucun libellé = rien dans la configuration ni les produits', ($cfLb0['labels'] ?? null) === false && $LB::max('fr') === $LB::MAX_DEFAULT);
+
     $CA::delete($idCaAuto, 'fr');
     check('carrousels : suppression (statistiques comprises)', $CA::find($idCaAuto, 'fr') === null
         && (int) DeepFind\Db::value('SELECT COUNT(*) FROM carousel_product_stats WHERE carousel_id = ?', [$idCaAuto]) === 0);
