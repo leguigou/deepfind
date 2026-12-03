@@ -44,7 +44,7 @@ L'**aperçu en direct**, à droite, montre le libellé sur une carte produit pen
 
 Vérifiez, dans cet ordre :
 
-1. **Les conditions.** Comparez-les aux valeurs de la fiche produit (fiche produit de *Catalogues › Aperçu interne*, partie *Attributs*) : `EXCLU_WEB` n'est pas `Web` ni `EXCLU WEB` (majuscules et accents ne comptent pas, le reste oui). Choisissez la valeur dans la liste proposée, ou utilisez *contient*. Avec **toutes** les conditions, une seule condition non remplie suffit à écarter le produit. Dans la fiche du libellé, l'aperçu montre en premier les produits qui le portent : s'il n'en montre aucun, les conditions ne trouvent rien.
+1. **Les conditions.** Comparez-les aux valeurs de la fiche produit (*Catalogues › Aperçu interne*, partie *Attributs*) : `EXCLU_WEB` n'est pas `Web` ni `EXCLU WEB` (majuscules et accents ne comptent pas, le reste oui). Choisissez la valeur dans la liste proposée, ou utilisez *contient*. Avec **toutes** les conditions, une seule condition non remplie suffit à écarter le produit. Dans la fiche du libellé, l'aperçu montre en premier les produits qui le portent : s'il n'en montre aucun, les conditions ne trouvent rien.
 2. **Le maximum de l'emplacement.** Si les libellés placés au-dessus remplissent déjà le maximum (*Au plus N*, en haut de la carte), les suivants ne s'affichent pas sur ce produit.
 3. **Le statut et la période** : actif, et la date du jour dans la période.
 4. **`{remise}`** : un produit sans remise n'affiche pas ce libellé.
