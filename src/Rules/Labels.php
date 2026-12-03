@@ -14,7 +14,8 @@ use DeepFind\Text;
  * Libellés produits : « Promo », « Exclu web »… affichés sur l'image des cartes produits (recherche, carrousels)
  * quand le produit remplit des conditions (mêmes conditions que les règles de boost : marque, catégorie, attributs, prix…).
  * Chaque libellé a son style (déclarations CSS), son emplacement sur l'image (grille 3 × 3) et une priorité :
- * si plusieurs libellés concernent un produit, les premiers de la liste sont affichés, dans la limite du nombre maximum.
+ * si plusieurs libellés d'un même emplacement concernent un produit, les premiers de la liste sont affichés, dans la limite
+ * du nombre maximum de cet emplacement (ex. 2 en haut à gauche, 1 en haut à droite).
  */
 final class Labels
 {
@@ -25,7 +26,7 @@ final class Labels
         'bl' => 'En bas à gauche', 'bc' => 'En bas au centre', 'br' => 'En bas à droite',
     ];
 
-    /** Nombre maximum de libellés par produit : défaut et bornes. */
+    /** Nombre maximum de libellés par emplacement : défaut et bornes. */
     public const MAX_DEFAULT = 2;
     public const MAX_LIMIT = 9;
 
@@ -96,16 +97,32 @@ final class Labels
         return CustomResults::period($l, $today);
     }
 
-    /** Nombre maximum de libellés affichés sur un même produit. */
-    public static function max(string $lang): int
+    /**
+     * Nombre maximum de libellés affichés à chaque emplacement d'un même produit.
+     * Réglage enregistré en JSON (emplacement => nombre) ; un ancien nombre seul vaut pour tous les emplacements.
+     * @return array<string, int>
+     */
+    public static function maxes(string $lang): array
     {
-        $v = Settings::get('labels_max_' . $lang);
-        return $v === '' ? self::MAX_DEFAULT : max(1, min(self::MAX_LIMIT, (int) $v));
+        $raw = Settings::get('labels_max_' . $lang);
+        $saved = json_decode($raw, true);
+        $all = is_numeric($raw) ? (int) $raw : self::MAX_DEFAULT;
+        $out = [];
+        foreach (array_keys(self::POSITIONS) as $pos) {
+            $v = is_array($saved) && isset($saved[$pos]) ? (int) $saved[$pos] : $all;
+            $out[$pos] = max(1, min(self::MAX_LIMIT, $v));
+        }
+        return $out;
     }
 
-    public static function setMax(string $lang, int $max): void
+    public static function setMax(string $lang, string $position, int $max): void
     {
-        Settings::set('labels_max_' . $lang, (string) max(1, min(self::MAX_LIMIT, $max)));
+        if (!isset(self::POSITIONS[$position])) {
+            return;
+        }
+        $all = self::maxes($lang);
+        $all[$position] = max(1, min(self::MAX_LIMIT, $max));
+        Settings::set('labels_max_' . $lang, Text::json($all));
         \DeepFind\CacheVersion::bump();
     }
 
@@ -215,23 +232,29 @@ final class Labels
     // ------------------------------------------------------------------ Application
 
     /**
-     * Libellés d'un produit : identifiants des libellés dont il remplit les conditions, par priorité, $max au plus.
+     * Libellés d'un produit : identifiants des libellés dont il remplit les conditions, par priorité,
+     * au plus le maximum de chaque emplacement.
      * @param list<array> $labels libellés actifs (par priorité)
+     * @param array<string,int>|int $max maximum par emplacement (un nombre seul : le même partout)
      * @return list<int>
      */
-    public static function forDoc(array $labels, array $doc, int $max): array
+    public static function forDoc(array $labels, array $doc, array|int $max): array
     {
         $out = [];
+        $used = [];
         foreach ($labels as $l) {
             // « -{remise}% » : sans remise, le libellé n'aurait pas de sens (il ne prend pas de place)
             if (str_contains($l['text'], self::VAR_DISCOUNT) && (float) ($doc['discount_percent'] ?? 0) <= 0) {
                 continue;
             }
+            $pos = $l['position'] ?? 'tl';
+            $limit = is_array($max) ? ($max[$pos] ?? self::MAX_DEFAULT) : $max;
+            if (($used[$pos] ?? 0) >= $limit) {
+                continue; // emplacement plein : les libellés suivants de cet emplacement ne passent plus
+            }
             if (BoostRules::matches($l, $doc)) {
                 $out[] = $l['id'];
-                if (count($out) >= $max) {
-                    break;
-                }
+                $used[$pos] = ($used[$pos] ?? 0) + 1;
             }
         }
         return $out;
@@ -268,7 +291,7 @@ final class Labels
             error_log('[deepfind] libellés produits : ' . $e->getMessage());
             return $lists;
         }
-        $max = self::max($lang);
+        $max = self::maxes($lang);
         $byId = [];
         foreach ($res[0]['hits'] ?? [] as $doc) {
             $byId[(string) $doc['id']] = self::forDoc($labels, $doc, $max);
@@ -288,7 +311,7 @@ final class Labels
 
     /**
      * Définitions envoyées au widget avec /config : le produit ne porte que les identifiants.
-     * @return array{max:int, list:list<array{id:int, text:string, pos:string, css:string}>}|false
+     * @return array{max:array<string,int>, list:list<array{id:int, text:string, pos:string, css:string}>}|false
      */
     public static function widgetConfig(string $lang): array|false
     {
@@ -296,7 +319,7 @@ final class Labels
         if ($labels === []) {
             return false;
         }
-        return ['max' => self::max($lang), 'list' => array_map(static fn ($l) => [
+        return ['max' => self::maxes($lang), 'list' => array_map(static fn ($l) => [
             'id' => $l['id'], 'text' => $l['text'], 'pos' => $l['position'], 'css' => $l['css'],
         ], $labels)];
     }

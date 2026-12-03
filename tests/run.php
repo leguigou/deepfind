@@ -1780,37 +1780,42 @@ if ($base) {
     $idLb2 = $LB::save('fr', $lb2, null);
     $idLb3 = $LB::save('fr', $lb3, null);
     $idLb4 = $LB::save('fr', $lb4, null);
+    [$lb5] = $LB::sanitize(['text' => 'Nouveau', 'position' => 'tl', 'active' => true, 'conditions' => [['field' => 'in_stock', 'values' => ['1']]]], 'fr');
+    $idLb5 = $LB::save('fr', $lb5, null);
     check('libellés : emplacement inconnu = en haut à gauche, nom par défaut = texte, nouveau en dernier',
-        $lb1['position'] === 'tl' && $lb1['name'] === 'Exclu web' && array_column($LB::all('fr'), 'id') === [$idLb1, $idLb2, $idLb3, $idLb4]);
+        $lb1['position'] === 'tl' && $lb1['name'] === 'Exclu web' && array_column($LB::all('fr'), 'id') === [$idLb1, $idLb2, $idLb3, $idLb4, $idLb5]);
     $lbAct = $LB::active('fr');
     $docSale = ['brand' => 'C4', 'in_stock' => 1, 'discount_percent' => 20];
     $docNoSale = ['brand' => 'C4', 'in_stock' => 1, 'discount_percent' => 0];
-    check('libellés : par priorité, limités au maximum, inactif ignoré, {remise} sans remise ignoré',
-        $LB::forDoc($lbAct, $docSale, 9) === [$idLb1, $idLb2, $idLb3] && $LB::forDoc($lbAct, $docSale, 2) === [$idLb1, $idLb2]
-        && $LB::forDoc($lbAct, $docNoSale, 9) === [$idLb1, $idLb2] && $LB::forDoc($lbAct, ['brand' => 'Cressi', 'in_stock' => 0], 9) === []);
-    $LB::reorder('fr', [$idLb3, $idLb1, 99999]);
-    $LB::setMax('fr', 2);
-    check('libellés : nouvel ordre (identifiants inconnus ignorés, oubliés à la fin) et maximum enregistré',
-        array_column($LB::all('fr'), 'id') === [$idLb3, $idLb1, $idLb2, $idLb4] && $LB::max('fr') === 2
-        && $LB::forDoc($LB::active('fr'), $docSale, 2) === [$idLb3, $idLb1]);
-    $LB::setMax('fr', 1);
+    check('libellés : par priorité, limités par emplacement, inactif ignoré, {remise} sans remise ignoré',
+        $LB::forDoc($lbAct, $docSale, 9) === [$idLb1, $idLb2, $idLb3, $idLb5] && $LB::forDoc($lbAct, $docSale, ['tl' => 1]) === [$idLb1, $idLb2, $idLb3]
+        && $LB::forDoc($lbAct, $docSale, 1) === [$idLb1, $idLb2, $idLb3]
+        && $LB::forDoc($lbAct, $docNoSale, 9) === [$idLb1, $idLb2, $idLb5] && $LB::forDoc($lbAct, ['brand' => 'Cressi', 'in_stock' => 0], 9) === []);
+    $LB::reorder('fr', [$idLb5, $idLb3, $idLb1, 99999]);
+    $LB::setMax('fr', 'tl', 1);
+    $LB::setMax('fr', 'zz', 5);
+    $lbMaxes = $LB::maxes('fr');
+    check('libellés : nouvel ordre (identifiants inconnus ignorés, oubliés à la fin) et maximum par emplacement enregistré',
+        array_column($LB::all('fr'), 'id') === [$idLb5, $idLb3, $idLb1, $idLb2, $idLb4] && $lbMaxes['tl'] === 1 && $lbMaxes['tr'] === $LB::MAX_DEFAULT
+        && count($lbMaxes) === 9 && $LB::forDoc($LB::active('fr'), $docSale, $lbMaxes) === [$idLb5, $idLb3, $idLb2], json_encode($lbMaxes));
     $svcLb = new DeepFind\Search\SearchService(DeepFind\Meili\MeiliClient::search());
     $resLb = $svcLb->search(DeepFind\Search\SearchRequest::fromArray(['q' => '', 'lang' => 'fr', 'limit' => 48]));
     $lbHits = $resLb['hits'] ?? $resLb['products'] ?? [];
     $lbOfC4 = array_values(array_filter($lbHits, static fn ($p) => ($p['brand'] ?? '') === 'C4' && ($p['in_stock'] ?? false)))[0] ?? null;
     $lbOther = array_values(array_filter($lbHits, static fn ($p) => ($p['brand'] ?? '') !== 'C4' && ($p['in_stock'] ?? false) && empty($p['discount_percent'])))[0] ?? null;
-    check('libellés : recherche (identifiants seulement, limite 1, champs des conditions non renvoyés)', $lbOfC4 !== null && $lbOther !== null
-        && in_array($lbOfC4['labels'] ?? null, [[$idLb3], [$idLb1]], true) && ($lbOther['labels'] ?? null) === [$idLb2]
+    check('libellés : recherche (identifiants seulement, 1 seul en haut à gauche, champs des conditions non renvoyés)', $lbOfC4 !== null && $lbOther !== null
+        && in_array($idLb5, $lbOfC4['labels'] ?? [], true) && !in_array($idLb1, $lbOfC4['labels'] ?? [], true) && in_array($idLb2, $lbOfC4['labels'] ?? [], true)
+        && ($lbOther['labels'] ?? null) === [$idLb5, $idLb2]
         && !array_key_exists('category_names', $lbOfC4) && !array_key_exists('attr', $lbOfC4), json_encode([$lbOfC4, $lbOther]));
     $fpLb = $CA::forPage('fr', ['page' => '/fr/plongee/palmes.html', 'history' => null]);
     $lbCar = array_merge(...array_map(static fn ($c) => $c['products'], $fpLb['carousels'] ?: [['products' => []]]));
-    check('libellés : carrousels (libellés ajoutés aux produits)', $lbCar !== [] && array_filter($lbCar, static fn ($p) => !empty($p['labels'])) !== []
-        && array_filter($lbCar, static fn ($p) => count($p['labels'] ?? []) > 1) === [], json_encode(array_slice($lbCar, 0, 3)));
+    check('libellés : carrousels (libellés ajoutés aux produits, maximum par emplacement)', $lbCar !== [] && array_filter($lbCar, static fn ($p) => !empty($p['labels'])) !== []
+        && array_filter($lbCar, static fn ($p) => in_array($idLb1, $p['labels'] ?? [], true) && in_array($idLb5, $p['labels'] ?? [], true)) === [], json_encode(array_slice($lbCar, 0, 3)));
     DeepFind\CacheVersion::bump();
     [, $cfLb] = $get("/api/v1/config?key=$key&lang=fr");
-    check('libellés : configuration du widget (texte, emplacement, style, maximum ; sans conditions)', ($cfLb['labels']['max'] ?? 0) === 1
-        && array_column($cfLb['labels']['list'] ?? [], 'id') === [$idLb3, $idLb1, $idLb2] && ($cfLb['labels']['list'][1]['css'] ?? '') === 'background:#e30613;color:#fff'
-        && ($cfLb['labels']['list'][1]['pos'] ?? '') === 'tl' && !str_contains(json_encode($cfLb['labels']), 'conditions'), json_encode($cfLb['labels'] ?? null));
+    check('libellés : configuration du widget (texte, emplacement, style, maximum ; sans conditions)', ($cfLb['labels']['max']['tl'] ?? 0) === 1 && ($cfLb['labels']['max']['br'] ?? 0) === $LB::MAX_DEFAULT
+        && array_column($cfLb['labels']['list'] ?? [], 'id') === [$idLb5, $idLb3, $idLb1, $idLb2] && ($cfLb['labels']['list'][2]['css'] ?? '') === 'background:#e30613;color:#fff'
+        && ($cfLb['labels']['list'][2]['pos'] ?? '') === 'tl' && !str_contains(json_encode($cfLb['labels']), 'conditions'), json_encode($cfLb['labels'] ?? null));
     [$lbP1, $lbPErr1] = $LB::sanitize(['text' => 'Noël', 'duration' => 'period', 'starts_at' => '2026-12-01', 'conditions' => [['field' => 'in_stock', 'values' => ['1']]]], 'fr');
     [$lbP2, $lbPErr2] = $LB::sanitize(['text' => 'Noël', 'duration' => 'period', 'starts_at' => '2026-12-24', 'ends_at' => '2026-12-01', 'conditions' => [['field' => 'in_stock', 'values' => ['1']]]], 'fr');
     $lbDay = static fn (int $d) => date('Y-m-d', strtotime("$d days"));
@@ -1829,7 +1834,11 @@ if ($base) {
     DeepFind\Settings::set('labels_max_fr', '');
     DeepFind\CacheVersion::bump();
     [, $cfLb0] = $get("/api/v1/config?key=$key&lang=fr");
-    check('libellés : aucun libellé = rien dans la configuration ni les produits', ($cfLb0['labels'] ?? null) === false && $LB::max('fr') === $LB::MAX_DEFAULT);
+    check('libellés : aucun libellé = rien dans la configuration ni les produits', ($cfLb0['labels'] ?? null) === false
+        && array_values(array_unique($LB::maxes('fr'))) === [$LB::MAX_DEFAULT]);
+    DeepFind\Settings::set('labels_max_fr', '3');
+    check('libellés : ancien réglage (un seul nombre) appliqué à tous les emplacements', array_values(array_unique($LB::maxes('fr'))) === [3]);
+    DeepFind\Settings::set('labels_max_fr', '');
 
     $CA::delete($idCaAuto, 'fr');
     check('carrousels : suppression (statistiques comprises)', $CA::find($idCaAuto, 'fr') === null

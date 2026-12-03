@@ -47,7 +47,7 @@ Le serveur renvoie **toujours le dernier fichier** du widget, quel que soit le n
 
 | Où | Nouveauté |
 |---|---|
-| Recommandations › Libellés produits | Nouvelle page : étiquettes sur l'image des produits selon des conditions, style CSS avec **aperçu en direct**, **9 emplacements**, **priorité** par glisser-déposer, nombre maximum par produit, période facultative ([Libellés produits](../recommandations/libelles-produits)) |
+| Recommandations › Libellés produits | Nouvelle page : étiquettes sur l'image des produits selon des conditions, style CSS avec **aperçu en direct**, **9 emplacements**, **priorité** par glisser-déposer, nombre maximum **par emplacement**, période facultative ([Libellés produits](../recommandations/libelles-produits)) |
 | Recommandations › Campagnes | Produits choisis **par règles** (comme les boosts) ; **mise en avant pendant la campagne** dans la recherche et les carrousels ; résultats et formulaire sur deux pages, bouton « Modifier » ([Campagnes](../recommandations/campagnes)) |
 | Recommandations › Envoi de notifications | **Groupe de test**, liste des abonnés, **Voir** et **Dupliquer** un message, **Importer une image** ([Notifications](../recommandations/notifications)) |
 | Catalogues › Articles de blog | Nouvelle page : articles importés, recherche, catégories ([Articles de blog](../catalogue/articles-de-blog)) |

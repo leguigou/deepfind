@@ -405,7 +405,7 @@ L'extranet s'utilise depuis `/admin`, avec le jeton `ADMIN_TOKEN`. La connexion 
 | | Bannières | Image ou code HTML en haut des résultats (section 8) |
 | | Popins | Fenêtre affichée sur les pages du site choisies (accueil, adresses), selon la provenance du visiteur, avec période, délai, fréquence et statistiques (section 8) |
 | | Carrousels | Bandeaux de produits qui défilent, insérés dans un bloc des pages choisies : produits manuels, automatiques, similaires, personnalisés, tendances, achetés ensemble, aussi regardés, page panier (livraison offerte), ciblage selon la provenance, apprentissage par les clics (section 8) |
-| | Libellés produits | Étiquettes (« Promo », « Exclu web »…) sur l'image des produits selon des conditions (comme les boosts) : style CSS avec aperçu en direct, 9 emplacements, priorité par glisser-déposer, nombre maximum par produit |
+| | Libellés produits | Étiquettes (« Promo », « Exclu web »…) sur l'image des produits selon des conditions (comme les boosts) : style CSS avec aperçu en direct, 9 emplacements, priorité par glisser-déposer, nombre maximum par emplacement |
 | | Envoi de notifications | Messages envoyés aux abonnés aux notifications (téléphone, ordinateur) : rédaction (image importée ou par adresse), destinataires, programmation, affichages et clics, voir un message envoyé, dupliquer (voir « Notifications » ci-dessous) |
 | | Campagnes | Produits à pousser sur une période : clics, affichages, paniers, commandes, chiffre d'affaires par produit et par emplacement, comparés à la période précédente |
 | | Démo du widget | Le widget sur une page de démonstration, avec le **layer de votre choix** |
@@ -819,7 +819,7 @@ Une popin comprend :
 
 ### Libellés produits
 
-**Recommandations › Libellés produits** affiche des étiquettes sur l'image des cartes produits de la recherche et des carrousels (widget v42). Chaque libellé : texte (`{remise}` = remise du produit), conditions (mêmes champs que les règles de boost, attributs compris), emplacement sur une grille 3 × 3, déclarations CSS (nettoyées : ni accolade, ni `@`, ni balise, `url()` en https seulement) avec aperçu en direct. Période facultative (début et fin). Priorité par glisser-déposer et nombre maximum par produit (1 à 9, 2 par défaut). Le widget reçoit le texte, l'emplacement et le style par `/config` ; chaque produit ne porte que les numéros de ses libellés (champ `labels`), les conditions restent sur le serveur. Table `product_labels` (`php bin/console install`).
+**Recommandations › Libellés produits** affiche des étiquettes sur l'image des cartes produits de la recherche et des carrousels (widget v42). Chaque libellé : texte (`{remise}` = remise du produit), conditions (mêmes champs que les règles de boost, attributs compris), emplacement sur une grille 3 × 3, déclarations CSS (nettoyées : ni accolade, ni `@`, ni balise, `url()` en https seulement) avec aperçu en direct. Période facultative (début et fin). Priorité par glisser-déposer et nombre maximum **par emplacement** (1 à 9, 2 par défaut ; liste regroupée par emplacement). Le widget reçoit le texte, l'emplacement et le style par `/config` ; chaque produit ne porte que les numéros de ses libellés (champ `labels`), les conditions restent sur le serveur. Table `product_labels` (`php bin/console install`).
 
 ### Carrousels de produits
 

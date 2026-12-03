@@ -4,13 +4,15 @@
 
 ## La liste
 
-- **+ Nouveau libellé** ouvre la fiche ; **Modifier** ou un clic sur le nom ouvre celle d'un libellé existant.
-- La colonne **Libellé** montre le libellé avec son style, **Emplacement** sa case sur l'image, **Conditions** les produits concernés.
-- L'interrupteur **Statut** active ou désactive le libellé, sans le supprimer. Sous le nom : « En continu » ou la période ; **programmé** (pas encore commencé) et **terminé** sont signalés, la ligne est alors grisée.
-- **Priorité** : faites glisser les lignes (poignée à gauche). L'ordre est enregistré au lâcher.
-- **Au plus N libellé(s) affiché(s) par produit** (de 1 à 9, 2 par défaut) : si un produit remplit les conditions de plus de libellés, seuls les **premiers de la liste** sont affichés.
+Les libellés sont regroupés en **une carte par emplacement** (en haut à gauche, en haut à droite, en bas au centre…), dans l'ordre de la grille. Seuls les emplacements utilisés apparaissent.
 
-> 💡 Exemple : « Promo » en 1, « Exclu web » en 2, « Nouveau » en 3, au plus 2 par produit. Un produit en promotion, exclusif web et nouveau affiche « Promo » et « Exclu web ».
+- **+ Nouveau libellé** ouvre la fiche ; **Modifier** ou un clic sur le **nom** ouvre celle d'un libellé existant. Pour changer un libellé d'emplacement : dans sa fiche.
+- Colonnes : **Priorité**, **Nom** (avec « En continu » ou la période), **Statut**, **Libellé** (aperçu avec son style), **Conditions**.
+- L'interrupteur **Statut** active ou désactive le libellé, sans le supprimer. **Programmé** (pas encore commencé) et **terminé** sont signalés, la ligne est alors grisée.
+- **Au plus N affiché(s) ici par produit**, en haut de chaque carte (de 1 à 9, 2 par défaut) : le maximum **de cet emplacement**. Ex. 2 en haut à gauche, 1 en haut à droite, 1 en bas au centre.
+- **Priorité** : faites glisser les lignes à l'intérieur d'une carte (poignée à gauche) ; l'ordre est enregistré au lâcher. Si un produit remplit les conditions de plus de libellés d'un emplacement que son maximum, seuls les **premiers** sont affichés. Les lignes au-delà du maximum portent la mention **au-delà du maximum** : elles ne s'affichent que sur les produits qui ne remplissent pas les conditions des libellés du dessus.
+
+> 💡 Exemple : en haut à gauche « Promo » en 1, « Exclu web » en 2, « Nouveau » en 3, au plus 2 ; en haut à droite « Rentable », au plus 1. Un produit en promotion, exclusif web, nouveau et rentable affiche « Promo » et « Exclu web » à gauche, « Rentable » à droite.
 
 ## La fiche d'un libellé
 
@@ -19,7 +21,7 @@ En haut, le **nom interne** (facultatif, par défaut le texte affiché) : il ser
 - **Appliquer en continu à partir d'aujourd'hui** ;
 - **Définir une période** : date de début et date de fin dans le calendrier (incluses, heure de Paris). Hors période, le libellé n'est pas affiché ; il s'arrête tout seul le lendemain de la date de fin.
 
-1. **Texte affiché** sur l'image (60 caractères au plus). `{remise}` est remplacé par la remise du produit : « -{remise}% » donne « -20% ». Un produit **sans remise** n'affiche pas ce libellé (et il ne compte pas dans le maximum).
+1. **Texte affiché** sur l'image (60 caractères au plus). `{remise}` est remplacé par la remise du produit : « -{remise}% » donne « -20% ». Un produit **sans remise** n'affiche pas ce libellé (et il ne compte pas dans le maximum de son emplacement).
 2. **Produits concernés** : mêmes conditions que les [règles de boost](../recherche-et-pertinence/regles-de-boost) — marque, catégorie, type, SKU, nom du produit, disponibilité, promotion, nouveauté, prix, remise, marge, ventes, **attributs du flux** (ex. *Exclusivité est « Web »*) ; *est*, *contient*, *ne contient pas*, *commence par*, *finit par*, *≥*, *≤* ; **toutes** les conditions ou **au moins une**.
 3. **Emplacement sur l'image** : cliquez sur l'une des **9 cases** (en haut à gauche, au centre, en bas à droite…). Plusieurs libellés au même emplacement s'empilent, dans l'ordre de priorité.
 4. **Style** :

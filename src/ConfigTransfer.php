@@ -34,7 +34,7 @@ final class ConfigTransfer
         'popins' => 'Popins',
         'carousels' => 'Carrousels de produits',
         'campaigns' => 'Campagnes de produits à pousser',
-        'labels' => 'Libellés produits (et nombre maximum par produit)',
+        'labels' => 'Libellés produits (et nombre maximum par emplacement)',
         'redirects' => 'Redirections',
         'boost_rules' => 'Règles de boost (conditions et termes)',
         'sources' => 'Flux : mapping et planification des imports',

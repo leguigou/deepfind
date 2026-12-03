@@ -576,6 +576,11 @@ fs.mkdirSync(OUT, { recursive: true });
   check('libellés : liste (aperçu du style, emplacement, conditions)', (await page.textContent('.lb-table')).includes('Exclu e2e')
     && (await page.textContent('.lb-table')).includes('Marque : C4')
     && (await page.evaluate(() => getComputedStyle(document.querySelector('.lb-table .df-lbl')).backgroundColor)) === 'rgb(0, 170, 0)');
+  await Promise.all([page.waitForNavigation(), page.selectOption('[data-lb-pos=tr] select[name=max]', '1')]);
+  check('libellés : une carte par emplacement, maximum réglé par emplacement', (await page.locator('.lb-pos-card').count()) >= 1
+    && (await page.textContent('[data-lb-pos=tr] .lb-pos-head h2')).includes('En haut à droite')
+    && (await page.textContent('body')).includes('En haut à droite : au plus 1 libellé(s) par produit')
+    && (await page.inputValue('[data-lb-pos=tr] select[name=max]')) === '1');
   await page.screenshot({ path: OUT + '/libelles-liste.png', fullPage: false });
   await page.route('**/api/v1/config*', (r) => r.continue()); // sans cache du navigateur : configuration relue
   await page.goto(BASE + '/admin/demo');
