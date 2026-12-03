@@ -1811,6 +1811,20 @@ if ($base) {
     check('libellés : configuration du widget (texte, emplacement, style, maximum ; sans conditions)', ($cfLb['labels']['max'] ?? 0) === 1
         && array_column($cfLb['labels']['list'] ?? [], 'id') === [$idLb3, $idLb1, $idLb2] && ($cfLb['labels']['list'][1]['css'] ?? '') === 'background:#e30613;color:#fff'
         && ($cfLb['labels']['list'][1]['pos'] ?? '') === 'tl' && !str_contains(json_encode($cfLb['labels']), 'conditions'), json_encode($cfLb['labels'] ?? null));
+    [$lbP1, $lbPErr1] = $LB::sanitize(['text' => 'Noël', 'duration' => 'period', 'starts_at' => '2026-12-01', 'conditions' => [['field' => 'in_stock', 'values' => ['1']]]], 'fr');
+    [$lbP2, $lbPErr2] = $LB::sanitize(['text' => 'Noël', 'duration' => 'period', 'starts_at' => '2026-12-24', 'ends_at' => '2026-12-01', 'conditions' => [['field' => 'in_stock', 'values' => ['1']]]], 'fr');
+    $lbDay = static fn (int $d) => date('Y-m-d', strtotime("$d days"));
+    [$lbFut] = $LB::sanitize(['text' => 'Bientôt', 'active' => true, 'duration' => 'period', 'starts_at' => $lbDay(2), 'ends_at' => $lbDay(5), 'conditions' => [['field' => 'in_stock', 'values' => ['1']]]], 'fr');
+    [$lbNow] = $LB::sanitize(['text' => 'Cette semaine', 'active' => true, 'duration' => 'period', 'starts_at' => $lbDay(-1), 'ends_at' => $lbDay(0), 'conditions' => [['field' => 'in_stock', 'values' => ['1']]]], 'fr');
+    [$lbOld] = $LB::sanitize(['text' => 'Fini', 'active' => true, 'duration' => 'period', 'starts_at' => $lbDay(-9), 'ends_at' => $lbDay(-1), 'conditions' => [['field' => 'in_stock', 'values' => ['1']]]], 'fr');
+    $idFut = $LB::save('fr', $lbFut, null);
+    $idNow = $LB::save('fr', $lbNow, null);
+    $idOld = $LB::save('fr', $lbOld, null);
+    $lbActIds = array_column($LB::active('fr'), 'id');
+    check('libellés : période facultative (dates obligatoires et dans l\'ordre ; seuls les libellés du jour sont appliqués)',
+        $lbP1 === null && $lbP2 === null && $lbPErr1 !== [] && str_contains(implode(' ', $lbPErr2), 'antérieure') && $lb1['starts_at'] === null
+        && in_array($idNow, $lbActIds, true) && !in_array($idFut, $lbActIds, true) && !in_array($idOld, $lbActIds, true)
+        && $LB::period($LB::find('fr', $idFut)) === 'scheduled' && $LB::period($LB::find('fr', $idOld)) === 'expired', json_encode([$lbPErr1, $lbPErr2, $lbActIds]));
     DeepFind\Db::exec('DELETE FROM product_labels');
     DeepFind\Settings::set('labels_max_fr', '');
     DeepFind\CacheVersion::bump();

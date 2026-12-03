@@ -540,6 +540,17 @@ fs.mkdirSync(OUT, { recursive: true });
 
   // Libellés produits : fiche (conditions, emplacement, style avec aperçu en direct), liste, affichage dans la recherche du widget
   await page.goto(BASE + '/admin/labels/edit');
+  const lbNameTop = await page.evaluate(() => { const n = document.querySelector('.cr-head .cr-name[data-f=name]'); const c = document.querySelector('.lb-main .cr-card'); return !!n && n.getBoundingClientRect().bottom <= c.getBoundingClientRect().top; });
+  const lbState1 = await page.textContent('[data-lb-state]');
+  await page.click('.lb-status .toggle-track');
+  const lbState2 = await page.textContent('[data-lb-state]');
+  await page.click('.lb-status .toggle-track');
+  await page.click('input[data-duration][value=period]'); // ouvre le calendrier
+  const lbCal = await page.locator('[data-cal]:not([hidden])').count();
+  await page.click('input[data-duration][value=always]');
+  check('libellés : nom interne en haut, statut « Actif / Inactif », durée en continu ou période (calendrier)', lbNameTop && lbState1 === 'Actif' && lbState2 === 'Inactif' && lbCal === 1,
+    JSON.stringify([lbNameTop, lbState1, lbState2, lbCal]));
+  await page.keyboard.press('Escape');
   await page.fill('[data-f=text]', 'Exclu e2e');
   await page.selectOption('.br-cond select.br-field', 'brand');
   await page.click('.ms-toggle');

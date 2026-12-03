@@ -25,24 +25,25 @@ $othersJs = array_map(static fn ($o) => ['id' => $o['id'], 'text' => $o['text'],
       data-samples="<?= e(\DeepFind\Text::json($samples)) ?>" data-others="<?= e(\DeepFind\Text::json($othersJs)) ?>" data-max="<?= (int) $max ?>">
   <?= csrf_field() ?><input type="hidden" name="payload" value="">
 
+  <div class="cr-head">
+    <input class="cr-name" data-f="name" maxlength="190" placeholder="Écrire le nom interne (ex. Promotion)" title="Facultatif : par défaut, le texte affiché" aria-label="Nom interne">
+  </div>
+
   <div class="lb-layout">
     <div class="lb-main">
       <div class="card cr-card">
-        <div class="cr-row">
+        <div class="cr-row lb-status" data-lb-status>
           <strong>Statut</strong>
-          <label class="toggle"><input type="checkbox" role="switch" data-f="active" aria-label="Libellé actif"><span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span></label>
+          <label class="toggle"><input type="checkbox" role="switch" data-f="active" aria-label="Libellé actif"><span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+            <span class="toggle-text lb-state" data-lb-state aria-hidden="true"></span></label>
         </div>
 
+        <?php $withTerms = false; $withPeriod = true; include __DIR__ . '/_terms_period.php'; ?>
+
         <div class="cr-section">
-          <strong>1. Texte</strong>
-          <div class="grid2 ca-grid">
-            <label>Texte affiché
-              <input data-f="text" maxlength="60" placeholder="ex. Exclu web" required>
-              <small class="muted"><code><?= e(Labels::VAR_DISCOUNT) ?></code> = remise du produit (ex. « -<?= e(Labels::VAR_DISCOUNT) ?>% » donne « -20% ») ; sans remise, le libellé n'est pas affiché.</small></label>
-            <label>Nom interne <small class="muted">(facultatif)</small>
-              <input data-f="name" maxlength="190" placeholder="Par défaut : le texte">
-              <small class="muted">Pour distinguer deux libellés de même texte dans la liste.</small></label>
-          </div>
+          <strong>1. Texte affiché</strong>
+          <input data-f="text" maxlength="60" placeholder="ex. Exclu web" aria-label="Texte affiché" required>
+          <small class="muted"><code><?= e(Labels::VAR_DISCOUNT) ?></code> = remise du produit (ex. « -<?= e(Labels::VAR_DISCOUNT) ?>% » donne « -20% ») ; sans remise, le libellé n'est pas affiché.</small>
         </div>
 
         <div class="cr-section">
@@ -125,5 +126,6 @@ $othersJs = array_map(static fn ($o) => ['id' => $o['id'], 'text' => $o['text'],
   </div>
 </form>
 <style data-lb-live></style>
+<script src="<?= e(asset('/assets/editor-tools.js')) ?>"></script>
 <script src="<?= e(asset('/assets/conditions.js')) ?>"></script>
 <script src="<?= e(asset('/assets/labels.js')) ?>"></script>

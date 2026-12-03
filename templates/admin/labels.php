@@ -33,8 +33,8 @@ foreach ($list as $l) {
 <table class="table lb-table">
   <thead><tr><th class="ly-grip" aria-label="Ordre"></th><th class="num">Priorité</th><th>Statut</th><th>Libellé</th><th>Emplacement</th><th>Conditions</th><th></th></tr></thead>
   <tbody data-pr-list>
-  <?php foreach ($list as $i => $l): ?>
-    <tr draggable="true" data-row data-id="<?= (int) $l['id'] ?>" class="<?= $l['active'] ? '' : 'dim-soft' ?>">
+  <?php foreach ($list as $i => $l): $per = Labels::period($l); ?>
+    <tr draggable="true" data-row data-id="<?= (int) $l['id'] ?>" class="<?= $l['active'] && $per === 'current' ? '' : 'dim-soft' ?>">
       <td class="ly-grip"><span class="ly-handle" title="Faire glisser pour changer la priorité"><?= admin_icon('grip-vertical') ?></span></td>
       <td class="num muted" data-rank><?= $i + 1 ?></td>
       <td>
@@ -46,6 +46,8 @@ foreach ($list as $l) {
       <td>
         <span class="df-lbl df-lbl-<?= (int) $l['id'] ?> lb-sample"><?= e(str_replace(Labels::VAR_DISCOUNT, '20', $l['text'])) ?></span>
         <?php if ($l['name'] !== $l['text']): ?><br><a href="<?= e(url('/admin/labels/edit', ['id' => $l['id']])) ?>"><small><?= e($l['name']) ?></small></a><?php endif; ?>
+        <br><small class="muted nowrap"><?= $l['starts_at'] ? e(date('d/m/Y', (int) strtotime($l['starts_at'])) . ' → ' . date('d/m/Y', (int) strtotime((string) $l['ends_at']))) : 'En continu' ?></small>
+        <?= $per === 'scheduled' ? '<span class="badge badge-info">programmé</span>' : ($per === 'expired' ? '<span class="badge badge-warn">terminé</span>' : '') ?>
       </td>
       <td>
         <span class="lb-mini" role="img" aria-label="<?= e(Labels::POSITIONS[$l['position']]) ?>" title="<?= e(Labels::POSITIONS[$l['position']]) ?>">

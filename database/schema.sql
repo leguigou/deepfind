@@ -176,6 +176,8 @@ CREATE TABLE IF NOT EXISTS product_labels (
   position CHAR(2) NOT NULL DEFAULT 'tl',
   priority INT NOT NULL DEFAULT 0,
   active TINYINT(1) NOT NULL DEFAULT 1,
+  starts_at DATE NULL,
+  ends_at DATE NULL,
   match_all TINYINT(1) NOT NULL DEFAULT 1,
   conditions TEXT NOT NULL,
   created_at DATETIME NOT NULL,
