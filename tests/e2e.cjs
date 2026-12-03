@@ -202,6 +202,20 @@ fs.mkdirSync(OUT, { recursive: true });
   check('mapping visuel : SKU pré-rempli', (await page.inputValue('select[name="f[sku][path]"]')) === 'sku');
   check('mapping visuel : exemple affiché', (await page.textContent('.map-sample')).includes('ex.'));
   await page.screenshot({ path: OUT + '/09-mapping-visuel.png', fullPage: false });
+  {
+    // Attributs simples : un champ déjà choisi plus haut ou sur une autre ligne n'est plus sélectionnable
+    const ex = await page.$$eval('select[data-map-extra][data-map-scope="f"]', (s) => s.map((x) => x.name));
+    const skuOpt = await page.$eval(`select[name="${ex[0]}"] option[value="sku"]`, (o) => [o.disabled, o.textContent]);
+    check('attributs simples : champ du mapping principal non sélectionnable', skuOpt[0] && skuOpt[1].includes('déjà sélectionné (« SKU'), skuOpt[1]);
+    const empty = [];
+    for (const n of ex) { if ((await page.inputValue(`select[name="${n}"]`)) === '') { empty.push(n); } }
+    const free = await page.$eval(`select[name="${empty[0]}"]`, (s) => [...s.options].find((o) => o.value && !o.disabled).value);
+    await page.selectOption(`select[name="${empty[0]}"]`, free);
+    const other = await page.$eval(`select[name="${empty[1]}"] option[value="${free}"]`, (o) => [o.disabled, o.textContent]);
+    check('attributs simples : champ d\'une autre ligne non sélectionnable', other[0] && other[1].includes('un autre attribut simple'), other[1]);
+    await page.selectOption(`select[name="${empty[0]}"]`, '');
+    check('attributs simples : champ libéré redevient sélectionnable', !(await page.$eval(`select[name="${empty[1]}"] option[value="${free}"]`, (o) => o.disabled)));
+  }
   await page.selectOption('select[name="f[type][path]"]', '');
   await page.click('.sticky-actions button.btn');
   check('mapping visuel : enregistré', (await page.textContent('body')).includes('Mapping enregistré'));

@@ -11,7 +11,7 @@ $renderRows = static function (array $rows, string $prefix, array $opts, bool $r
         </td>
         <td class="map-arrow" aria-hidden="true">←</td>
         <td class="map-source">
-          <?= select_paths($prefix . '[' . $field . '][path]', $opts, $r['path'], $r['fixed'] !== null ? '— valeur fixe : ' . $r['fixed'] . ' —' : '— non mappé —', 'aria-label="Champ du flux pour ' . e($r['label']) . '"', in_array($field, ['in_stock', 'enabled'], true)) ?>
+          <?= select_paths($prefix . '[' . $field . '][path]', $opts, $r['path'], $r['fixed'] !== null ? '— valeur fixe : ' . $r['fixed'] . ' —' : '— non mappé —', 'aria-label="Champ du flux pour ' . e($r['label']) . '" data-map-scope="' . e($prefix) . '" data-map-use="' . e($r['label']) . '"', in_array($field, ['in_stock', 'enabled'], true)) ?>
           <?php if ($r['auto']): ?><span class="badge badge-info badge-auto" title="Pré-sélectionné automatiquement d'après le nom du champ">auto</span><?php endif; ?>
           <?php if (!empty($r['lost'])): ?><div class="map-lost">« <?= e($r['lost']) ?> » n'existe plus dans ce fichier<?= $r['auto'] ? ' : balise équivalente proposée, vérifiez-la.' : ' : choisissez la balise qui la remplace.' ?></div><?php endif; ?>
           <div class="map-sample muted" data-sample-out></div>
@@ -158,7 +158,7 @@ $tableHead = '<thead><tr><th>Champ DeepFind</th><th></th><th>Champ détecté dan
         <tbody>
         <?php foreach ($rows as $i => $r): ?>
           <tr>
-            <td><?= select_paths($prefix . '[' . $i . '][path]', $opts, $r['path'], '— choisir —') ?><div class="map-sample muted" data-sample-out></div></td>
+            <td><?= select_paths($prefix . '[' . $i . '][path]', $opts, $r['path'], '— choisir —', 'data-map-scope="' . ($prefix === 'vextra' ? 'v' : 'f') . '" data-map-extra aria-label="Champ du flux de l\'attribut ' . ($i + 1) . '"') ?><div class="map-sample muted" data-sample-out></div><div class="map-dup" data-map-dup hidden></div></td>
             <td><input name="<?= e($prefix . '[' . $i . '][label]') ?>" value="<?= e($r['label']) ?>" placeholder="Couleur"></td>
             <td><label class="toggle toggle-sm"><input type="checkbox" role="switch" name="<?= e($prefix . '[' . $i . '][filterable]') ?>" value="1" <?= $r['filterable'] ? 'checked' : '' ?> aria-label="Filtrable"><span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span></label></td>
           </tr>

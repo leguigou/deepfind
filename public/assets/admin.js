@@ -414,6 +414,41 @@
         if (badge) { badge.remove(); }
       });
     });
+    // Attributs simples : un champ du flux déjà choisi plus haut (champs DeepFind) ou sur une autre ligne n'est plus proposé
+    function markUsed() {
+      ['f', 'v'].forEach(function (scope) {
+        var all = document.querySelectorAll('select[data-map-scope="' + scope + '"]');
+        var extras = document.querySelectorAll('select[data-map-scope="' + scope + '"][data-map-extra]');
+        extras.forEach(function (sel) {
+          var used = {}; // valeur → où elle est déjà choisie
+          var self = null;
+          var before = true;
+          all.forEach(function (o) {
+            if (o === sel) { before = false; return; }
+            if (!o.value) { return; }
+            var where = o.hasAttribute('data-map-extra') ? 'un autre attribut simple' : '« ' + o.getAttribute('data-map-use') + ' »';
+            if (!used[o.value]) { used[o.value] = where; }
+            if (o.value === sel.value && self === null && (before || !o.hasAttribute('data-map-extra'))) { self = where; }
+          });
+          Array.prototype.forEach.call(sel.options, function (opt) {
+            if (!opt.value) { return; }
+            if (!opt.hasAttribute('data-text')) { opt.setAttribute('data-text', opt.textContent); }
+            var by = opt.value !== sel.value ? used[opt.value] : undefined;
+            opt.disabled = !!by;
+            opt.textContent = opt.getAttribute('data-text') + (by ? ' — déjà sélectionné (' + by + ')' : '');
+          });
+          var dup = sel.parentNode.querySelector('[data-map-dup]');
+          if (dup) {
+            dup.hidden = self === null;
+            dup.textContent = self === null ? '' : 'Déjà sélectionné pour ' + self + ' : choisissez un autre champ ou videz cette ligne.';
+          }
+        });
+      });
+    }
+    if (document.querySelector('select[data-map-extra]')) {
+      markUsed();
+      document.querySelectorAll('select[data-map-scope]').forEach(function (sel) { sel.addEventListener('change', markUsed); });
+    }
     document.querySelectorAll('code.select').forEach(function (el) {
       el.addEventListener('click', function () {
         var r = document.createRange(); r.selectNodeContents(el);

@@ -274,6 +274,7 @@ button.link { background: none; border: 0; color: var(--link); cursor: pointer; 
 .map-source select { display: inline-block; width: calc(100% - 52px); margin: 0; }
 .map-source .badge { margin-left: 6px; }
 .map-sample { font-size: 12px; margin-top: 4px; overflow-wrap: anywhere; }
+.map-dup { font-size: 12px; margin-top: 4px; color: var(--warn, #b26a00); font-weight: 600; }
 .map-transform input { margin: 0; }
 .map-missing td, .map-changed td { background: var(--ko-bg) !important; }
 .map-lost { font-size: 12px; margin-top: 4px; color: var(--ko); font-weight: 600; overflow-wrap: anywhere; }
