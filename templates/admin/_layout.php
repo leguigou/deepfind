@@ -27,7 +27,7 @@ $navGroups = [
     ]],
     'merchandising' => ['Recommandations', 'storefront', [
         'custom_results' => ['/admin/custom-results', 'Résultats personnalisés', 'bars'],
-        'page_rules' => ['/admin/page-rules', 'Règles', 'world'],
+        'page_rules' => ['/admin/page-rules', 'Filtres par page', 'world'],
         'banners' => ['/admin/banners', 'Bannières', 'speakerphone'],
         'popins' => ['/admin/popins', 'Popins', 'app-window'],
         'carousels' => ['/admin/carousels', 'Carrousels', 'carousel'],

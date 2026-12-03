@@ -82,7 +82,7 @@ final class SearchService
         foreach ($plan['exclude_filters'] as $ex) {
             $base[] = $ex;
         }
-        // Règle selon la page (Recommandations › Règles) : uniquement / pré-coché (sauf si le visiteur l'a retiré) / exclure
+        // Filtre par page (Recommandations › Filtres par page) : uniquement / pré-coché (sauf si le visiteur l'a retiré) / exclure
         $pageFilter = null;
         $pr = $r->pageRule;
         if ($pr !== null && !($pr['action'] === 'prefilter' && $r->pageRuleOff)) {
@@ -446,7 +446,7 @@ final class SearchService
             // vrai : la page s'ouvre dans un nouvel onglet ; sinon elle remplace la page actuelle
             'redirect_new_tab' => $redir ? $redir['new_tab'] : false,
             'products' => $hits,
-            // filtre pré-coché d'une règle selon la page : bandeau « libellé ✕ » dans le widget (off : retiré par le visiteur)
+            // filtre pré-coché d'un filtre par page : bandeau « libellé ✕ » dans le widget (off : retiré par le visiteur)
             'page_filter' => $r->pageRule !== null && $r->pageRule['action'] === 'prefilter'
                 ? ['label' => $r->pageRule['label'] !== '' ? $r->pageRule['label'] : $r->pageRule['name'], 'off' => $r->pageRuleOff] : null,
             'facets' => $facets,

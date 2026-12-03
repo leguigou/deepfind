@@ -38,7 +38,7 @@ final class CustomResults
     ];
 
     public const LIST_OPS = ['in' => 'est', 'not_in' => 'n\'est pas'];
-    /** Comparaisons de texte (règles selon la page) : traduites en « est / n'est pas » les valeurs du catalogue qui contiennent le texte. */
+    /** Comparaisons de texte (filtres par page) : traduites en « est / n'est pas » les valeurs du catalogue qui contiennent le texte. */
     public const CONTAINS_OPS = ['contains' => 'contient', 'not_contains' => 'ne contient pas'];
     public const NUM_OPS = ['gte' => '≥', 'lte' => '≤'];
 

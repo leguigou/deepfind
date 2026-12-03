@@ -12,8 +12,8 @@ $condText = static function (array $rule) {
   <p class="muted br-intro">Langue <?= e(strtoupper($lang)) ?>. Selon la <strong>page du site</strong> où se trouve le visiteur (son adresse), sans mot-clé :
     n'afficher que certains produits, les <strong>pré-sélectionner</strong> (le visiteur peut retirer le filtre) ou en <strong>exclure</strong>.
     Ex. sur les pages dont l'adresse contient <code>/nautisme/</code>, ne montrer que la catégorie Nautisme.
-    <strong>Seule la première règle active de la liste qui correspond à la page s'applique</strong> : faites glisser les lignes pour changer l'ordre.</p>
-  <a class="btn" href="<?= e(url('/admin/page-rules/edit')) ?>">+ Nouvelle règle</a>
+    <strong>Seul le premier filtre actif de la liste qui correspond à la page s'applique</strong> : faites glisser les lignes pour changer l'ordre.</p>
+  <a class="btn" href="<?= e(url('/admin/page-rules/edit')) ?>">+ Nouveau filtre</a>
 </div>
 
 <form method="post" action="<?= e(url('/admin/page-rules/reorder')) ?>" data-pr-order>
@@ -39,13 +39,13 @@ $condText = static function (array $rule) {
       <td class="actions">
         <a class="btn btn-sm btn-light" href="<?= e(url('/admin/page-rules/edit', ['id' => $r['id']])) ?>">Modifier</a>
         <form method="post" action="<?= e(url('/admin/page-rules/delete')) ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $r['id'] ?>">
-          <button class="btn btn-sm btn-danger" data-confirm="Supprimer la règle « <?= e($r['name']) ?> » ?">Supprimer</button></form>
+          <button class="btn btn-sm btn-danger" data-confirm="Supprimer le filtre « <?= e($r['name']) ?> » ?">Supprimer</button></form>
       </td>
     </tr>
   <?php endforeach; ?>
-  <?php if (!$list): ?><tr><td colspan="8" class="muted">Aucune règle. Exemple : « Nautisme » — pages dont l'adresse contient <code>/nautisme/</code> → filtre pré-coché sur la catégorie Nautisme.</td></tr><?php endif; ?>
+  <?php if (!$list): ?><tr><td colspan="8" class="muted">Aucun filtre. Exemple : « Nautisme » — pages dont l'adresse contient <code>/nautisme/</code> → filtre pré-coché sur la catégorie Nautisme.</td></tr><?php endif; ?>
   </tbody>
 </table>
 </div>
-<p class="muted small">Pour vérifier une règle avant de l'activer sur le site : <a href="<?= e(url('/admin/preview')) ?>">Aperçu interne</a>, champ « Page du site ».</p>
+<p class="muted small">Pour vérifier un filtre avant de l'activer sur le site : <a href="<?= e(url('/admin/preview')) ?>">Aperçu interne</a>, champ « Page du site ».</p>
 <script src="<?= e(asset('/assets/page-rules.js')) ?>"></script>

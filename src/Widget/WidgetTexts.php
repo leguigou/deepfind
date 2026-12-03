@@ -72,8 +72,8 @@ final class WidgetTexts
             'onSale' => 'Case « En promotion »', 'sort' => 'Liste de tri', 'relevance' => 'Tri par pertinence', 'priceAsc' => 'Tri prix croissant',
             'priceDesc' => 'Tri prix décroissant', 'newest' => 'Tri nouveautés',
             'price' => 'Filtre de prix', 'min' => 'Prix minimum', 'max' => 'Prix maximum', 'apply' => 'Valider le prix', 'reset' => 'Réinitialiser le prix',
-            'pageLimited' => 'Règle selon la page : « Résultats limités à »', 'pageRemove' => 'Règle selon la page : retirer le filtre (%s = le filtre)',
-            'pageAll' => 'Règle selon la page : tout le catalogue', 'pageBack' => 'Règle selon la page : revenir au filtre (%s = le filtre)',
+            'pageLimited' => 'Filtre par page : « Résultats limités à »', 'pageRemove' => 'Filtre par page : retirer le filtre (%s = le filtre)',
+            'pageAll' => 'Filtre par page : tout le catalogue', 'pageBack' => 'Filtre par page : revenir au filtre (%s = le filtre)',
         ],
         'Carrousels et popins' => [
             'seeMore' => 'Lien « Voir tout » d\'un carrousel (si son texte n\'est pas renseigné)',

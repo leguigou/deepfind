@@ -973,7 +973,7 @@ kbd { display: inline-block; padding: 1px 6px; border: 1px solid var(--border); 
 .aud-split > .card { min-width: 0; }
 @media (max-width: 1100px) { .aud-split { grid-template-columns: minmax(0, 1fr); } }
 
-/* ---------- Règles selon la page (Recommandations › Règles) */
+/* ---------- Filtres par page (Recommandations › Filtres par page) */
 .pr-urls { display: flex; flex-direction: column; gap: 8px; margin: 6px 0 8px; }
 .pr-url { display: grid; grid-template-columns: minmax(130px, 200px) minmax(0, 1fr) auto; gap: 8px; align-items: center; }
 .pr-url select, .pr-url input { margin: 0; }

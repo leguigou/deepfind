@@ -48,7 +48,7 @@ Section *4. Produits › Adapter les produits selon la page* : liste de lignes `
 - Au moment de calculer le carrousel pour une page (`Carousels::forPath`), la **première** ligne dont l'adresse correspond ajoute ses conditions aux filtres (après les conditions générales). Elles s'appliquent à toutes les sources sauf les produits épinglés.
 - La liste en cache est distincte par ligne appliquée (clé `carprod:…:p<n>`) : une page « pêche » et une page « nautisme » n'ont pas la même liste.
 - Aucune ligne ne correspond : carrousel inchangé. Aucun produit ne remplit les conditions : carrousel absent de la page.
-- Catégorie « contient » : traduit en « est » pour toutes les catégories du catalogue qui contiennent le texte (sans tenir compte des majuscules ni des accents), comme les règles selon la page.
+- Catégorie « contient » : traduit en « est » pour toutes les catégories du catalogue qui contiennent le texte (sans tenir compte des majuscules ni des accents), comme les filtres par page.
 - Vérification : liste de contrôle de la fiche, champ « Page du site » (message « Adaptation selon la page appliquée »).
 
 Pour **ne pas afficher** un carrousel sur certaines pages : *Pages exclues* (section 1 de la fiche), elles l'emportent sur tout le reste.

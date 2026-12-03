@@ -219,7 +219,7 @@
   head.appendChild(tools);
   var notice = el('div', 'df-notice');
   notice.hidden = true;
-  // Filtre pré-coché d'une règle selon la page (extranet › Recommandations › Règles) : le visiteur peut le retirer
+  // Filtre pré-coché d'un filtre par page (extranet › Recommandations › Filtres par page) : le visiteur peut le retirer
   var pageBar = el('div', 'df-pagefilter');
   pageBar.hidden = true;
   var grid = el('div', 'df-grid');
@@ -273,7 +273,7 @@
     p.set('limit', String(mobile.matches && cfg.pageSizeMobile ? cfg.pageSizeMobile : cfg.pageSize));
     p.set('sid', sid);
     if (device) { p.set('d', device); }
-    // page où se trouve le visiteur (chemin seul, sans paramètres) : règles selon la page
+    // page où se trouve le visiteur (chemin seul, sans paramètres) : filtres par page
     p.set('page', location.pathname || '/');
     if (state.pageOff) { p.set('pr', '0'); }
     if (noAudience) { p.set('na', '1'); }
@@ -1590,7 +1590,7 @@
   var popinDone = false; // une popin déjà affichée sur cette page
   var pageReady = false;
   var POPIN_KEY = 'df-popin:' + cfg.key + ':' + cfg.lang + ':';
-  // Chemin de la page comme côté serveur (règles selon la page) : décodé, en minuscules
+  // Chemin de la page comme côté serveur (filtres par page) : décodé, en minuscules
   function currentPath() {
     var path = location.pathname || '/';
     try { path = decodeURIComponent(path); } catch (e) { /* encodage invalide : chemin brut */ }

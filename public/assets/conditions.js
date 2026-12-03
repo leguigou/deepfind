@@ -10,7 +10,7 @@
     var valuesUrl = opts.valuesUrl;
     var root = opts.root || document;
     var listOps = !!opts.listOps;
-    // « contient » / « ne contient pas » en plus de « est » / « n'est pas » (règles selon la page)
+    // « contient » / « ne contient pas » en plus de « est » / « n'est pas » (filtres par page)
     var listContains = !!opts.listContains;
     var textOps = !!opts.textOps;
     var valuesCache = {};

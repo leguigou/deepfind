@@ -22,7 +22,7 @@ final class PreviewController
         if (isset($_GET['q'])) {
             try {
                 $req = SearchRequest::fromArray($params, true);
-                // « Page du site » : simule la page où se trouve le visiteur (règles selon la page)
+                // « Page du site » : simule la page où se trouve le visiteur (filtres par page)
                 $req->pageRule = \DeepFind\Rules\PageRules::match($req->lang, $req->page);
                 $result = (new SearchService(MeiliClient::search()))->search($req, true, !empty($_GET['show_disabled']));
                 $result['_page_rule'] = $req->pageRule;

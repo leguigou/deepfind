@@ -808,7 +808,7 @@ fs.mkdirSync(OUT, { recursive: true });
   await page.check('.aud-pages input[value=all]');
   await Promise.all([page.waitForNavigation(), page.click('.aud-settings button.btn')]);
 
-  // Règles selon la page : création dans l'extranet, puis effet sur un faux site (filtre pré-coché retirable)
+  // Filtres par page : création dans l'extranet, puis effet sur un faux site (filtre pré-coché retirable)
   await page.goto(BASE + '/admin/page-rules/edit');
   await page.fill('[data-f=name]', 'Règle C4');
   await page.fill('.pr-url-text', '/boutique/c4/');
@@ -818,11 +818,12 @@ fs.mkdirSync(OUT, { recursive: true });
   await page.locator('.ms-list .ms-item', { hasText: 'C4' }).first().click();
   await page.click('[data-f=name]');
   await Promise.all([page.waitForNavigation(), page.click('.cr-foot button.btn:not(.lv-open)')]);
-  check('règles de page : règle créée', (await page.textContent('body')).includes('Règle « Règle C4 » enregistrée'));
+  check('filtres par page : règle créée', (await page.textContent('body')).includes('Filtre « Règle C4 » enregistré'));
+  check('filtres par page : nom du menu', (await page.locator('a[href$="/admin/page-rules"]').first().textContent()).includes('Filtres par page'));
   await page.goto(BASE + '/admin/page-rules');
-  check('règles de page : liste (adresse, action)', (await page.textContent('.pr-table')).includes('/boutique/c4/') && (await page.textContent('.pr-table')).includes('Filtre pré-coché'));
+  check('filtres par page : liste (adresse, action)', (await page.textContent('.pr-table')).includes('/boutique/c4/') && (await page.textContent('.pr-table')).includes('Filtre pré-coché'));
   await page.goto(BASE + '/admin/preview?q=palme&page=' + encodeURIComponent('/boutique/c4/x.html'));
-  check('règles de page : aperçu interne avec « Page du site »', (await page.textContent('.flash-info')).includes('Règle C4'));
+  check('filtres par page : aperçu interne avec « Page du site »', (await page.textContent('.flash-info')).includes('Règle C4'));
   const sc = await browser.newContext({ userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36' });
   await sc.route(/\/boutique\//, (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><html><head><meta charset="utf-8"><title>Boutique</title></head><body>'
     + '<input name="q"><script src="' + BASE + '/widget/deepfind.js?v=24" data-key="' + siteKey + '" data-lang="fr"></script></body></html>' }));
@@ -833,16 +834,16 @@ fs.mkdirSync(OUT, { recursive: true });
   await shop.waitForSelector('.df-card', { timeout: 5000 });
   await shop.waitForSelector('.df-pagefilter:not([hidden])', { timeout: 5000 });
   const nLimited = await shop.locator('.df-card').count();
-  check('règles de page : widget limité, bandeau « Marque C4 ✕ »', (await shop.textContent('.df-pagefilter')).includes('Marque C4') && nLimited > 0);
+  check('filtres par page : widget limité, bandeau « Marque C4 ✕ »', (await shop.textContent('.df-pagefilter')).includes('Marque C4') && nLimited > 0);
   await shop.click('.df-pagefilter-btn');
   await shop.waitForSelector('.df-pagefilter-back', { timeout: 5000 });
   await shop.waitForFunction((n) => document.querySelectorAll('.df-card').length > n, nLimited, { timeout: 5000 }).catch(() => {});
-  check('règles de page : ✕ élargit à tout le catalogue', await shop.locator('.df-card').count() > nLimited && (await shop.textContent('.df-pagefilter')).includes('tout le catalogue'));
+  check('filtres par page : ✕ élargit à tout le catalogue', await shop.locator('.df-card').count() > nLimited && (await shop.textContent('.df-pagefilter')).includes('tout le catalogue'));
   await sc.close();
   await page.goto(BASE + '/admin/page-rules');
   await page.click('form[action$="/admin/page-rules/delete"] button, .cr-delete-btn');
   await Promise.all([page.waitForNavigation(), confirmModal()]);
-  check('règles de page : suppression', (await page.textContent('body')).includes('Règle supprimée'));
+  check('filtres par page : suppression', (await page.textContent('body')).includes('Filtre supprimé'));
   // « contient » : textes en tags, enregistrés puis réaffichés
   await page.goto(BASE + '/admin/page-rules/edit');
   await page.fill('[data-f=name]', 'Règle contient');
@@ -853,9 +854,9 @@ fs.mkdirSync(OUT, { recursive: true });
   await page.fill('.br-cond .tag-input input.br-text', 'ress');
   await page.press('.br-cond .tag-input input.br-text', 'Enter');
   await Promise.all([page.waitForNavigation(), page.click('.cr-foot button.btn:not(.lv-open)')]);
-  check('fiches : « Supprimer » aligné avec « Enregistrer » (règle selon la page)', await deleteAligned());
-  check('règles de page : « contient » proposé, enregistré et réaffiché', lopOptions.join(',') === 'in,not_in,contains,not_contains'
-    && (await page.textContent('body')).includes('enregistrée') && await page.inputValue('.br-cond select.br-op') === 'contains'
+  check('fiches : « Supprimer » aligné avec « Enregistrer » (filtre par page)', await deleteAligned());
+  check('filtres par page : « contient » proposé, enregistré et réaffiché', lopOptions.join(',') === 'in,not_in,contains,not_contains'
+    && (await page.textContent('body')).includes('Filtre « Règle contient » enregistré') && await page.inputValue('.br-cond select.br-op') === 'contains'
     && (await page.textContent('.br-cond .tag-input')).includes('ress'));
   page.once('dialog', () => {});
   await page.click('form[action$="/admin/page-rules/delete"] button, .cr-delete-btn');

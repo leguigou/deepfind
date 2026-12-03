@@ -269,7 +269,7 @@ html.df-lock { overflow: hidden; }
   .df-preview-quit { padding: 3px 8px; font-size: 11px; }
 }
 
-/* Filtre pré-coché d'une règle selon la page : « Résultats limités à [Nautisme ✕] » */
+/* Filtre pré-coché d'un filtre par page : « Résultats limités à [Nautisme ✕] » */
 .df-pagefilter { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0 0 12px; font-size: 14px; color: var(--df-muted, #5b6170); }
 .df-pagefilter[hidden] { display: none; }
 .df-pagefilter-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; padding: 4px 8px 4px 12px; border-radius: 999px; cursor: pointer;
