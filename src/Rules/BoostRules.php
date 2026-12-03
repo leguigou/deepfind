@@ -96,6 +96,8 @@ final class BoostRules
             'active' => (int) $row['active'] === 1,
             'boost' => (float) $row['boost'],
             'terms' => json_decode((string) $row['terms'], true) ?: [],
+            // pages du site où se trouve le visiteur (adresse) : vide = toutes les pages
+            'pages' => json_decode((string) ($row['pages'] ?? ''), true) ?: [],
             'match_all' => (int) $row['match_all'] === 1,
             'conditions' => json_decode((string) $row['conditions'], true) ?: [],
         ];
@@ -129,6 +131,13 @@ final class BoostRules
                 $errors[] = 'Ajoutez au moins un terme de recherche, ou désactivez « Termes de recherche ».';
             }
         }
+        $pages = [];
+        if (!empty($in['pages_enabled'])) {
+            $pages = PageRules::sanitizeUrls((array) ($in['pages'] ?? []));
+            if ($pages === []) {
+                $errors[] = 'Ajoutez au moins une adresse de page (ex. contient « /alimentation »), ou désactivez « Pages du site ».';
+            }
+        }
         $conds = self::sanitizeConditions((array) ($in['conditions'] ?? []), $lang, $errors);
         if ($conds === [] && $errors === []) {
             $errors[] = 'Ajoutez au moins une condition (sinon la règle boosterait tous les produits de la même façon).';
@@ -137,7 +146,7 @@ final class BoostRules
             return [null, $errors];
         }
         return [[
-            'name' => $name, 'active' => !empty($in['active']), 'boost' => round($boost, 2), 'terms' => array_values($terms),
+            'name' => $name, 'active' => !empty($in['active']), 'boost' => round($boost, 2), 'terms' => array_values($terms), 'pages' => $pages,
             'match_all' => ($in['match'] ?? 'all') !== 'any', 'conditions' => $conds,
         ], []];
     }
@@ -196,7 +205,8 @@ final class BoostRules
     {
         $row = [
             'name' => $rule['name'], 'active' => $rule['active'] ? 1 : 0, 'boost' => $rule['boost'],
-            'terms' => Text::json($rule['terms']), 'match_all' => $rule['match_all'] ? 1 : 0,
+            'terms' => Text::json($rule['terms']), 'pages' => ($rule['pages'] ?? []) === [] ? null : Text::json($rule['pages']),
+            'match_all' => $rule['match_all'] ? 1 : 0,
             'conditions' => Text::json($rule['conditions']),
             'updated_at' => date('Y-m-d H:i:s'),
         ];
@@ -241,7 +251,7 @@ final class BoostRules
 
     private static function quickSku(array $r): ?string
     {
-        if ($r['terms'] !== [] || count($r['conditions']) !== 1 || ($r['conditions'][0]['field'] ?? '') !== 'sku' || count($r['conditions'][0]['values'] ?? []) !== 1) {
+        if ($r['terms'] !== [] || ($r['pages'] ?? []) !== [] || count($r['conditions']) !== 1 || ($r['conditions'][0]['field'] ?? '') !== 'sku' || count($r['conditions'][0]['values'] ?? []) !== 1) {
             return null;
         }
         return mb_strtoupper((string) $r['conditions'][0]['values'][0], 'UTF-8');
@@ -313,8 +323,11 @@ final class BoostRules
 
     // ------------------------------------------------------------------ Application
 
-    /** Règles actives qui concernent cette recherche (sans terme = toutes les recherches). @return list<array> */
-    public static function forQuery(string $lang, string $q): array
+    /**
+     * Règles actives qui concernent cette recherche (sans terme = toutes les recherches)
+     * et la page où se trouve le visiteur (sans page = toutes les pages). @return list<array>
+     */
+    public static function forQuery(string $lang, string $q, string $page = ''): array
     {
         $rules = [...self::active($lang), ...Campaigns::searchRules($lang)];
         if ($rules === []) {
@@ -322,7 +335,39 @@ final class BoostRules
         }
         $qNorm = Text::normalize($q);
         $qWords = Relevance::words($q, $lang);
-        return array_values(array_filter($rules, static fn ($r) => self::termsMatch($r['terms'], $qNorm, $qWords, $lang)));
+        $path = trim($page) === '' ? '' : PageRules::normalizePath($page);
+        return array_values(array_filter($rules, static fn ($r) => self::termsMatch($r['terms'], $qNorm, $qWords, $lang)
+            && self::pagesMatch($r['pages'] ?? [], $path)));
+    }
+
+    /** Aucune adresse = toutes les pages ; sinon la page du visiteur (chemin normalisé) doit correspondre à l'une d'elles. */
+    public static function pagesMatch(array $pages, string $path): bool
+    {
+        if ($pages === []) {
+            return true;
+        }
+        if ($path === '') {
+            return false;
+        }
+        foreach ($pages as $u) {
+            if (PageRules::urlMatches($u, $path)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Identifiants des règles limitées à des pages qui s'appliquent sur cette page (clé du cache des résultats). @return list<int> */
+    public static function pageRuleIds(string $lang, string $page): array
+    {
+        $path = trim($page) === '' ? '' : PageRules::normalizePath($page);
+        $ids = [];
+        foreach (self::active($lang) as $r) {
+            if (($r['pages'] ?? []) !== [] && self::pagesMatch($r['pages'], $path)) {
+                $ids[] = $r['id'];
+            }
+        }
+        return $ids;
     }
 
     /**

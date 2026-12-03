@@ -733,6 +733,7 @@ Deux menus : *Optimisations › Pertinence de la recherche* (mots, champs) et *O
 ![Règles de boost](docs/screenshots/15-regles-de-boost.png)
 
 - Une règle a un nom, un statut, un **coefficient** (1 = neutre, 2 = double, 0,5 = moitié, 0 = en fin de liste), des **termes de recherche** facultatifs (exacte : la recherche est exactement ce terme ; large : elle contient tous ses mots) et des **conditions** (toutes, ou au moins une).
+- **Pages du site** (facultatif, colonne `pages`) : adresses (`contains`, `starts`, `ends`, `equals` sur le chemin de la page envoyé par le widget) ; la règle ne s'applique que si le visiteur cherche depuis l'une d'elles. Le cache des résultats distingue les pages concernées par une telle règle.
 - **Conditions** :
   - champ à valeurs (marque, catégorie, type, SKU, attributs) : **est** (valeurs cochées), **contient**, **ne contient pas**, **commence par**, **finit par**, sans tenir compte des majuscules ni des accents ;
   - pour **contient**, **commence par** et **finit par**, plusieurs textes peuvent être saisis (Entrée entre chaque) : il suffit que l'un d'eux corresponde (OU). Avec **ne contient pas**, le produit ne doit contenir aucun d'eux ;

@@ -693,6 +693,28 @@ if ($base) {
     DeepFind\Db::exec('DELETE FROM boost_rules');
     DeepFind\CacheVersion::bump();
 
+    // Règle de boost limitée à des pages du site (adresse de la page du visiteur)
+    $BR = DeepFind\Rules\BoostRules::class;
+    [, $pgErr] = $BR::sanitize(['name' => 'x', 'boost' => 2, 'pages_enabled' => true, 'pages' => [['match' => 'contains', 'text' => ' ']],
+        'conditions' => [['field' => 'brand', 'values' => ['C4']]]], 'fr');
+    [$pgRule] = $BR::sanitize(['name' => 'C4 sur chasse', 'boost' => 3, 'active' => true, 'pages_enabled' => true,
+        'pages' => [['match' => 'contains', 'text' => 'https://www.exemple.fr/Chasse-Sous-Marine']], 'conditions' => [['field' => 'brand', 'values' => ['C4']]]], 'fr');
+    $BR::save('fr', $pgRule, null);
+    DeepFind\CacheVersion::bump();
+    $pgId = (int) DeepFind\Db::value("SELECT id FROM boost_rules WHERE name = 'C4 sur chasse'");
+    $pgOn = $BR::forQuery('fr', 'palme', '/fr/chasse-sous-marine/palmes.html?x=1');
+    $pgOff = $BR::forQuery('fr', 'palme', '/fr/plongee/');
+    $pgNone = $BR::forQuery('fr', 'palme');
+    $rqA = DeepFind\Search\SearchRequest::fromArray(['q' => 'palme', 'lang' => 'fr', 'page' => '/fr/chasse-sous-marine/']);
+    $rqB = DeepFind\Search\SearchRequest::fromArray(['q' => 'palme', 'lang' => 'fr', 'page' => '/fr/plongee/']);
+    $rqC = DeepFind\Search\SearchRequest::fromArray(['q' => 'palme', 'lang' => 'fr', 'page' => '/fr/apnee/']);
+    check('règles de boost : pages du site (adresse obligatoire si activé, domaine retiré, majuscules ignorées, sans page = pas appliquée)',
+        count($pgErr) === 1 && str_contains($pgErr[0], 'adresse') && $pgRule['pages'] === [['match' => 'contains', 'text' => '/Chasse-Sous-Marine']]
+        && array_column($pgOn, 'id') === [$pgId] && $pgOff === [] && $pgNone === [] && array_column($BR::all('fr'), 'pages', 'id')[$pgId] !== []
+        && $rqA->cacheKey(false) !== $rqB->cacheKey(false) && $rqB->cacheKey(false) === $rqC->cacheKey(false), json_encode([$pgErr, $pgRule['pages'] ?? null, array_column($pgOn, 'id')]));
+    DeepFind\Db::exec('DELETE FROM boost_rules');
+    DeepFind\CacheVersion::bump();
+
     // Recalcul des scores (sans flux) : les clics font monter le produit
     $target = $meiliT->fetchDocuments('deepfind_products_fr', 'sku = "C4-GHOST"', 1)[0] ?? null;
     for ($i = 0; $i < 40; $i++) {

@@ -376,8 +376,18 @@ fs.mkdirSync(OUT, { recursive: true });
   await nameText.press('Enter');
   await page.locator('.br-cond').nth(1).locator('.tag-input .chip').nth(1).locator('.chip-x').click();
   check('conditions : plusieurs textes en tags, retrait par la croix', (await page.locator('.br-cond').nth(1).locator('.tag-input .chip').allTextContents()).map((t) => t.replace('✕', '').trim()).join('|') === 'batterie|a');
+  // Pages du site : adresse de la page du visiteur
+  const pgHidden = await page.locator('[data-pages-box]').isHidden();
+  await page.click('.br-section:has([data-f=pages_enabled]) .toggle-track');
+  await page.fill('[data-pages] .pr-url-text', '/alimentation');
   await Promise.all([page.waitForNavigation(), page.click('.modal-foot button.btn:not(.btn-light)')]);
   check('règles de boost : règle enregistrée', (await page.textContent('body')).includes('Règle « Test e2e » enregistrée') && (await page.textContent('table')).includes('×2'));
+  check('règles de boost : pages du site (masqué par défaut, affiché dans la liste, rouvert dans la fenêtre)', pgHidden
+    && (await page.textContent('table')).includes('Pages : contient « /alimentation »'), await page.textContent('table'));
+  await page.click('button[data-br-open][data-rule]');
+  check('règles de boost : pages du site rechargées', (await page.isChecked('[data-f=pages_enabled]')) && (await page.inputValue('[data-pages] .pr-url-text')) === '/alimentation');
+  await page.locator('.br-section:has([data-f=pages_enabled])').screenshot({ path: OUT + '/boost-pages-du-site.png' });
+  await page.click('.modal-foot button.btn-light');
   await page.screenshot({ path: OUT + '/16-boosts.png', fullPage: false });
   await page.click('form[action$="/admin/boost-rules/delete"] button, .cr-delete-btn');
   await Promise.all([page.waitForNavigation(), confirmModal()]);

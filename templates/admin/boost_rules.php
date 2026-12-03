@@ -28,7 +28,8 @@ $fmtBoost = static fn (float $b) => '×' . rtrim(rtrim(number_format($b, 2, ',',
       <td class="num"><span class="badge <?= $r['boost'] > 1 ? 'badge-ok' : ($r['boost'] < 1 ? 'badge-ko' : 'badge-info') ?>"><?= e($fmtBoost($r['boost'])) ?></span></td>
       <td><?php if ($r['terms'] === []): ?><span class="muted">Toutes les recherches</span><?php else: ?>
         <div class="chips"><?php foreach ($r['terms'] as $t): ?><span class="chip" title="<?= $t['match'] === 'broad' ? 'Correspondance large' : 'Correspondance exacte' ?>"><span class="chip-ico"><?= $t['match'] === 'broad' ? '≈' : '=' ?></span><?= e($t['term']) ?></span><?php endforeach; ?></div>
-      <?php endif; ?></td>
+      <?php endif; ?>
+        <?php if ($r['pages'] !== []): ?><div class="small br-pages"><span class="muted">Pages :</span> <?= e(implode(' ou ', array_map(static fn ($u) => (\DeepFind\Rules\PageRules::URL_OPS[$u['match']] ?? $u['match']) . ' « ' . $u['text'] . ' »', $r['pages']))) ?></div><?php endif; ?></td>
       <td class="br-desc"><?= e(BoostRules::describe($r, $lang)) ?>
         <?php $prods = []; foreach ($r['conditions'] as $cd) { if (($cd['field'] ?? '') === 'sku') { foreach ((array) ($cd['values'] ?? []) as $sv) { $prods[mb_strtoupper(trim((string) $sv), 'UTF-8')] = (string) $sv; } } }
         if ($prods !== []): ?>
@@ -67,7 +68,8 @@ foreach ($skuProducts as $up => $doc) {
 ?>
 <dialog id="br-dialog" class="modal" aria-labelledby="br-title">
   <form method="post" action="<?= e(url('/admin/boost-rules/save')) ?>" class="form modal-form" data-boost-rule-form
-        data-fields="<?= e(\DeepFind\Text::json($fields)) ?>" data-values-url="<?= e(url('/admin/boost-rules/values')) ?>">
+        data-fields="<?= e(\DeepFind\Text::json($fields)) ?>" data-values-url="<?= e(url('/admin/boost-rules/values')) ?>"
+        data-url-ops="<?= e(\DeepFind\Text::json(\DeepFind\Rules\PageRules::URL_OPS)) ?>">
     <?= csrf_field() ?><input type="hidden" name="payload" value="">
     <div class="modal-head">
       <div class="modal-title"><h2 id="br-title">Ajouter une règle de boost</h2></div>
@@ -100,6 +102,19 @@ foreach ($skuProducts as $up => $doc) {
           </div>
           <small class="muted">Exacte : la recherche est exactement ce terme. Large : la recherche contient tous les mots du terme (« palme » couvre « palmes de plongée »).</small>
           <div class="chips" data-terms></div>
+        </div>
+      </div>
+
+      <div class="br-section">
+        <div class="br-row">
+          <div><strong>Pages du site</strong><br><small class="muted">Appliquer cette règle uniquement quand le visiteur cherche depuis ces pages :</small></div>
+          <label class="toggle"><input type="checkbox" role="switch" data-f="pages_enabled" aria-label="Limiter à des pages du site"><span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span></label>
+        </div>
+        <div class="br-terms" data-pages-box hidden>
+          <div class="pr-urls" data-pages></div>
+          <button type="button" class="btn btn-light btn-sm" data-add-page>+ Ajouter une adresse</button>
+          <small class="muted">Adresse de la page où se trouve le visiteur, sans le domaine (ex. contient <code>/alimentation</code> : la catégorie Alimentation et ses sous-catégories).
+            Testez dans <em>Catalogues › Aperçu interne</em> avec « Page du site ».</small>
         </div>
       </div>
 

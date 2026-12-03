@@ -95,7 +95,9 @@ final class SearchRequest
         return md5(serialize([$this->qNorm, $this->q, $this->lang, $this->offset, $this->limit, $this->brands, $this->categories,
             $this->attrs, $this->inStock, $this->onSale, $this->priceMin, $this->priceMax, $this->marginMin, $this->sort, $this->withPosts, $internal,
             // la règle de page appliquée (pas l'adresse elle-même : toutes les pages d'une même règle partagent le cache)
-            $this->pageRule['id'] ?? 0, $this->pageRuleOff]));
+            $this->pageRule['id'] ?? 0, $this->pageRuleOff,
+            // règles de boost limitées à certaines pages qui s'appliquent ici (sans elles, l'adresse ne change pas les résultats)
+            \DeepFind\Rules\BoostRules::pageRuleIds($this->lang, $this->page)]));
     }
 
     public function filtersSummary(): string
