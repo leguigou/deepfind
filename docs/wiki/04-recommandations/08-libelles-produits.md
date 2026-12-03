@@ -42,7 +42,7 @@ L'**aperçu en direct**, à droite, montre le libellé sur une carte produit pen
 
 ## Un libellé ne s'affiche pas sur un produit
 
-Vérifiez, dans cet ordre :
+Dans *Catalogues › Aperçu interne*, cherchez le produit et ouvrez **Détails** : la partie **Libellés affichés sur le site** liste ceux qu'il porte réellement dans la recherche (avec leur style et leur emplacement). Elle n'apparaît pas si le produit n'en a aucun. Si un libellé attendu n'y est pas, vérifiez, dans cet ordre :
 
 1. **Les conditions.** Comparez-les aux valeurs de la fiche produit (*Catalogues › Aperçu interne*, partie *Attributs*) : `EXCLU_WEB` n'est pas `Web` ni `EXCLU WEB` (majuscules et accents ne comptent pas, le reste oui). Choisissez la valeur dans la liste proposée, ou utilisez *contient*. Avec **toutes** les conditions, une seule condition non remplie suffit à écarter le produit. Dans la fiche du libellé, l'aperçu montre en premier les produits qui le portent : s'il n'en montre aucun, les conditions ne trouvent rien.
 2. **Le maximum de l'emplacement.** Si les libellés placés au-dessus remplissent déjà le maximum (*Au plus N*, en haut de la carte), les suivants ne s'affichent pas sur ce produit.
