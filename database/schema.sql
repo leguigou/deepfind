@@ -164,6 +164,25 @@ CREATE TABLE IF NOT EXISTS boost_rules (
   KEY idx_project_lang (project_id, lang)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Libellés produits (« Promo », « Exclu web ») affichés sur l'image des cartes produits selon des conditions,
+-- avec leur style (déclarations CSS), leur emplacement (grille 3 × 3) et leur ordre de priorité.
+CREATE TABLE IF NOT EXISTS product_labels (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  project_id INT UNSIGNED NOT NULL DEFAULT 1,
+  lang CHAR(2) NOT NULL,
+  name VARCHAR(190) NOT NULL,
+  text VARCHAR(60) NOT NULL,
+  css TEXT NOT NULL,
+  position CHAR(2) NOT NULL DEFAULT 'tl',
+  priority INT NOT NULL DEFAULT 0,
+  active TINYINT(1) NOT NULL DEFAULT 1,
+  match_all TINYINT(1) NOT NULL DEFAULT 1,
+  conditions TEXT NOT NULL,
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL,
+  KEY idx_project_lang (project_id, lang, priority)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Résultats personnalisés : pour certains termes de recherche, produits mis en avant (ou seuls affichés) et produits exclus,
 -- choisis un par un ou par règle (conditions), en continu ou sur une période.
 CREATE TABLE IF NOT EXISTS custom_results (

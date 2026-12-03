@@ -43,7 +43,7 @@ fs.mkdirSync(OUT, { recursive: true });
   await page.screenshot({ path: OUT + '/01-dashboard-sombre.png', fullPage: true });
 
   const pages = ['/admin/sources', '/admin/sources/edit?id=1', '/admin/sources/test?id=1', '/admin/imports', '/admin/imports/view?id=1',
-    '/admin/synonyms', '/admin/custom-results', '/admin/custom-results/edit', '/admin/page-rules', '/admin/page-rules/edit', '/admin/banners', '/admin/banners/edit', '/admin/popins', '/admin/popins/edit', '/admin/carousels', '/admin/carousels/edit', '/admin/redirects', '/admin/redirects/edit', '/admin/preview?q=palme', '/admin/preview?q=palme&brand[]=C4&show_disabled=1', '/admin/disabled', '/admin/business-score', '/admin/boost-rules', '/admin/monitor', '/admin/stats', '/admin/audience', '/admin/audience?days=365', '/admin/logs', '/admin/logs?zero=1&nofilter=1&days=30', '/admin/bots',
+    '/admin/synonyms', '/admin/custom-results', '/admin/custom-results/edit', '/admin/page-rules', '/admin/page-rules/edit', '/admin/banners', '/admin/banners/edit', '/admin/popins', '/admin/popins/edit', '/admin/carousels', '/admin/carousels/edit', '/admin/labels', '/admin/labels/edit', '/admin/redirects', '/admin/redirects/edit', '/admin/preview?q=palme', '/admin/preview?q=palme&brand[]=C4&show_disabled=1', '/admin/disabled', '/admin/business-score', '/admin/boost-rules', '/admin/monitor', '/admin/stats', '/admin/audience', '/admin/audience?days=365', '/admin/logs', '/admin/logs?zero=1&nofilter=1&days=30', '/admin/bots',
     '/admin/keys', '/admin/variables', '/admin/integration', '/admin/integration?tab=filters', '/admin/integration?tab=sorts', '/admin/settings'];
   for (const p of pages) {
     const resp = await page.goto(BASE + p);
@@ -537,6 +537,57 @@ fs.mkdirSync(OUT, { recursive: true });
   });
   await catSec.screenshot({ path: OUT + '/filtres-valeurs-espacees.png' });
   check('filtres : valeurs cochées séparées par un espace', fvGap >= 3, String(fvGap));
+
+  // Libellés produits : fiche (conditions, emplacement, style avec aperçu en direct), liste, affichage dans la recherche du widget
+  await page.goto(BASE + '/admin/labels/edit');
+  await page.fill('[data-f=text]', 'Exclu e2e');
+  await page.selectOption('.br-cond select.br-field', 'brand');
+  await page.click('.ms-toggle');
+  await page.locator('.ms-list .ms-item', { hasText: 'C4' }).first().click();
+  await page.click('[data-f=text]');
+  await page.click('.lb-cell:has(input[value=tr])');
+  await page.click('[data-preset]:has-text("Noir")');
+  const lbBg = () => page.evaluate(() => getComputedStyle(document.querySelector('.lb-preview .lb-live')).backgroundColor);
+  const lbInTr = await page.locator('.lb-preview .df-lbls-tr .lb-live').count();
+  const bgNoir = await lbBg();
+  await page.fill('[data-f=css]', 'background: #00aa00;\ncolor: #fff;');
+  const bgTyped = await lbBg();
+  await page.locator('[data-quick=color]').fill('#ffd400');
+  const cssAfterQuick = await page.inputValue('[data-f=css]');
+  const liveText = await page.textContent('.lb-preview .lb-live');
+  check('libellés : aperçu en direct (emplacement, modèle, saisie CSS, réglage rapide)', lbInTr === 1 && bgNoir === 'rgb(17, 17, 17)' && bgTyped === 'rgb(0, 170, 0)'
+    && cssAfterQuick.includes('color: #ffd400;') && !cssAfterQuick.includes('color: #fff;') && liveText === 'Exclu e2e', JSON.stringify([lbInTr, bgNoir, bgTyped, cssAfterQuick, liveText]));
+  await page.screenshot({ path: OUT + '/libelle-fiche.png', fullPage: true });
+  await Promise.all([page.waitForNavigation(), page.click('.cr-foot button.btn:not(.btn-light)')]);
+  check('libellés : libellé enregistré', (await page.textContent('body')).includes('Libellé « Exclu e2e » enregistré')
+    && (await page.locator('.lb-cell input[value=tr]').isChecked()), (await page.textContent('.flash, .alert, body')).slice(0, 300));
+  await page.goto(BASE + '/admin/labels');
+  check('libellés : liste (aperçu du style, emplacement, conditions)', (await page.textContent('.lb-table')).includes('Exclu e2e')
+    && (await page.textContent('.lb-table')).includes('Marque : C4')
+    && (await page.evaluate(() => getComputedStyle(document.querySelector('.lb-table .df-lbl')).backgroundColor)) === 'rgb(0, 170, 0)');
+  await page.screenshot({ path: OUT + '/libelles-liste.png', fullPage: false });
+  await page.route('**/api/v1/config*', (r) => r.continue()); // sans cache du navigateur : configuration relue
+  await page.goto(BASE + '/admin/demo');
+  await page.evaluate(() => { try { sessionStorage.clear(); } catch (e) { /* */ } });
+  await page.reload();
+  await page.fill('#search', 'palme');
+  await page.waitForSelector('.df-card', { timeout: 5000 });
+  await page.waitForTimeout(400);
+  const lbWidget = await page.evaluate(() => {
+    const cards = Array.from(document.querySelectorAll('.df-results .df-card, .df-grid .df-card'));
+    const withLbl = cards.filter((c) => c.querySelector('.df-media .df-lbls-tr .df-lbl'));
+    const brands = withLbl.map((c) => (c.querySelector('.df-brand') || {}).textContent || '');
+    const l = withLbl[0] && withLbl[0].querySelector('.df-lbl');
+    return { n: cards.length, withLbl: withLbl.length, brands: Array.from(new Set(brands)), text: l ? l.textContent : '', bg: l ? getComputedStyle(l).backgroundColor : '' };
+  });
+  check('libellés : affichés dans la recherche du widget sur les seuls produits concernés, avec leur style', lbWidget.n > 0 && lbWidget.withLbl > 0
+    && lbWidget.withLbl < lbWidget.n && lbWidget.brands.every((b) => b.trim().toUpperCase() === 'C4') && lbWidget.text === 'Exclu e2e' && lbWidget.bg === 'rgb(0, 170, 0)', JSON.stringify(lbWidget));
+  await page.locator('.df-card:has(.df-lbl)').first().screenshot({ path: OUT + '/libelle-widget.png' });
+  await page.unroute('**/api/v1/config*');
+  await page.goto(BASE + '/admin/labels');
+  await page.click('form[action$="/admin/labels/delete"] button');
+  await Promise.all([page.waitForNavigation(), confirmModal()]);
+  check('libellés : suppression', !(await page.textContent('body')).includes('Exclu e2e') || (await page.textContent('body')).includes('supprimé'));
 
   // Widget sur la page de démo
   await page.goto(BASE + '/admin/demo');

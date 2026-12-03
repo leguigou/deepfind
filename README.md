@@ -214,7 +214,7 @@ Ajoutez ensuite les lignes de `deploy/crontab` dans la crontab de `www-data` (`c
 Le code exact (avec votre clé et le bon numéro de version) est donné dans **Paramètres › Intégration › Layers › Code à ajouter sur le site**. Sur Magento, ajoutez-le avant `</body>`, par exemple dans *Contenu › Design › Configuration › HTML Head › Scripts et feuilles de style* ou dans un bloc du thème :
 
 ```html
-<script src="https://search.example.com/widget/deepfind.js?v=41" defer
+<script src="https://search.example.com/widget/deepfind.js?v=42" defer
   data-key="pk_VOTRE_CLE_PUBLIQUE"
   data-lang="fr"
   data-input="#search"
@@ -247,7 +247,7 @@ Le code exact (avec votre clé et le bon numéro de version) est donné dans **P
 | `data-currency`, `data-locale` | Format des prix (`EUR`, `fr-FR` par défaut) |
 | `data-min-chars`, `data-page-size` | Caractères avant recherche, produits chargés à la fois (sinon : réglages du layer) |
 
-> Après une mise à jour du widget, changez le numéro `?v=` (ex. `?v=40` en `?v=41`) pour forcer le rechargement par les navigateurs. Le numéro à jour est toujours celui du code donné dans **Intégration**.
+> Après une mise à jour du widget, changez le numéro `?v=` (ex. `?v=41` en `?v=42`) pour forcer le rechargement par les navigateurs. Le numéro à jour est toujours celui du code donné dans **Intégration**.
 
 ## 5. Formats des flux et mapping
 
@@ -405,6 +405,7 @@ L'extranet s'utilise depuis `/admin`, avec le jeton `ADMIN_TOKEN`. La connexion 
 | | Bannières | Image ou code HTML en haut des résultats (section 8) |
 | | Popins | Fenêtre affichée sur les pages du site choisies (accueil, adresses), selon la provenance du visiteur, avec période, délai, fréquence et statistiques (section 8) |
 | | Carrousels | Bandeaux de produits qui défilent, insérés dans un bloc des pages choisies : produits manuels, automatiques, similaires, personnalisés, tendances, achetés ensemble, aussi regardés, page panier (livraison offerte), ciblage selon la provenance, apprentissage par les clics (section 8) |
+| | Libellés produits | Étiquettes (« Promo », « Exclu web »…) sur l'image des produits selon des conditions (comme les boosts) : style CSS avec aperçu en direct, 9 emplacements, priorité par glisser-déposer, nombre maximum par produit |
 | | Envoi de notifications | Messages envoyés aux abonnés aux notifications (téléphone, ordinateur) : rédaction (image importée ou par adresse), destinataires, programmation, affichages et clics, voir un message envoyé, dupliquer (voir « Notifications » ci-dessous) |
 | | Campagnes | Produits à pousser sur une période : clics, affichages, paniers, commandes, chiffre d'affaires par produit et par emplacement, comparés à la période précédente |
 | | Démo du widget | Le widget sur une page de démonstration, avec le **layer de votre choix** |
@@ -815,6 +816,10 @@ Une popin comprend :
 - **Mémorisation** : dans le navigateur du visiteur (`localStorage` pour les N jours, `sessionStorage` pour la visite), sans cookie ni identifiant, et rien n'est envoyé au serveur. Un autre navigateur, une navigation privée ou un effacement des données du site la font réapparaître.
 - **Tester** : le favori « Tester DeepFind » (Paramètres › Intégration) affiche les popins à chaque page, sans les compter ni mémoriser leur fermeture. La page Démo de l'extranet n'affiche pas de popin.
 - Projet désactivé : aucune popin. Nécessite le widget `?v=25` ou plus récent (`?v=27` pour la hauteur minimale et la croix à l'extérieur).
+
+### Libellés produits
+
+**Recommandations › Libellés produits** affiche des étiquettes sur l'image des cartes produits de la recherche et des carrousels (widget v42). Chaque libellé : texte (`{remise}` = remise du produit), conditions (mêmes champs que les règles de boost, attributs compris), emplacement sur une grille 3 × 3, déclarations CSS (nettoyées : ni accolade, ni `@`, ni balise, `url()` en https seulement) avec aperçu en direct. Priorité par glisser-déposer et nombre maximum par produit (1 à 9, 2 par défaut). Le widget reçoit le texte, l'emplacement et le style par `/config` ; chaque produit ne porte que les numéros de ses libellés (champ `labels`), les conditions restent sur le serveur. Table `product_labels` (`php bin/console install`).
 
 ### Carrousels de produits
 

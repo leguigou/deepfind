@@ -1,0 +1,145 @@
+<?php
+
+declare(strict_types=1);
+
+namespace DeepFind\Admin;
+
+use DeepFind\Config;
+use DeepFind\Meili\MeiliClient;
+use DeepFind\Rules\BoostRules;
+use DeepFind\Rules\Labels;
+
+/**
+ * Recommandations › Libellés produits : liste par priorité (glisser-déposer), nombre maximum par produit,
+ * fiche d'un libellé (texte, conditions, emplacement sur la grille 3 × 3, style CSS avec aperçu en direct).
+ */
+final class LabelsController
+{
+    /** Produits d'exemple de l'aperçu (avec image). */
+    private const SAMPLES = 24;
+
+    public function index(): void
+    {
+        $lang = Auth::lang();
+        View::render('labels', [
+            'active' => 'labels', 'lang' => $lang, 'list' => Labels::all($lang), 'max' => Labels::max($lang),
+        ], 'Libellés produits');
+    }
+
+    public function edit(): void
+    {
+        $lang = Auth::lang();
+        $id = (int) ($_GET['id'] ?? 0);
+        $l = $id > 0 ? Labels::find($lang, $id) : null;
+        if ($id > 0 && $l === null) {
+            Auth::flash('error', 'Libellé introuvable.');
+            App::back('/admin/labels');
+            return;
+        }
+        $l ??= ['id' => 0, 'name' => '', 'text' => '', 'css' => Labels::DEFAULT_CSS, 'position' => 'tl', 'active' => true,
+            'match_all' => true, 'conditions' => []];
+        $fields = [];
+        foreach (BoostRules::fields($lang) as $code => [$label, $type]) {
+            $fields[] = ['code' => $code, 'label' => $label, 'type' => $type, 'static' => BoostRules::STATIC_VALUES[$code] ?? null];
+        }
+        // autres libellés : affichables dans l'aperçu pour voir les chevauchements
+        $others = array_values(array_filter(Labels::all($lang), static fn ($o) => $o['id'] !== $l['id'] && $o['active']));
+        View::render('label_edit', [
+            'active' => 'labels', 'lang' => $lang, 'l' => $l, 'fields' => $fields, 'others' => $others,
+            'samples' => $this->samples($lang, $l), 'max' => Labels::max($lang),
+        ], $l['id'] ? 'Libellé « ' . $l['name'] . ' »' : 'Nouveau libellé');
+    }
+
+    /**
+     * Produits d'exemple pour l'aperçu : ceux qui portent déjà ce libellé d'abord (conditions enregistrées).
+     * @return list<array{name:string, brand:string, image:string, price:float, discount:int, match:bool}>
+     */
+    private function samples(string $lang, array $l): array
+    {
+        try {
+            $res = MeiliClient::search()->multiSearch([['indexUid' => Config::productIndex($lang), 'q' => '', 'limit' => 200,
+                'filter' => ['available != 0'], 'sort' => ['biz_score:desc'],
+                'attributesToRetrieve' => ['id', 'image', 'price', ...BoostRules::DOC_FIELDS]]]);
+        } catch (\Throwable) {
+            return [];
+        }
+        $match = [];
+        $other = [];
+        foreach ($res[0]['hits'] ?? [] as $h) {
+            if (empty($h['image'])) {
+                continue;
+            }
+            $ok = $l['conditions'] !== [] && Labels::forDoc([$l + ['active' => true]], $h, 1) !== [];
+            $p = ['name' => (string) ($h['name'] ?? ''), 'brand' => (string) ($h['brand'] ?? ''), 'image' => (string) $h['image'],
+                'price' => (float) ($h['final_price'] ?? 0), 'discount' => (int) round((float) ($h['discount_percent'] ?? 0)), 'match' => $ok];
+            if ($ok) {
+                $match[] = $p;
+            } else {
+                $other[] = $p;
+            }
+        }
+        return array_slice([...array_slice($match, 0, self::SAMPLES), ...$other], 0, self::SAMPLES);
+    }
+
+    public function save(): void
+    {
+        $lang = Auth::lang();
+        $in = json_decode((string) ($_POST['payload'] ?? ''), true);
+        [$l, $errors] = is_array($in) ? Labels::sanitize($in, $lang) : [null, ['Formulaire illisible : rechargez la page.']];
+        $id = is_array($in) ? (int) ($in['id'] ?? 0) : 0;
+        if ($l === null) {
+            Auth::flash('error', implode(' ', $errors));
+            App::back('/admin/labels/edit', $id ? ['id' => $id] : []);
+            return;
+        }
+        if ($id > 0 && Labels::find($lang, $id) === null) {
+            Auth::flash('error', 'Libellé introuvable.');
+            App::back('/admin/labels');
+            return;
+        }
+        $raw = trim((string) ($in['css'] ?? ''));
+        $id = Labels::save($lang, $l, $id > 0 ? $id : null);
+        if ($raw !== '' && preg_replace('/\s+/', '', $raw) !== preg_replace('/\s+/', '', $l['css'])) {
+            Auth::flash('error', 'Une partie du style a été retirée : seules les déclarations CSS sont acceptées (ex. « color: #fff; »), '
+                . 'sans accolade, sans @, et url() uniquement en https://.');
+        }
+        Auth::flash('ok', sprintf('Libellé « %s » enregistré%s.', $l['name'], $l['active'] ? ' (visible sur le site d\'ici quelques minutes)' : ', inactif'));
+        App::back('/admin/labels/edit', ['id' => $id]);
+    }
+
+    public function toggle(): void
+    {
+        $lang = Auth::lang();
+        $l = Labels::find($lang, (int) ($_POST['id'] ?? 0));
+        if ($l !== null) {
+            Labels::setActive($lang, $l['id'], !$l['active']);
+        }
+        App::backTo('/admin/labels');
+    }
+
+    public function reorder(): void
+    {
+        Labels::reorder(Auth::lang(), explode(',', (string) ($_POST['ids'] ?? '')));
+        Auth::flash('ok', 'Priorité enregistrée : si un produit a plus de libellés que le maximum, les premiers de la liste sont affichés.');
+        App::back('/admin/labels');
+    }
+
+    public function settings(): void
+    {
+        $lang = Auth::lang();
+        Labels::setMax($lang, (int) ($_POST['max'] ?? Labels::MAX_DEFAULT));
+        Auth::flash('ok', sprintf('Au plus %d libellé(s) par produit.', Labels::max($lang)));
+        App::back('/admin/labels');
+    }
+
+    public function delete(): void
+    {
+        $lang = Auth::lang();
+        $l = Labels::find($lang, (int) ($_POST['id'] ?? 0));
+        if ($l !== null) {
+            Labels::delete($lang, $l['id']);
+            Auth::flash('ok', sprintf('Libellé « %s » supprimé.', $l['name']));
+        }
+        App::back('/admin/labels');
+    }
+}

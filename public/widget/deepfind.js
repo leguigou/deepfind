@@ -119,7 +119,7 @@
   // ------------------------------------------------------------------ Feuille de style
   var css = document.createElement('link');
   css.rel = 'stylesheet';
-  css.href = base + '/widget/deepfind.css?v=35'; // ajoutée seulement si le projet est actif (voir démarrage en bas)
+  css.href = base + '/widget/deepfind.css?v=36'; // ajoutée seulement si le projet est actif (voir démarrage en bas)
 
   // ------------------------------------------------------------------ Utilitaires DOM
   function el(tag, cls, text) {
@@ -548,6 +548,7 @@
       img.decoding = 'async';
       img.onerror = function () { var m = img.closest('.df-media'); img.remove(); if (m) { m.classList.add('df-noimg'); } };
     });
+    addLabels(a, p);
     // image au survol (img.df-img)
     var main = a.querySelector('img.df-img');
     var hover = safeUrl(p.image_hover);
@@ -556,6 +557,57 @@
       a.addEventListener('mouseenter', function () { main.src = hover; });
       a.addEventListener('mouseleave', function () { main.src = src; });
     }
+  }
+
+  // ------------------------------------------------------------------ Libellés produits (« Promo », « Exclu web »)
+  // Définitions reçues avec /config (texte, emplacement sur la grille 3 × 3, déclarations CSS) ; chaque produit porte les identifiants
+  // des siens, déjà triés par priorité et limités au nombre maximum par le serveur.
+  var labelDefs = {};
+  function applyLabels(l) {
+    labelDefs = {};
+    var css = '';
+    if (l && Array.isArray(l.list)) {
+      l.list.forEach(function (d) {
+        var id = parseInt(d && d.id, 10);
+        if (!id) { return; }
+        labelDefs[id] = d;
+        // déclarations seulement (nettoyées par le serveur) ; insérées comme texte, aucune accolade acceptée
+        if (d.css) { css += '.df-lbl.df-lbl-' + id + '{' + String(d.css).replace(/[{}<>]/g, '') + '}\n'; }
+      });
+    }
+    var st = document.querySelector('style[data-deepfind="labels"]');
+    if (!css) { if (st) { st.remove(); } return; }
+    if (!st) {
+      st = document.createElement('style');
+      st.setAttribute('data-deepfind', 'labels');
+      document.head.appendChild(st);
+    }
+    if (st.textContent !== css) { st.textContent = css; }
+  }
+  function labelText(d, p) {
+    var text = String(d.text || '');
+    if (text.indexOf('{remise}') !== -1) {
+      if (!(p.discount_percent > 0)) { return ''; } // « -{remise}% » sans remise : libellé non affiché
+      text = text.split('{remise}').join(String(p.discount_percent));
+    }
+    return text;
+  }
+  function addLabels(a, p) {
+    if (!Array.isArray(p.labels) || !p.labels.length) { return; }
+    var host = a.querySelector('.df-media') || a;
+    if (host === a) { a.classList.add('df-lbl-host'); }
+    var slots = {};
+    p.labels.forEach(function (id) {
+      var d = labelDefs[id];
+      var text = d ? labelText(d, p) : '';
+      if (!text) { return; }
+      var pos = /^[tmb][lcr]$/.test(d.pos) ? d.pos : 'tl';
+      if (!slots[pos]) {
+        slots[pos] = el('div', 'df-lbls df-lbls-' + pos);
+        host.appendChild(slots[pos]);
+      }
+      slots[pos].appendChild(el('span', 'df-lbl df-lbl-' + id, text));
+    });
   }
 
   /*
@@ -2030,7 +2082,7 @@
         layer: c.layer || null, filters: c.filters || null, sorts: c.sorts || null, popins: Array.isArray(c.popins) ? c.popins : [],
         carousels: c.carousels === true, personal: typeof c.personal === 'string' ? c.personal : 'consent',
         journey: c.journey === true, events: c.events === true, commerce: c.commerce || false,
-        segments: c.segments === true, segment: c.segment || null, cart_context: c.cart_context === true, push: c.push || false,
+        segments: c.segments === true, segment: c.segment || null, cart_context: c.cart_context === true, push: c.push || false, labels: c.labels || false,
         texts: c.texts || null, vars: c.vars || null, t: Date.now() }));
     } catch (e) { /* stockage indisponible */ }
   }
@@ -2041,6 +2093,8 @@
     if (cfg.enter === null && c.enter_submit !== undefined) { enterSubmit = c.enter_submit !== false; }
     // photo au survol : réglage de l'extranet (Paramètres › Widget sur le site), appliqué aux cartes affichées ensuite
     if (c.hover_image !== undefined) { cfg.hoverImage = c.hover_image !== false; }
+    // libellés produits : définitions et style, appliqués aux cartes affichées ensuite
+    if (c.labels !== undefined) { applyLabels(c.labels); }
     // popins : la liste la plus récente sert au moment de l'affichage (après le délai)
     if (Array.isArray(c.popins)) { popinList = c.popins; schedulePopins(); }
     // carrousels : demandés une fois par page, dès que la configuration indique qu'il en existe

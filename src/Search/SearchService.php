@@ -37,6 +37,9 @@ final class SearchService
     private array $crNames = [];
     /** @var array<string, string> libellés des attributs */
     private array $attrLabels = [];
+    /** Libellés produits actifs (par priorité) et nombre maximum par produit. */
+    private array $labels = [];
+    private int $labelsMax = 0;
 
     public function __construct(private readonly MeiliClient $meili)
     {
@@ -129,6 +132,12 @@ final class SearchService
         }
         $this->attrLabels = $attrLabels;
         $fields = $internal ? [...self::PUBLIC_FIELDS, ...self::INTERNAL_FIELDS, ...self::DETAIL_FIELDS] : self::PUBLIC_FIELDS;
+        // Libellés produits : champs des conditions lus pour le calcul, product() n'ajoute que les identifiants des libellés.
+        $this->labels = \DeepFind\Rules\Labels::active($r->lang);
+        if ($this->labels !== []) {
+            $this->labelsMax = \DeepFind\Rules\Labels::max($r->lang);
+            $fields = array_values(array_unique([...$fields, ...BoostRules::DOC_FIELDS]));
+        }
 
         $queries = [];
         $names = [];
@@ -485,6 +494,12 @@ final class SearchService
         foreach (['in_stock', 'on_sale', 'has_price_range', 'is_new'] as $b) {
             if (isset($p[$b])) {
                 $p[$b] = (bool) $p[$b];
+            }
+        }
+        if ($this->labels !== []) {
+            $ids = \DeepFind\Rules\Labels::forDoc($this->labels, $h, $this->labelsMax);
+            if ($ids !== []) {
+                $p['labels'] = $ids;
             }
         }
         if ($internal) {

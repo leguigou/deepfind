@@ -129,9 +129,29 @@ final class BoostRules
                 $errors[] = 'Ajoutez au moins un terme de recherche, ou désactivez « Termes de recherche ».';
             }
         }
+        $conds = self::sanitizeConditions((array) ($in['conditions'] ?? []), $lang, $errors);
+        if ($conds === [] && $errors === []) {
+            $errors[] = 'Ajoutez au moins une condition (sinon la règle boosterait tous les produits de la même façon).';
+        }
+        if ($errors !== []) {
+            return [null, $errors];
+        }
+        return [[
+            'name' => $name, 'active' => !empty($in['active']), 'boost' => round($boost, 2), 'terms' => array_values($terms),
+            'match_all' => ($in['match'] ?? 'all') !== 'any', 'conditions' => $conds,
+        ], []];
+    }
+
+    /**
+     * Conditions envoyées par l'éditeur de conditions (règles de boost, libellés produits), nettoyées.
+     * @param list<string> $errors complété des erreurs rencontrées
+     * @return list<array>
+     */
+    public static function sanitizeConditions(array $raw, string $lang, array &$errors): array
+    {
         $fields = self::fields($lang);
         $conds = [];
-        foreach (array_slice((array) ($in['conditions'] ?? []), 0, 30) as $c) {
+        foreach (array_slice($raw, 0, 30) as $c) {
             $field = (string) ($c['field'] ?? '');
             if (!isset($fields[$field])) {
                 continue;
@@ -169,16 +189,7 @@ final class BoostRules
                 $conds[] = ['field' => $field, 'values' => $values];
             }
         }
-        if ($conds === [] && $errors === []) {
-            $errors[] = 'Ajoutez au moins une condition (sinon la règle boosterait tous les produits de la même façon).';
-        }
-        if ($errors !== []) {
-            return [null, $errors];
-        }
-        return [[
-            'name' => $name, 'active' => !empty($in['active']), 'boost' => round($boost, 2), 'terms' => array_values($terms),
-            'match_all' => ($in['match'] ?? 'all') !== 'any', 'conditions' => $conds,
-        ], []];
+        return $conds;
     }
 
     public static function save(string $lang, array $rule, ?int $id): void
