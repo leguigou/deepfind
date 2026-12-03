@@ -1614,8 +1614,29 @@ a.kb-item { text-decoration: none; }
 .src-table .src-urls, .src-table .src-urls .ellipsis { max-width: 240px; }
 
 /* ---------- Libellés produits (Recommandations › Libellés produits) */
-.lb-max { margin: 0 0 14px; }
+/* liste : une carte par emplacement, colonnes alignées d'une carte à l'autre */
+.lb-pos-card { margin-bottom: 18px; padding: 0; overflow: hidden; }
+.lb-pos-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px 18px; border-bottom: 1px solid var(--border); }
+.lb-pos-head h2 { margin: 0; font-size: 16px; flex: 1 1 auto; }
+.lb-pos-head h2 small { font-weight: 400; font-size: 13px; margin-left: 6px; }
+.lb-pos-card .table-scroll { margin: 0; border: 0; border-radius: 0; }
+.lb-pos-card .lb-table { table-layout: fixed; min-width: 860px; }
+.lb-table th:nth-child(1) { width: 36px; }
+.lb-table th:nth-child(2) { width: 80px; }
+.lb-table th:nth-child(3) { width: 22%; }
+.lb-table th:nth-child(4) { width: 70px; }
+.lb-table th:nth-child(5) { width: 16%; }
+.lb-table th:nth-child(7) { width: 220px; }
+.lb-table td.actions { white-space: nowrap; }
+.lb-table td.actions > * { display: inline-block; vertical-align: middle; }
+.lb-table .lb-name a { color: var(--text); }
+.lb-table tr.lb-over .lb-sample { opacity: .6; }
+.lb-table .lb-over-badge { display: inline-block; margin-top: 4px; }
+.lb-over-note { margin: 0; padding: 10px 18px 14px; }
+.lb-max { margin: 0; }
 .lb-max select { width: auto; display: inline-block; margin: 0 6px; }
+.lb-mini-lg { grid-template-columns: repeat(3, 10px); }
+.lb-mini-lg i { width: 10px; height: 10px; }
 .lb-table .lb-sample { position: static; }
 .lb-mini { display: inline-grid; grid-template-columns: repeat(3, 8px); gap: 2px; vertical-align: middle; margin-right: 6px; padding: 3px; border: 1px solid var(--border); border-radius: 4px; }
 .lb-mini i { width: 8px; height: 8px; border-radius: 2px; background: var(--surface-2); }

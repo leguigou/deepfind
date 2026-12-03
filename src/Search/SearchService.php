@@ -37,9 +37,10 @@ final class SearchService
     private array $crNames = [];
     /** @var array<string, string> libellés des attributs */
     private array $attrLabels = [];
-    /** Libellés produits actifs (par priorité) et nombre maximum par produit. */
+    /** Libellés produits actifs (par priorité) et nombre maximum par emplacement. */
     private array $labels = [];
-    private int $labelsMax = 0;
+    /** @var array<string,int> */
+    private array $labelsMax = [];
 
     public function __construct(private readonly MeiliClient $meili)
     {
@@ -135,7 +136,7 @@ final class SearchService
         // Libellés produits : champs des conditions lus pour le calcul, product() n'ajoute que les identifiants des libellés.
         $this->labels = \DeepFind\Rules\Labels::active($r->lang);
         if ($this->labels !== []) {
-            $this->labelsMax = \DeepFind\Rules\Labels::max($r->lang);
+            $this->labelsMax = \DeepFind\Rules\Labels::maxes($r->lang);
             $fields = array_values(array_unique([...$fields, ...BoostRules::DOC_FIELDS]));
         }
 

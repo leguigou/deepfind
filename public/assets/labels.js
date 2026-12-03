@@ -1,5 +1,7 @@
 /*
- * Recommandations › Libellés produits, fiche d'un libellé : conditions (conditions.js), emplacement sur la grille 3 × 3,
+ * Recommandations › Libellés produits.
+ * Liste : une carte par emplacement ; priorité par glisser-déposer à l'intérieur d'une carte (enregistrée au lâcher).
+ * Fiche d'un libellé : conditions (conditions.js), emplacement sur la grille 3 × 3,
  * style CSS (modèles, réglages rapides, saisie libre) et aperçu en direct sur des produits du catalogue.
  * Aucune donnée insérée en HTML brut (textContent uniquement) ; le CSS saisi est appliqué comme texte d'une feuille de style.
  */
@@ -9,12 +11,45 @@
     mr: 'Au milieu à droite', bl: 'En bas à gauche', bc: 'En bas au centre', br: 'En bas à droite' };
 
   document.addEventListener('DOMContentLoaded', function () {
+    // ---------------------------------------------------------------- Liste : priorité par emplacement
+    var orderForm = document.querySelector('[data-lb-order]');
+    document.querySelectorAll('[data-lb-list]').forEach(function (list) {
+      var dragged = null;
+      var before = '';
+      var ids = function () { return Array.prototype.map.call(list.querySelectorAll('[data-row]'), function (r) { return r.getAttribute('data-id'); }).join(','); };
+      list.querySelectorAll('[data-row]').forEach(function (tr) {
+        tr.addEventListener('dragstart', function (ev) {
+          if (ev.target.closest && ev.target.closest('input, select, button, a')) { ev.preventDefault(); return; }
+          dragged = tr;
+          before = ids();
+          tr.classList.add('ly-dragging');
+          ev.dataTransfer.effectAllowed = 'move';
+          try { ev.dataTransfer.setData('text/plain', ''); } catch (e) { /* Firefox exige une donnée */ }
+        });
+        tr.addEventListener('dragover', function (ev) {
+          if (!dragged || dragged === tr) { return; } // une ligne ne change pas d'emplacement ici (fiche du libellé)
+          ev.preventDefault();
+          var r = tr.getBoundingClientRect();
+          list.insertBefore(dragged, ev.clientY > r.top + r.height / 2 ? tr.nextSibling : tr);
+        });
+        tr.addEventListener('dragend', function () {
+          tr.classList.remove('ly-dragging');
+          dragged = null;
+          list.querySelectorAll('[data-rank]').forEach(function (td, i) { td.textContent = String(i + 1); });
+          if (orderForm && ids() !== before) {
+            orderForm.querySelector('input[name=ids]').value = ids();
+            orderForm.submit();
+          }
+        });
+      });
+    });
+
     var form = document.querySelector('[data-label-form]');
     if (!form) { return; }
     var label = JSON.parse(form.getAttribute('data-label') || '{}');
     var samples = JSON.parse(form.getAttribute('data-samples') || '[]');
     var others = JSON.parse(form.getAttribute('data-others') || '[]');
-    var max = parseInt(form.getAttribute('data-max'), 10) || 2;
+    var maxes = JSON.parse(form.getAttribute('data-maxes') || '{}');
     var f = function (name) { return form.querySelector('[data-f="' + name + '"]'); };
     var q = function (sel) { return form.querySelector(sel); };
     var live = document.querySelector('style[data-lb-live]');
@@ -162,16 +197,23 @@
       }
       list.push({ id: 'live', text: f('text').value.trim() || 'Libellé', pos: pos, priority: label.id ? label.priority : 1e9 });
       list.sort(function (a, b) { return a.priority - b.priority; });
+      // limite de chaque emplacement (avec les autres libellés seulement)
+      var used = {};
+      var shown = list.filter(function (l) {
+        if (!(showOthers && showOthers.checked)) { return true; }
+        used[l.pos] = (used[l.pos] || 0) + 1;
+        return used[l.pos] <= (maxes[l.pos] || 2);
+      });
       var slots = {};
-      list.slice(0, showOthers && showOthers.checked ? max : list.length).forEach(function (l) {
+      shown.forEach(function (l) {
         if (!slots[l.pos]) {
           slots[l.pos] = el('div', 'df-lbls df-lbls-' + l.pos);
           media.appendChild(slots[l.pos]);
         }
         slots[l.pos].appendChild(el('span', 'df-lbl df-lbl-' + l.id + (l.id === 'live' ? ' lb-live' : ''), labelText(l.text, samples[current])));
       });
-      if (!list.slice(0, showOthers && showOthers.checked ? max : list.length).some(function (l) { return l.id === 'live'; })) {
-        info.textContent = 'Ce libellé n\'est pas affiché ici : ' + max + ' libellé(s) plus prioritaire(s) occupent déjà la limite.';
+      if (!shown.some(function (l) { return l.id === 'live'; })) {
+        info.textContent = 'Ce libellé n\'est pas affiché ici : ' + (maxes[pos] || 2) + ' libellé(s) plus prioritaire(s) occupent déjà « ' + POS[pos].toLowerCase() + ' ».';
       } else if (samples[current]) {
         var p = samples[current];
         info.textContent = 'Produit ' + (current + 1) + ' / ' + samples.length + (label.id ? (p.match ? ' · porte ce libellé' : ' · ne remplit pas les conditions') : '');

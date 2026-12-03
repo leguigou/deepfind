@@ -1,5 +1,5 @@
 <?php
-/** @var array $l @var array $fields @var array $others @var array $samples @var int $max @var string $lang */
+/** @var array $l @var array $fields @var array $others @var array $samples @var array<string,int> $maxes @var string $lang */
 use DeepFind\Rules\Labels;
 
 $presets = [
@@ -22,7 +22,7 @@ $othersJs = array_map(static fn ($o) => ['id' => $o['id'], 'text' => $o['text'],
 
 <form method="post" action="<?= e(url('/admin/labels/save')) ?>" class="form lb-form" data-label-form
       data-label="<?= e(\DeepFind\Text::json($l)) ?>" data-fields="<?= e(\DeepFind\Text::json($fields)) ?>" data-values-url="<?= e(url('/admin/boost-rules/values')) ?>"
-      data-samples="<?= e(\DeepFind\Text::json($samples)) ?>" data-others="<?= e(\DeepFind\Text::json($othersJs)) ?>" data-max="<?= (int) $max ?>">
+      data-samples="<?= e(\DeepFind\Text::json($samples)) ?>" data-others="<?= e(\DeepFind\Text::json($othersJs)) ?>" data-maxes="<?= e(\DeepFind\Text::json($maxes)) ?>">
   <?= csrf_field() ?><input type="hidden" name="payload" value="">
 
   <div class="cr-head">
@@ -63,7 +63,7 @@ $othersJs = array_map(static fn ($o) => ['id' => $o['id'], 'text' => $o['text'],
                 <label class="lb-cell" title="<?= e($label) ?>"><input type="radio" name="lb_position" value="<?= e($code) ?>" aria-label="<?= e($label) ?>"><span></span></label>
               <?php endforeach; ?>
             </div>
-            <p class="muted small">Cliquez sur une case. Plusieurs libellés au même emplacement s'empilent, dans l'ordre de priorité de la liste.
+            <p class="muted small">Cliquez sur une case. Plusieurs libellés au même emplacement s'empilent, dans l'ordre de priorité ; le nombre affiché par produit se règle pour chaque emplacement, dans la liste.
               <br><strong data-pos-label></strong></p>
           </div>
         </div>
@@ -117,7 +117,7 @@ $othersJs = array_map(static fn ($o) => ['id' => $o['id'], 'text' => $o['text'],
         </div>
         <?php if ($others): ?>
           <label class="check"><input type="checkbox" data-pv-others><span>Afficher aussi les autres libellés actifs
-            <small class="muted">(limite de <?= (int) $max ?> par produit appliquée selon la priorité)</small></span></label>
+            <small class="muted">(maximum de chaque emplacement appliqué selon la priorité)</small></span></label>
         <?php endif; ?>
         <p class="muted small">Produits d'exemple du catalogue (en premier, ceux qui portent ce libellé d'après les conditions <strong>enregistrées</strong>).
           Le rendu final dépend aussi du thème du site.</p>

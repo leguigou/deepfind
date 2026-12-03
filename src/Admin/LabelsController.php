@@ -10,7 +10,7 @@ use DeepFind\Rules\BoostRules;
 use DeepFind\Rules\Labels;
 
 /**
- * Recommandations › Libellés produits : liste par priorité (glisser-déposer), nombre maximum par produit,
+ * Recommandations › Libellés produits : liste par emplacement, priorité (glisser-déposer) et nombre maximum par emplacement,
  * fiche d'un libellé (texte, conditions, emplacement sur la grille 3 × 3, style CSS avec aperçu en direct).
  */
 final class LabelsController
@@ -22,7 +22,7 @@ final class LabelsController
     {
         $lang = Auth::lang();
         View::render('labels', [
-            'active' => 'labels', 'lang' => $lang, 'list' => Labels::all($lang), 'max' => Labels::max($lang),
+            'active' => 'labels', 'lang' => $lang, 'list' => Labels::all($lang), 'maxes' => Labels::maxes($lang),
         ], 'Libellés produits');
     }
 
@@ -46,7 +46,7 @@ final class LabelsController
         $others = array_values(array_filter(Labels::all($lang), static fn ($o) => $o['id'] !== $l['id'] && $o['active']));
         View::render('label_edit', [
             'active' => 'labels', 'lang' => $lang, 'l' => $l, 'fields' => $fields, 'others' => $others,
-            'samples' => $this->samples($lang, $l), 'max' => Labels::max($lang),
+            'samples' => $this->samples($lang, $l), 'maxes' => Labels::maxes($lang),
         ], $l['id'] ? 'Libellé « ' . $l['name'] . ' »' : 'Nouveau libellé');
     }
 
@@ -120,15 +120,21 @@ final class LabelsController
     public function reorder(): void
     {
         Labels::reorder(Auth::lang(), explode(',', (string) ($_POST['ids'] ?? '')));
-        Auth::flash('ok', 'Priorité enregistrée : si un produit a plus de libellés que le maximum, les premiers de la liste sont affichés.');
+        Auth::flash('ok', 'Priorité enregistrée : si un produit a plus de libellés à un emplacement que son maximum, les premiers sont affichés.');
         App::back('/admin/labels');
     }
 
     public function settings(): void
     {
         $lang = Auth::lang();
-        Labels::setMax($lang, (int) ($_POST['max'] ?? Labels::MAX_DEFAULT));
-        Auth::flash('ok', sprintf('Au plus %d libellé(s) par produit.', Labels::max($lang)));
+        $pos = (string) ($_POST['position'] ?? '');
+        if (!isset(Labels::POSITIONS[$pos])) {
+            Auth::flash('error', 'Emplacement inconnu.');
+            App::back('/admin/labels');
+            return;
+        }
+        Labels::setMax($lang, $pos, (int) ($_POST['max'] ?? Labels::MAX_DEFAULT));
+        Auth::flash('ok', sprintf('%s : au plus %d libellé(s) par produit.', Labels::POSITIONS[$pos], Labels::maxes($lang)[$pos]));
         App::back('/admin/labels');
     }
 
