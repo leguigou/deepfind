@@ -32,6 +32,17 @@ En ouvrant une source :
 
 Le résultat est enregistré dans le mapping JSON de la source, qui reste modifiable en **mode avancé**.
 
+## Exclure des produits de l'import
+
+En bas du mapping visuel, **Exclure des produits de l'import** : les produits qui remplissent les conditions ne sont **pas importés** (ni recherche, ni carrousels, ni recommandations). Ex. *Exclu produit est UNIQUEMENT_MAGASIN*, ou *Marque est X* **et** *Prix ≤ 5*.
+
+- Mêmes conditions que les [règles de boost](../recherche-et-pertinence/regles-de-boost) (marque, catégorie, attributs du flux, prix, stock…), testées sur le produit tel qu'il sera indexé ; **toutes** les conditions ou **au moins une**. Sans condition, rien n'est exclu.
+- Appliqué au prochain **import complet**. Les produits exclus sont **retirés de l'index** : ils ne comptent ni dans les « désactivés auto » ni dans le **seuil de sécurité** (une exclusion voulue ne bloque pas l'import). Retirez la condition : ils reviennent au prochain import complet.
+- Le rapport d'import indique le nombre de produits **exclus** et des exemples de SKU ; **Tester le résultat** signale un produit exclu.
+- Les mises à jour (delta) d'un produit exclu sont ignorées (« SKU inconnu ou exclu par le mapping »).
+- Les attributs proposés sont ceux du dernier import : un attribut tout juste ajouté au mapping apparaît après un import complet.
+- Enregistré dans le mapping (clé `exclude` du mode avancé JSON) : copié avec la configuration du projet.
+
 ## Changement de fichier : structure vérifiée
 
 À chaque enregistrement du mapping, DeepFind **mémorise la structure du fichier** qui a servi (élément produit, balises présentes et leur taux de présence). Si vous changez de fichier ensuite, les écarts sont signalés :

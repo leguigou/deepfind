@@ -18,7 +18,7 @@
     <div><h3>Document indexé</h3>
       <?php if (is_string($s['doc'])): ?><div class="flash flash-error">Rejeté : <?= e($s['doc']) ?></div>
       <?php elseif ($s['doc'] === null): ?><p class="muted">Calculé à l'import.</p>
-      <?php else: ?><pre class="code"><?= e(json_encode($s['doc'], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) ?></pre><?php endif; ?>
+      <?php else: ?><?php if (!empty($s['doc']['_excluded'])): unset($s['doc']['_excluded']); ?><div class="flash flash-warn">Exclu par la règle d'exclusion du mapping : ce produit ne sera pas importé.</div><?php endif; ?><pre class="code"><?= e(json_encode($s['doc'], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) ?></pre><?php endif; ?>
     </div>
   </div>
 <?php endforeach; ?>

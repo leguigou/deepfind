@@ -216,6 +216,13 @@ final class MappingController
         $vars['extra'] = self::extraRows($extraCurrent);
         $vars['vextra'] = self::extraRows($mapping['variants']['extra_attributes'] ?? []);
 
+        // Règle d'exclusion (produits non importés) : mêmes conditions que les règles de boost
+        $vars['exclude'] = is_array($mapping['exclude'] ?? null) ? $mapping['exclude'] : ['match_all' => true, 'conditions' => []];
+        $vars['excludeFields'] = [];
+        foreach (\DeepFind\Rules\BoostRules::fields((string) $source['lang']) as $code => [$label, $type]) {
+            $vars['excludeFields'][] = ['code' => $code, 'label' => $label, 'type' => $type, 'static' => \DeepFind\Rules\BoostRules::STATIC_VALUES[$code] ?? null];
+        }
+
         $vars = [
             'insp' => $insp, 'root' => $root, 'varOpts' => $varOpts, 'groups' => $groups, 'mode' => $mode,
             'variantsPath' => $variantsPath, 'parentMatch' => ($mapping['parent_match'] ?? 'id') === 'sku' ? 'sku' : 'id',
@@ -287,6 +294,19 @@ final class MappingController
             }
             $x = self::extra($_POST['extra'] ?? []);
             $mapping['extra_attributes'] = $x === [] ? new \stdClass() : $x;
+            if (isset($_POST['exclude'])) {
+                $ex = json_decode((string) $_POST['exclude'], true);
+                $exErrors = [];
+                $conds = is_array($ex) ? \DeepFind\Rules\BoostRules::sanitizeConditions((array) ($ex['conditions'] ?? []), (string) $source['lang'], $exErrors) : [];
+                if ($conds !== []) {
+                    $mapping['exclude'] = ['match_all' => ($ex['match'] ?? 'all') !== 'any', 'conditions' => $conds];
+                } else {
+                    unset($mapping['exclude']);
+                }
+                if ($exErrors !== []) {
+                    Auth::flash('error', 'Exclusion : ' . implode(' ', $exErrors));
+                }
+            }
         }
 
         Db::update('sources', ['mapping' => Text::json($mapping), 'updated_at' => date('Y-m-d H:i:s')], 'id = ? AND project_id = ?', [$id, \DeepFind\Project::id()]);

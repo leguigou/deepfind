@@ -224,6 +224,26 @@ fs.mkdirSync(OUT, { recursive: true });
   await page.selectOption('select[name="f[type][path]"]', 'type');
   await page.click('.sticky-actions button.btn');
   check('mapping visuel : champ re-mappé', (await page.inputValue('select[name="f[type][path]"]')) === 'type');
+  {
+    // Exclure des produits de l'import : conditions enregistrées dans le mapping, puis retirées
+    await page.click('[data-ex-add]');
+    await page.selectOption('[data-map-exclude] .br-cond select.br-field', 'brand');
+    await page.click('[data-map-exclude] .ms-toggle');
+    await page.locator('[data-map-exclude] .ms-list .ms-item', { hasText: 'C4' }).first().click();
+    await page.click('#exclure');
+    await page.click('.sticky-actions button.btn');
+    const exSaved = await page.locator('[data-map-exclude] .br-cond').count();
+    const exText = await page.textContent('[data-map-exclude] .br-cond');
+    const exJson = await page.getAttribute('[data-map-exclude]', 'data-exclude');
+    check('mapping visuel : règle d\'exclusion enregistrée', exSaved === 1 && exText.includes('C4') && exJson.includes('"field":"brand"'), JSON.stringify([exSaved, exJson]));
+    await page.goto(BASE + '/admin/sources/test?id=1');
+    check('test du mapping : produit exclu signalé', (await page.textContent('body')).includes('Exclu par la règle d\'exclusion') || !(await page.textContent('body')).includes('"brand": "C4"'));
+    await page.goto(BASE + '/admin/sources/mapping?id=1');
+    await page.click('[data-map-exclude] .br-cond [aria-label="Retirer la condition"]');
+    await page.click('.sticky-actions button.btn');
+    check('mapping visuel : règle d\'exclusion retirée', (await page.locator('[data-map-exclude] .br-cond').count()) === 0
+      && !(await page.getAttribute('[data-map-exclude]', 'data-exclude')).includes('brand'));
+  }
   check('mapping visuel : même fichier = pas d\'alerte de structure', await page.locator('[data-map-changes]').count() === 0);
 
   // Changement de fichier : nouvelle adresse => structure comparée à celle du mapping enregistré

@@ -110,7 +110,8 @@ final class Importer
             } else {
                 $this->deltaProducts($source, $mapping, $file);
             }
-            $message = sprintf('%d lus, %d indexés, %d rejetés', $this->report['read'], $this->report['indexed'], $this->report['rejected']);
+            $message = sprintf('%d lus, %d indexés, %d rejetés', $this->report['read'], $this->report['indexed'], $this->report['rejected'])
+                . (!empty($this->report['excluded']) ? sprintf(', %d exclus', $this->report['excluded']) : '');
             $this->prog['phase'] = 'done';
         } catch (ScoresDone) {
             $message = sprintf('%d produits relus, %d scores mis à jour', $this->report['read'], $this->report['indexed']);
@@ -193,13 +194,22 @@ final class Importer
         // État de l'index en ligne avant l'import : vendables / désactivés auto (pour le comparatif et la réactivation)
         $previous = $this->liveAvailability($live);
         $seen = [];
+        $excluded = []; // exclus par la règle d'exclusion du mapping : retirés de l'index (ni gardés « non vendables », ni comptés dans la baisse)
 
         $this->prepareTmpIndex($tmp, IndexSettings::products($lang, [], $synonyms));
         $tasks = [];
         $batch = [];
-        $push = function (array|string $doc, string $sku) use (&$batch, &$tasks, $tmp, &$seen): void {
+        $push = function (array|string $doc, string $sku) use (&$batch, &$tasks, $tmp, &$seen, &$excluded, $mapper): void {
             if (is_string($doc)) {
                 $this->reject($doc, $sku);
+                return;
+            }
+            if ($mapper->excludes($doc)) {
+                $excluded[(string) $doc['id']] = true;
+                $this->report['excluded'] = ($this->report['excluded'] ?? 0) + 1;
+                if (count($this->report['excluded_samples'] ?? []) < 20) {
+                    $this->report['excluded_samples'][] = $sku;
+                }
                 return;
             }
             $seen[(string) $doc['id']] = true;
@@ -226,6 +236,14 @@ final class Importer
         }
         if ($batch !== []) {
             $tasks[] = $this->meili->addDocuments($tmp, $batch);
+        }
+        if ($excluded !== []) {
+            $this->log(count($excluded) . ' produit(s) exclu(s) par la règle d\'exclusion du mapping (retirés de l\'index).');
+            if ($previous !== null) {
+                // exclusion voulue : ni gardés comme « désactivés auto », ni comptés dans la baisse du nombre de produits
+                $previous['on'] = array_diff_key($previous['on'], $excluded);
+                $previous['off'] = array_diff_key($previous['off'], $excluded);
+            }
         }
         // Produits absents du flux (ou rejetés) : gardés dans l'index comme non vendables, réactivés s'ils reviennent
         $tasks = [...$tasks, ...$this->retainAbsent($live, $tmp, $previous, $seen)];
@@ -384,7 +402,8 @@ final class Importer
             foreach ($chunk as $c) {
                 $id = $bySku[$c['sku']] ?? null;
                 if ($id === null || !isset($docs[$id])) {
-                    $this->reject('SKU inconnu (sera créé au prochain import complet)', $c['sku']);
+                    // produit exclu par la règle d'exclusion du mapping : absent de l'index, la mise à jour est ignorée
+                    $this->reject(!empty($mapping['exclude']['conditions']) ? 'SKU inconnu ou exclu par le mapping' : 'SKU inconnu (sera créé au prochain import complet)', $c['sku']);
                     continue;
                 }
                 $doc = &$docs[$id];

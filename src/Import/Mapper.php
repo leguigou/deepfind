@@ -77,6 +77,19 @@ final class Mapper
     }
 
     /**
+     * Règle d'exclusion du mapping (« exclude » : {match_all, conditions}) : mêmes conditions que les règles de boost,
+     * testées sur le produit construit (marque, catégorie, attributs du flux, prix…). Sans condition : rien n'est exclu.
+     */
+    public function excludes(array $doc): bool
+    {
+        $rule = $this->mapping['exclude'] ?? null;
+        if (!is_array($rule) || !is_array($rule['conditions'] ?? null) || $rule['conditions'] === []) {
+            return false;
+        }
+        return \DeepFind\Rules\BoostRules::matches(['match_all' => ($rule['match_all'] ?? true) !== false, 'conditions' => $rule['conditions']], $doc);
+    }
+
+    /**
      * @param bool $partial  true = flux delta : seuls les champs présents dans le XML sont retournés
      * @return array{fields: array<string,mixed>, categories: list<array>, attributes: array<string,array>, variants: list<array>}
      */

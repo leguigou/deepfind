@@ -752,6 +752,27 @@ if ($base) {
     DeepFind\Rules\RulesRepository::bumpVersion();
     @unlink(APP_ROOT . '/var/feeds-local/test_moins_un.xml');
 
+    // Règle d'exclusion du mapping : produits non importés, retirés de l'index (pas « désactivés auto »), sans déclencher le seuil de baisse
+    $mapEx = json_decode((string) DeepFind\Db::one('SELECT mapping FROM sources WHERE id = ?', [$srcFr['id']])['mapping'], true);
+    $exErr = [];
+    $exConds = DeepFind\Rules\BoostRules::sanitizeConditions([['field' => 'attr.usage', 'values' => ['chasse']]], 'fr', $exErr);
+    DeepFind\Db::exec('UPDATE sources SET mapping = ? WHERE id = ?', [DeepFind\Text::json(['exclude' => ['match_all' => true, 'conditions' => $exConds]] + $mapEx), $srcFr['id']]);
+    $rEx = (new DeepFind\Import\Importer($meiliT))->run(DeepFind\Db::one('SELECT * FROM sources WHERE id = ?', [$srcFr['id']]), 'full', 'cli');
+    $repEx = json_decode((string) $rEx['report'], true) ?: [];
+    $chasseLeft = $meiliT->fetchDocuments('deepfind_products_fr', 'attr.usage = "Chasse"', 100);
+    check('mapping : règle d\'exclusion (produits retirés de l\'index, ni « désactivés auto » ni seuil de baisse)', $exConds !== [] && $rEx['status'] === 'success'
+        && ($repEx['excluded'] ?? 0) > 10 && ($repEx['auto_disabled'] ?? -1) === 0 && $chasseLeft === [] && str_contains((string) $rEx['message'], 'exclus')
+        && count($repEx['excluded_samples'] ?? []) > 0, json_encode([$rEx['status'], $rEx['message'], $repEx['excluded'] ?? null, $repEx['auto_disabled'] ?? null, count($chasseLeft)]));
+    $mEx = new DeepFind\Import\Mapper(['exclude' => ['match_all' => true, 'conditions' => $exConds]]);
+    check('mapping : exclusion testée sur le produit construit (sans condition : rien n\'est exclu)', $mEx->excludes(['attr' => ['usage' => ['Chasse', 'Plongée']]])
+        && !$mEx->excludes(['attr' => ['usage' => ['Plongée']]]) && !(new DeepFind\Import\Mapper(['exclude' => ['conditions' => []]]))->excludes(['attr' => ['usage' => ['Chasse']]]));
+    DeepFind\Db::exec('UPDATE sources SET mapping = ? WHERE id = ?', [DeepFind\Text::json($mapEx), $srcFr['id']]);
+    $rEx2 = (new DeepFind\Import\Importer($meiliT))->run(DeepFind\Db::one('SELECT * FROM sources WHERE id = ?', [$srcFr['id']]), 'full', 'cli');
+    $repEx2 = json_decode((string) $rEx2['report'], true) ?: [];
+    check('mapping : exclusion retirée = produits de retour au prochain import complet', $rEx2['status'] === 'success' && ($repEx2['added'] ?? 0) === ($repEx['excluded'] ?? -1)
+        && $meiliT->fetchDocuments('deepfind_products_fr', 'attr.usage = "Chasse"', 100) !== [], json_encode([$repEx2['added'] ?? null]));
+    DeepFind\Rules\RulesRepository::bumpVersion();
+
     // Conditions des règles : recherche dans toutes les valeurs d'un champ (au-delà des 100 renvoyées par une recherche)
     $fs = array_column($meiliT->facetSearch('deepfind_products_fr', 'brand', 'cre'), 'count', 'value');
     check('valeurs des conditions : recherche dans toutes les marques', isset($fs['CRESSI']) && $fs['CRESSI'] > 0 && !isset($fs['SEAC']), json_encode($fs));

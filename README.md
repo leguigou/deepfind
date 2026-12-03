@@ -364,6 +364,7 @@ Le résultat est enregistré dans le mapping JSON de la source, qui reste modifi
   - toute autre expression est lue comme du XPath (`g:price`, `attribute[@code='color']`).
 - **Transformations** : `trim`, `lowercase`, `uppercase`, `ucfirst`, `strip_html`, `to_float`, `to_int`, `to_bool` (accepte 1/0, oui/non, « En stock »…), `divide:N`, `multiply:N`, `default:X`, `split:SEP`, `prefix:X`, `suffix:X`, `replace:A|B`, `truncate:N`, `date_iso`.
 - **Attributs simples** d'un flux à plat : `"extra_attributes": {"couleur": {"path": "color", "label": "Couleur", "filterable": true}}`.
+- **Exclusion** : `"exclude": {"match_all": true, "conditions": [{"field": "attr.exclu_produit", "values": ["UNIQUEMENT_MAGASIN"]}]}` : les produits qui remplissent les conditions (mêmes conditions que les règles de boost, testées sur le produit construit) ne sont pas importés ; retirés de l'index, ils ne comptent ni dans les « désactivés auto » ni dans le seuil de sécurité. Réglable dans le mapping visuel (*Exclure des produits de l'import*).
 
 > 🔒 Le flux produits contient la marge : protégez son URL côté Magento (mot de passe .htaccess / .htpasswd, jeton, filtrage IP, HTTPS).
 

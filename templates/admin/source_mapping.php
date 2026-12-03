@@ -174,6 +174,22 @@ $tableHead = '<thead><tr><th>Champ DeepFind</th><th></th><th>Champ détecté dan
   <h3>Attributs des variantes (taille, couleur…)</h3>
   <?php $renderBlock('vattr', $vcodeGroups, $vattrBlock); $renderExtra('vextra', $vextra, $varOpts); ?>
   <?php endif; ?>
+
+  <h2 id="exclure">Exclure des produits de l'import</h2>
+  <div class="card cr-card map-exclude" data-map-exclude data-exclude="<?= e(\DeepFind\Text::json($exclude)) ?>"
+       data-fields="<?= e(\DeepFind\Text::json($excludeFields)) ?>" data-values-url="<?= e(url('/admin/boost-rules/values')) ?>">
+    <p class="muted">Les produits qui remplissent ces conditions ne sont <strong>pas importés</strong> : absents de la recherche, des carrousels et des
+      recommandations (ex. <em>Exclu produit est UNIQUEMENT_MAGASIN</em>). Mêmes conditions que les règles de boost, testées sur le produit tel qu'il sera indexé.
+      Sans condition, aucun produit n'est exclu. S'applique au prochain <strong>import complet</strong>.</p>
+    <label class="check"><input type="radio" name="ex_match" value="all" checked><span>Exclure les produits qui remplissent <strong>toutes</strong> les conditions</span></label>
+    <label class="check"><input type="radio" name="ex_match" value="any"><span>Exclure les produits qui remplissent <strong>au moins une</strong> condition</span></label>
+    <div data-ex-conds class="br-conds"></div>
+    <button type="button" class="btn btn-light br-add-cond" data-ex-add>+ Ajouter une condition</button>
+    <small class="muted">Les attributs proposés sont ceux du dernier import : un attribut tout juste ajouté au mapping apparaît après un import complet.</small>
+    <input type="hidden" name="exclude" value="">
+  </div>
+  <script src="<?= e(asset('/assets/conditions.js')) ?>"></script>
+  <script src="<?= e(asset('/assets/mapping-exclude.js')) ?>"></script>
   <?php endif; ?>
 
   <div class="actions sticky-actions actions-end">
