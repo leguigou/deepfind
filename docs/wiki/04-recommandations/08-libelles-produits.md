@@ -40,6 +40,21 @@ L'**aperçu en direct**, à droite, montre le libellé sur une carte produit pen
 - Les pastilles d'origine de la carte (remise, nouveau, rupture) restent affichées : si un libellé les remplace, retirez-les du modèle de carte pour éviter les doublons.
 - Personnaliser pour tous les libellés (CSS du site ou d'*Intégration*) : `.df-lbl` (chaque libellé, `.df-lbl-<numéro>` pour un seul), `.df-lbls` (groupe d'un emplacement, `.df-lbls-tl` … `.df-lbls-br`).
 
+## Un libellé ne s'affiche pas sur un produit
+
+Dans *Catalogues › Aperçu interne*, cherchez le produit et ouvrez **Détails** : la partie **Libellés affichés sur le site** liste ceux qu'il porte réellement dans la recherche (avec leur style et leur emplacement). Elle n'apparaît pas si le produit n'en a aucun. Si un libellé attendu n'y est pas, vérifiez, dans cet ordre :
+
+1. **Les conditions.** Comparez-les aux valeurs de la fiche produit (*Catalogues › Aperçu interne*, partie *Attributs*) : `EXCLU_WEB` n'est pas `Web` ni `EXCLU WEB` (majuscules et accents ne comptent pas, le reste oui). Choisissez la valeur dans la liste proposée, ou utilisez *contient*. Avec **toutes** les conditions, une seule condition non remplie suffit à écarter le produit. Dans la fiche du libellé, l'aperçu montre en premier les produits qui le portent : s'il n'en montre aucun, les conditions ne trouvent rien.
+2. **Le maximum de l'emplacement.** Si les libellés placés au-dessus remplissent déjà le maximum (*Au plus N*, en haut de la carte), les suivants ne s'affichent pas sur ce produit.
+3. **Le statut et la période** : actif, et la date du jour dans la période.
+4. **`{remise}`** : un produit sans remise n'affiche pas ce libellé.
+5. **Un changement récent** : la liste des libellés est gardée jusqu'à 5 minutes par le navigateur ; un libellé tout juste créé peut ne pas encore apparaître. Vérifiez dans une fenêtre de navigation privée.
+6. **Le bon produit** : vérifiez sur un produit **visible dans la recherche** (une déclinaison ou un modèle voisin n'a pas forcément les mêmes attributs).
+
+## Copier vers un autre projet
+
+Les libellés et le maximum de chaque emplacement font partie de **Projets › Copier sa configuration…** (élément *Libellés produits*) et des sauvegardes de la configuration.
+
 ## Ce que reçoit le site
 
 Le widget reçoit le **texte, l'emplacement et le style** des libellés actifs, et chaque produit ne porte que les **numéros** de ses libellés. Les conditions (marge, ventes…) restent sur le serveur.

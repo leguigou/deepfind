@@ -614,6 +614,23 @@ fs.mkdirSync(OUT, { recursive: true });
     && lbWidget.withLbl < lbWidget.n && lbWidget.brands.every((b) => b.trim().toUpperCase() === 'C4') && lbWidget.text === 'Exclu e2e' && lbWidget.bg === 'rgb(0, 170, 0)', JSON.stringify(lbWidget));
   await page.locator('.df-card:has(.df-lbl)').first().screenshot({ path: OUT + '/libelle-widget.png' });
   await page.unroute('**/api/v1/config*');
+  {
+    // Aperçu interne : fiche « Détails » d'un produit = libellés affichés sur le site (seulement ceux-là)
+    await page.goto(BASE + '/admin/preview?q=palme');
+    const pv = await page.evaluate(() => {
+      const ds = Array.from(document.querySelectorAll('dialog.modal'));
+      const withLbl = ds.filter((d) => d.querySelector('.pv-labels .df-lbl'));
+      const brands = withLbl.map((d) => (d.querySelector('.modal-title .muted') || {}).textContent || '');
+      return { n: ds.length, withLbl: withLbl.length, brands: Array.from(new Set(brands)), text: withLbl[0] ? withLbl[0].querySelector('.pv-labels li').textContent.replace(/\s+/g, ' ').trim() : '' };
+    });
+    check('libellés : fiche produit de l\'Aperçu interne (libellés affichés seulement)', pv.withLbl > 0 && pv.withLbl < pv.n
+      && pv.brands.every((b) => b.trim().toUpperCase() === 'C4') && pv.text.includes('Exclu e2e') && pv.text.includes('en haut à droite'), JSON.stringify(pv));
+    const dlg = page.locator('dialog.modal:has(.pv-labels)').first();
+    await dlg.evaluate((d) => d.showModal());
+    await dlg.locator('.pv-labels').scrollIntoViewIfNeeded();
+    await page.screenshot({ path: OUT + '/libelles-fiche-produit.png' });
+    await dlg.evaluate((d) => d.close());
+  }
   await page.goto(BASE + '/admin/labels');
   await page.click('form[action$="/admin/labels/delete"] button');
   await Promise.all([page.waitForNavigation(), confirmModal()]);

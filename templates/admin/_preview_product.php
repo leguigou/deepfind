@@ -65,6 +65,18 @@ $variants = is_array($d['variants'] ?? null) ? $d['variants'] : [];
       <ul class="plain"><?php foreach ((array) $d['category_paths'] as $c): ?><li><?= highlight((string) $c, $words) ?></li><?php endforeach; ?></ul>
     <?php endif; ?>
 
+    <?php $pvLabels = array_values(array_filter(array_map(static fn ($id) => ($labelDefs ?? [])[$id] ?? null, (array) ($pr['labels'] ?? [])))); ?>
+    <?php if ($pvLabels !== []): ?>
+      <h3>Libellés affichés sur le site</h3>
+      <ul class="plain pv-labels">
+        <?php foreach ($pvLabels as $ld): ?>
+          <li><span class="df-lbl df-lbl-<?= (int) $ld['id'] ?>"><?= e(str_replace(\DeepFind\Rules\Labels::VAR_DISCOUNT, (string) (int) round((float) ($d['discount_percent'] ?? $pr['discount_percent'] ?? 0)), $ld['text'])) ?></span>
+            <a href="<?= e(url('/admin/labels/edit', ['id' => $ld['id']])) ?>"><?= e($ld['name']) ?></a>
+            <small class="muted">· <?= e(mb_strtolower(\DeepFind\Rules\Labels::POSITIONS[$ld['position']] ?? '', 'UTF-8')) ?></small></li>
+        <?php endforeach; ?>
+      </ul>
+    <?php endif; ?>
+
     <h3>Attributs</h3>
     <?php if ($attrs === []): ?><p class="muted">Aucun attribut.</p><?php else: ?>
       <table class="table compact kv"><tbody>

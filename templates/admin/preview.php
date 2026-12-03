@@ -139,5 +139,16 @@
     </div>
     </div>
   </div>
+  <?php
+  // Libellés produits affichés sur le site (fenêtre « Détails ») : définitions et style des libellés actifs
+  $labelDefs = [];
+  if (array_filter($result['products'], static fn ($x) => !empty($x['labels'])) !== []) {
+      $labelDefs = array_column(\DeepFind\Rules\Labels::active(\DeepFind\Admin\Auth::lang()), null, 'id');
+      $lbCss = '';
+      foreach ($labelDefs as $ld) {
+          $lbCss .= '.pv-labels .df-lbl.df-lbl-' . (int) $ld['id'] . '{' . $ld['css'] . "}\n"; // déjà nettoyé (ni balise, ni accolade)
+      } ?>
+  <link rel="stylesheet" href="<?= e(asset('/widget/deepfind.css')) ?>"><style><?= $lbCss ?></style>
+  <?php } ?>
   <?php foreach ($result['products'] as $i => $pr) { $dlgId = 'pv-d-' . $i; $isDisabled = !empty($pr['disabled']); $disLabel = !empty($pr['disabled_manual']) ? 'désactivé manu' : 'désactivé auto'; include __DIR__ . '/_preview_product.php'; } ?>
 <?php endif; ?>
