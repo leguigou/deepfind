@@ -28,6 +28,7 @@ En ouvrant une source :
 - Pour les champs oui/non (stock, activé), l'écran montre comment chaque valeur d'exemple sera comprise (`in_stock = oui, out_of_stock = non`).
 - Une colonne facultative permet d'ajouter des **transformations** (ex. `to_float, divide:100` pour une marge en %).
 - **Sections suivantes** : variantes, catégories (chemin et identifiant), **attributs filtrables** (liste « par code » détectée, ou champs simples comme `color` et `size`, proposés automatiquement).
+- **Attributs simples** : autant de lignes que nécessaire (3 lignes vides de plus après chaque enregistrement). Un champ du flux déjà choisi plus haut (ex. pour « Marque ») ou sur une autre ligne est grisé avec la mention **déjà sélectionné** : chaque champ ne sert qu'une fois.
 
 Le résultat est enregistré dans le mapping JSON de la source, qui reste modifiable en **mode avancé**.
 
