@@ -2214,6 +2214,30 @@ if ($base) {
     DeepFind\Settings::set('widget_hover_image', '1');
     check('widget : photo au survol activée par défaut, désactivable', ($cfH1['hover_image'] ?? null) === true && ($cfH0['hover_image'] ?? null) === false);
 
+    // Données enregistrées : volume, taille, purge limitée au projet courant et aux données plus anciennes que N jours
+    $DC = DeepFind\Admin\DataController::class;
+    // projets fictifs (aucune autre donnée) : le journal des vrais projets reste intact pour les tests du navigateur
+    $dcPid = 900001;
+    $dcOther = 900002;
+    $dcRow = static fn (int $pid, int $daysAgo) => DeepFind\Db::insert('search_logs', ['project_id' => $pid, 'created_at' => date('Y-m-d H:i:s', time() - $daysAgo * 86400),
+        'lang' => 'fr', 'query' => 'purge-test', 'query_norm' => 'purge-test', 'ip_hash' => 'x', 'ip_masked' => 'x']);
+    $dcRow($dcPid, 200);
+    $dcRow($dcPid, 2);
+    $dcRow($dcOther, 200);
+    $dcN = static fn (int $pid) => (int) DeepFind\Db::value("SELECT COUNT(*) FROM search_logs WHERE query_norm = 'purge-test' AND project_id = ?", [$pid]);
+    $dcSizes = $DC::sizes(['search_logs', 'click_logs']);
+    check('données : place en base lue pour chaque table', isset($dcSizes['search_logs'], $dcSizes['click_logs']) && $dcSizes['search_logs']['bytes'] > 0);
+    $dcDel = $DC::purgeCategory('searches', 90, $dcPid);
+    check('données : purge « plus de 90 jours » limitée au projet courant, données récentes gardées', $dcDel >= 1 && $dcN($dcPid) === 1 && $dcN($dcOther) === 1);
+    $DC::purgeCategory('searches', 0, $dcPid);
+    check('données : purge « tout » du projet courant uniquement', $dcN($dcPid) === 0 && $dcN($dcOther) === 1);
+    DeepFind\Db::exec("DELETE FROM search_logs WHERE query_norm = 'purge-test'");
+    $dcSrc = (int) DeepFind\Db::value('SELECT id FROM sources WHERE project_id = ? LIMIT 1', [DeepFind\Project::id()]);
+    $dcRun = DeepFind\Db::insert('import_runs', ['source_id' => $dcSrc, 'type' => 'delta', 'status' => 'running', 'trigger_by' => 'cli', 'created_at' => '2000-01-01 00:00:00']);
+    $DC::purgeCategory('imports', 3650);
+    check('données : un import en cours n\'est jamais supprimé', (int) DeepFind\Db::value('SELECT COUNT(*) FROM import_runs WHERE id = ?', [$dcRun]) === 1);
+    DeepFind\Db::exec('DELETE FROM import_runs WHERE id = ?', [$dcRun]);
+
     [$c, $d] = $get('/api/v1/health');
     check('API : santé', $c === 200 && $d['status'] === 'ok');
 }

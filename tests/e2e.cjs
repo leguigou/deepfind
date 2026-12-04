@@ -461,6 +461,17 @@ fs.mkdirSync(OUT, { recursive: true });
   await Promise.all([page.waitForNavigation(), confirmModal()]);
   check('cache : purge', (await page.textContent('body')).includes('supprimée(s)'));
 
+  // Données enregistrées : volume, place en base, purge
+  await page.goto(BASE + '/admin/data');
+  const dataText = await page.textContent('body');
+  check('données enregistrées : page affichée (volume, place, conservation)', dataText.includes('Journal des recherches') && dataText.includes('Place en base')
+    && (await page.locator('.data-table tbody tr').count()) >= 10);
+  await page.screenshot({ path: OUT + '/10-donnees.png', fullPage: false });
+  await page.selectOption('tr[data-cat=searches] select[name=days]', '365');
+  await page.click('tr[data-cat=searches] .dt-purge button');
+  await Promise.all([page.waitForNavigation(), confirmModal()]);
+  check('données enregistrées : purge', (await page.textContent('body')).includes('ligne(s) supprimée(s)'));
+
   // Import manuel suivi en direct (le worker est lancé par le script de test)
   await page.goto(BASE + '/admin/sources/edit?id=1');
   await page.click('.src-actions form[action$="/admin/sources/import"] button');

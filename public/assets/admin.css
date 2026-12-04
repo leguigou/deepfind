@@ -351,6 +351,13 @@ label.choice:has(input:checked) { border-color: var(--accent); background: var(-
 .syn-form { margin: 0; flex-wrap: nowrap; }
 .syn-form input[name=synonyms] { min-width: 200px; }
 .zero-table td { vertical-align: middle; }
+/* Paramètres › Données enregistrées */
+.data-table td { vertical-align: middle; }
+.data-table .dt-tables { font-family: var(--mono, monospace); font-size: 11px; opacity: .7; }
+.data-table .dt-date { white-space: nowrap; }
+.data-table .dt-actions, .data-table .dt-actions-h { text-align: right; }
+.data-table .dt-actions form { display: inline-flex; gap: 6px; align-items: center; margin: 2px 0 2px 4px; }
+.data-table .dt-actions select { width: auto; margin: 0; padding: 4px 8px; }
 /* Statistiques › sans résultat exact : une ligne compacte par requête (requête sur 2 lignes au plus, actions sur une ligne) */
 .zero-table .zt-query strong { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 360px; overflow-wrap: anywhere; }
 .zero-table .zt-seen .badge, .zero-table .zt-date { white-space: nowrap; }
