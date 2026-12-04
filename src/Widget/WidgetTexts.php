@@ -72,7 +72,7 @@ final class WidgetTexts
             'blocked' => 'Visiteur bloqué par la sécurité (choix « Afficher un message » dans Sécurité › Robots & limites)',
             'goTo' => 'Lien vers une page (redirection proposée)',
             'popular' => 'Clic dans le champ vide : titre des recherches populaires',
-            'suggestions' => 'Clic dans le champ vide : titre des produits proposés (si le carrousel choisi n\'a pas de titre)',
+            'suggestions' => 'Clic dans le champ vide : titre des produits proposés',
         ],
         'Filtres et tri' => [
             'filters' => 'Bouton et titre des filtres', 'closeFilters' => 'Fermer les filtres (lecteurs d\'écran)', 'clear' => 'Effacer les filtres',

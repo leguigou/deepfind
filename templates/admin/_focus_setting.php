@@ -1,18 +1,17 @@
 <?php
 /**
- * Paramètres › Widget sur le site › Clic dans le champ de recherche vide : recherches populaires et produits d'un carrousel.
+ * Paramètres › Moteur de recherche › Clic dans le champ vide : recherches populaires et premiers produits du moteur.
  * Inclus par _settings_form.php.
  */
-use DeepFind\Rules\Carousels;
 use DeepFind\Settings;
 use DeepFind\Widget\Suggest;
 
 $fqMode = Suggest::queryMode();
 $fqCount = max(1, min(Suggest::MAX_QUERIES, Settings::int('widget_focus_queries_count') ?: 6));
 $fqList = Settings::get('widget_focus_queries_list');
-$fpId = (int) Settings::get('widget_focus_products');
-$fpCarousels = Carousels::all(\DeepFind\Admin\Auth::lang());
-$fpMissing = $fpId > 0 && !in_array($fpId, array_column($fpCarousels, 'id'), true);
+$fpCount = Suggest::productCount();
+$fpSort = Suggest::sort();
+$fpStock = Settings::int('widget_focus_in_stock') === 1;
 $fqPreview = $fqMode === 'auto' ? Suggest::popular(\DeepFind\Admin\Auth::lang(), $fqCount) : [];
 ?>
 <div class="st-row st-row-long st-focus" data-st-focus>
@@ -41,18 +40,20 @@ $fqPreview = $fqMode === 'auto' ? Suggest::popular(\DeepFind\Admin\Auth::lang(),
   </div>
 
   <div class="st-focus-block">
-    <label for="st-fp" class="st-focus-label">Produits proposés</label>
-    <?php if ($fpMissing): ?>
-      <div class="flash flash-warn">Le carrousel choisi n'existe plus : aucun produit n'est proposé. Choisissez-en un autre.</div>
-    <?php endif; ?>
-    <select id="st-fp" name="widget_focus_products">
-      <option value="0">— Aucun produit —</option>
-      <?php foreach ($fpCarousels as $c): ?>
-        <option value="<?= (int) $c['id'] ?>" <?= $c['id'] === $fpId ? 'selected' : '' ?>><?= e($c['name']) ?> (<?= e(mb_strtolower(explode(' :', Carousels::SOURCES[$c['source']])[0])) ?><?= $c['active'] ? '' : ', désactivé sur les pages' ?>)</option>
-      <?php endforeach; ?>
-    </select>
-    <small class="muted">Les produits sont choisis comme dans ce carrousel (<a href="<?= e(url('/admin/carousels')) ?>">Recommandations › Carrousels</a>) : sélection manuelle, tendances, meilleures ventes, nouveautés, historique du visiteur…, <?= Suggest::MAX_PRODUCTS ?> au plus ; son titre s'affiche au-dessus.
-      Le carrousel peut rester <strong>désactivé</strong> : il sert alors seulement de source, sans apparaître sur les pages. Ses vues et clics s'ajoutent à ses statistiques.
-      Les sources liées à la page (produits similaires, achetés ensemble, page panier) ne donnent rien ici.</small>
+    <strong class="st-focus-label">Produits proposés</strong>
+    <div class="st-fp-row">
+      <label for="st-fp-count">Nombre de produits</label>
+      <input id="st-fp-count" name="widget_focus_count" value="<?= $fpCount ?>" inputmode="numeric" class="st-num"> <span class="st-unit">0 = aucun, max. <?= Suggest::MAX_PRODUCTS ?></span>
+    </div>
+    <div class="st-fp-row">
+      <label for="st-fp-sort">Ordre</label>
+      <select id="st-fp-sort" name="widget_focus_sort">
+        <?php foreach (Suggest::SORTS as $k => $lbl): ?><option value="<?= e($k) ?>" <?= $fpSort === $k ? 'selected' : '' ?>><?= e($lbl) ?></option><?php endforeach; ?>
+      </select>
+    </div>
+    <label class="radio-line st-fp-stock"><input type="hidden" name="widget_focus_in_stock" value="0"><input type="checkbox" name="widget_focus_in_stock" value="1" <?= $fpStock ? 'checked' : '' ?>>
+      <span>En stock uniquement</span></label>
+    <small class="muted">Les premiers produits du catalogue, choisis par le moteur avec les <strong>mêmes règles qu'une recherche</strong> : score métier, règles de boost valables pour toutes les recherches, produits désactivés ou absents du flux exclus.
+      Ils s'affichent en grille, comme des résultats, sous les recherches populaires. Titre modifiable dans Paramètres › Variables (« Nos suggestions »).</small>
   </div>
 </div>

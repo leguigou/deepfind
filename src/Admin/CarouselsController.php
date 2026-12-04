@@ -179,7 +179,7 @@ final class CarouselsController
             $notes[] = $extra['free_shipping']['left'] > 0 ? 'Livraison offerte : il manque ' . number_format($extra['free_shipping']['left'] / 100, 2, ',', ' ') . ' € ; les produits qui suffisent à l\'atteindre passent en tête.'
                 : 'Livraison offerte atteinte.';
         } elseif ($c['source'] === 'cart' && ($cart['threshold'] ?? 0) === 0) {
-            $notes[] = 'Aucun seuil de livraison offerte (Paramètres › Widget sur le site, ou donné par le site).';
+            $notes[] = 'Aucun seuil de livraison offerte (Paramètres › Livraison offerte, ou donné par le site).';
         }
         Response::json(['items' => $items, 'note' => implode(' ', $notes), 'carousel' => Carousels::payload($c) + $extra + ['products' => $products]]);
     }

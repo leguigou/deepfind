@@ -2052,22 +2052,26 @@ if ($base) {
     // ------------------------------------------------ Clic dans le champ vide : recherches populaires et produits d'un carrousel
     $SG = DeepFind\Widget\Suggest::class;
     check('champ vide : rien par défaut', ($cfC['focus'] ?? null) === false);
-    [$caSg] = $CA::sanitize($caMk(['name' => 'Suggestions champ vide', 'active' => false, 'source' => 'auto', 'title' => 'Idées pour vous', 'max_items' => 40]), 'fr');
-    $idCaSg = $CA::save('fr', $caSg, null);
     DeepFind\Settings::set('widget_focus_queries', 'list');
     DeepFind\Settings::set('widget_focus_queries_list', "palmes\nmasque\nPalmes\n" . str_repeat('x', 70));
-    DeepFind\Settings::set('widget_focus_products', (string) $idCaSg);
+    DeepFind\Settings::set('widget_focus_count', '8');
     DeepFind\CacheVersion::bump();
     [, $cfSg] = $get("/api/v1/config?key=$key&lang=fr");
     [$sgC, $sgD] = $get("/api/v1/suggest?key=$key&lang=fr");
     check('champ vide : configuration du widget, recherches de la liste (sans doublon ni texte trop long)', ($cfSg['focus'] ?? null) === ['queries' => true, 'products' => true]
         && $sgC === 200 && ($sgD['queries'] ?? null) === ['palmes', 'masque'], json_encode([$cfSg['focus'] ?? null, $sgD['queries'] ?? null]));
-    check('champ vide : produits du carrousel choisi même désactivé (12 au plus, son titre, sans donnée interne)', count($sgD['products'] ?? []) > 0
-        && count($sgD['products']) <= $SG::MAX_PRODUCTS && ($sgD['title'] ?? '') === 'Idées pour vous' && ($sgD['carousel_id'] ?? 0) === $idCaSg
-        && !str_contains(json_encode($sgD), 'margin'), json_encode([count($sgD['products'] ?? []), $sgD['title'] ?? null]));
-    $sgEv = $post('/api/v1/carousel', ['key' => $key, 'lang' => 'fr', 'id' => $idCaSg, 'e' => 'c', 'p' => [$sgD['products'][0]['id'] ?? 'x']]);
-    usleep(300000);
-    check('champ vide : clics comptés dans les statistiques du carrousel source', $sgEv === 204 && ($CA::stats([$idCaSg], 30)[$idCaSg]['clicks'] ?? 0) === 1);
+    // mêmes règles qu'une recherche sans mot : même ordre que l'API de recherche (score métier, règles de boost), en stock
+    $sgIds = array_column($sgD['products'] ?? [], 'id');
+    $sgEngine = (new DeepFind\Search\SearchService(DeepFind\Meili\MeiliClient::search()))->search(DeepFind\Search\SearchRequest::fromArray(['q' => '', 'lang' => 'fr', 'limit' => 8, 'in_stock' => '1', 'posts' => '0']));
+    check('champ vide : 8 premiers produits du moteur (mêmes règles qu\'une recherche), en stock, sans donnée interne', count($sgIds) === 8
+        && $sgIds === array_column($sgEngine['products'], 'id') && array_filter($sgD['products'], static fn ($p) => empty($p['in_stock'])) === []
+        && !str_contains(json_encode($sgD), 'margin'), json_encode($sgIds));
+    DeepFind\Settings::set('widget_focus_sort', 'price:asc');
+    DeepFind\CacheVersion::bump();
+    $sgPrices = array_map(static fn ($p) => (float) ($p['final_price'] ?? $p['price'] ?? 0), $SG::products('fr'));
+    $sgSorted = $sgPrices;
+    sort($sgSorted);
+    check('champ vide : tri au choix (prix croissant)', count($sgPrices) === 8 && $sgPrices === $sgSorted, json_encode($sgPrices));
     // recherches les plus fréquentes : au moins 3 visiteurs, résultats exacts, jamais une donnée personnelle
     $sgLog = static function (string $q, string $norm, int $visitors, int $results = 5, int $approx = 0): void {
         for ($i = 0; $i < $visitors; $i++) {
@@ -2086,8 +2090,8 @@ if ($base) {
     DeepFind\Db::exec("DELETE FROM search_logs WHERE ip_hash LIKE 'sg%' AND query_norm IN ('tuba zz', 'jean@exemple.fr', 'rare zz', 'approche zz')");
     DeepFind\Settings::set('widget_focus_queries', 'off');
     DeepFind\Settings::set('widget_focus_queries_list', '');
-    DeepFind\Settings::set('widget_focus_products', '0');
-    $CA::delete($idCaSg, 'fr');
+    DeepFind\Settings::set('widget_focus_count', '0');
+    DeepFind\Settings::set('widget_focus_sort', 'relevance');
 
     // ------------------------------------------------ Libellés produits (Recommandations › Libellés produits)
     $LB = DeepFind\Rules\Labels::class;

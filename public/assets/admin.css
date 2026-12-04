@@ -1783,6 +1783,10 @@ dialog.ci-modal { width: min(1040px, calc(100vw - 32px)); height: calc(100vh - 4
 .st-focus-block select, .st-focus-block textarea { margin: 0; max-width: 520px; }
 .st-focus-label, .st-fq-list label, .st-fq-count label { font-weight: 600; margin: 0; }
 .st-fq-count { display: flex; gap: 8px; align-items: center; }
+.st-fp-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.st-fp-row label { font-weight: 600; margin: 0; min-width: 150px; }
+.st-fp-row .st-num { width: 70px; margin: 0; }
+.st-fp-stock input[type=checkbox] { margin-top: 3px !important; }
 .st-fq-count .st-num { width: 70px; margin: 0; }
 .st-fq-list { display: grid; gap: 6px; }
 .st-focus:not(:has(input[name=widget_focus_queries][value=list]:checked)) .st-fq-list { display: none; }

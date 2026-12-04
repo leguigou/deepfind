@@ -42,8 +42,8 @@ Le serveur renvoie **toujours le dernier fichier** du widget, quel que soit le n
 | 42 | Libellés produits sur l'image des cartes (recherche et carrousels) ; feuille de style `?v=37` |
 | 43 | Jeton du widget renvoyé dans chaque appel (Sécurité › Contrôle du widget) ; configuration relue et nouvel essai si le jeton est refusé |
 | 44 | Visiteur bloqué : message modifiable à la place des résultats, ou widget retiré au profit de la recherche du site (Sécurité › Robots & limites) |
-| 45 | Touche Entrée : lancer un autre layer (ex. « Intégré »), sur la page en cours ou sur la page de résultats du site (Paramètres › Widget sur le site) |
-| 46 | Clic dans le champ de recherche vide : recherches populaires cliquables et produits d'un carrousel choisi (Paramètres › Widget sur le site) ; feuille de style `?v=38` |
+| 45 | Touche Entrée : lancer un autre layer (ex. « Intégré »), sur la page en cours ou sur la page de résultats du site (Paramètres › Moteur de recherche) |
+| 46 | Clic dans le champ de recherche vide : recherches populaires cliquables et premiers produits du moteur, mêmes règles qu'une recherche ou tri au choix (Paramètres › Moteur de recherche) ; feuille de style `?v=38` |
 
 ## Nouveautés récentes (extranet)
 
@@ -51,7 +51,7 @@ Le serveur renvoie **toujours le dernier fichier** du widget, quel que soit le n
 
 | Où | Nouveauté |
 |---|---|
-| Paramètres › Widget sur le site | **Touche Entrée** : page de résultats du site, fenêtre DeepFind, ou **autre layer** (ex. « Intégré ») sur la page en cours ou sur la page de résultats ; **adresse de la page de résultats** réglable dans l'extranet (sans toucher au code du site) ; bouton **« Tout voir »** : page de résultats, comme la touche Entrée, ou masqué ; **clic dans le champ vide** : recherches populaires et/ou produits d'un carrousel ([Paramètres](../exploitation/parametres)) |
+| Paramètres › Moteur de recherche (nouvelle page) | **Touche Entrée** : page de résultats du site, fenêtre DeepFind, ou **autre layer** (ex. « Intégré ») sur la page en cours ou sur la page de résultats ; **adresse de la page de résultats** réglable dans l'extranet (sans toucher au code du site) ; bouton **« Tout voir »** : page de résultats, comme la touche Entrée, ou masqué ; **clic dans le champ vide** : recherches populaires et/ou premiers produits du moteur ; réglages des résultats déplacés depuis Paramètres ([Moteur de recherche](../exploitation/moteur-de-recherche)) |
 | Paramètres › Données enregistrées | Nouvelle page : volume enregistré et place en base par type de données, conservation, purge et compactage ([Données enregistrées](../exploitation/donnees-enregistrees)) |
 | Menu | **Résultats personnalisés** et **Filtres par page** passent de Recommandations à **Optimisations** (sous Règles de boost) : ils changent les produits affichés par la recherche. Adresses et fonctionnement inchangés |
 | Projets | **Importer une configuration (JSON)** : contenu du fichier en arborescence, comparé au projet ; copier ou importer une valeur, un élément, une rubrique ou tout le fichier ; fusion ou copie exacte ; sauvegarde automatique avant chaque import. **Filtres par page** ajoutés à l'export, à la copie entre projets et aux sauvegardes ([Projets](../exploitation/projets)) |

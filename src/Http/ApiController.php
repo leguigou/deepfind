@@ -360,7 +360,7 @@ final class ApiController
         Response::json($data, 200, $cors + ['Cache-Control' => 'private, no-store']);
     }
 
-    /** Clic dans le champ de recherche vide : recherches populaires et produits du carrousel choisi (Paramètres › Widget sur le site). */
+    /** Clic dans le champ de recherche vide : recherches populaires et premiers produits du moteur (Paramètres › Moteur de recherche). */
     private function suggest(): void
     {
         $lang = (string) ($_GET['lang'] ?? 'fr');
@@ -369,7 +369,7 @@ final class ApiController
         if ($key === null) {
             return;
         }
-        $none = ['queries' => [], 'products' => [], 'title' => '', 'carousel_id' => 0];
+        $none = ['queries' => [], 'products' => []];
         if (!\DeepFind\Project::isActive()) {
             Response::json($none, 200, $cors);
             return;
@@ -379,9 +379,8 @@ final class ApiController
             Response::json(['error' => $deny['reason']], $deny['status'], ['Retry-After' => (string) $deny['retry_after']] + $cors);
             return;
         }
-        $history = isset($_GET['h']) ? array_filter(explode(',', substr((string) $_GET['h'], 0, 1500)), 'strlen') : null;
-        // historique du visiteur possible (carrousel personnalisé) : pas de cache partagé
-        Response::json(\DeepFind\Widget\Suggest::forWidget($lang, $history), 200, $cors + ['Cache-Control' => 'private, no-store']);
+        // même réponse pour tous les visiteurs du projet (cache serveur, réglages pris en compte en 5 min au plus)
+        Response::json(\DeepFind\Widget\Suggest::forWidget($lang), 200, $cors + ['Cache-Control' => 'private, max-age=60']);
     }
 
     /** Événement d'un carrousel (vu à l'écran, clic sur un produit) : réponse immédiate, comptage après l'envoi. */
@@ -466,7 +465,7 @@ final class ApiController
             // deuxième photo du produit au survol de sa carte
             'hover_image' => Settings::int('widget_hover_image') === 1,
             // clic dans le champ vide : recherches populaires et/ou produits à demander (/api/v1/suggest), ou false
-            'focus' => \DeepFind\Widget\Suggest::widgetConfig($lang),
+            'focus' => \DeepFind\Widget\Suggest::widgetConfig(),
         ] + \DeepFind\Widget\WidgetTexts::forWidget($lang) + [
             // mesure d'audience : pages qui signalent une page vue (sans cookie, sans donnée personnelle), ou false
             'audience' => Audience::widgetConfig(),

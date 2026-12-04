@@ -106,7 +106,7 @@ use DeepFind\Rules\Popins;
       <div class="ca-sub" data-show="cart">
         <small class="muted">À placer sur la page panier : compléments des produits du panier (achetés ensemble, puis aussi regardés), sans les produits déjà
           dans le panier. Panier lu dans Magento (données du panier déjà présentes dans le navigateur) ou donné par le site avec
-          <code>DeepFind.cart({ items: [{ sku, qty }], total })</code>. Avec un seuil de livraison offerte (<a href="<?= e(url('/admin/settings')) ?>">Paramètres › Widget sur le site</a>,
+          <code>DeepFind.cart({ items: [{ sku, qty }], total })</code>. Avec un seuil de livraison offerte (<a href="<?= e(url('/admin/settings')) ?>">Paramètres › Livraison offerte</a>,
           ou <code>freeShipping</code> donné par le site), le carrousel affiche « Plus que X € pour profiter de la livraison offerte » et place en tête
           les produits qui suffisent à l'atteindre.</small>
       </div>
