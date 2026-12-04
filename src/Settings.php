@@ -78,6 +78,10 @@ final class Settings
         'widget_enter_action' => '',
         'widget_enter_layer' => '',
         'widget_enter_where' => 'here',
+        // adresse de la page de résultats du site (la recherche est ajoutée à la fin) ; data-results-url du code du site prioritaire
+        'widget_results_url' => '',
+        // bouton « Tout voir » : results (page de résultats du site), enter (comme la touche Entrée), hidden (masqué)
+        'widget_see_all' => 'results',
         'widget_block_native' => '1',
         'widget_hover_image' => '1',
         // Notifications (Paramètres › Notifications) : invitation à s'abonner et réglages de l'envoi
@@ -155,6 +159,7 @@ final class Settings
         'log_searches' => 'Journaliser les recherches',
         'widget_enter_submit' => 'Touche Entrée : ouvrir la page de résultats du site (sinon, seule la fenêtre de recherche DeepFind reste affichée)',
         'widget_enter_action' => 'Touche Entrée',
+        'widget_results_url' => 'Adresse de la page de résultats du site',
         'widget_hover_image' => 'Changer d\'image au survol d\'un produit (affiche sa deuxième photo quand la souris passe dessus)',
         'widget_block_native' => 'Bloquer l\'autocomplétion d\'origine du site au clic et à la saisie dans le champ de recherche (évite que deux fenêtres s\'ouvrent)',
         'carousel_personal' => 'Carrousels personnalisés (historique du visiteur)',

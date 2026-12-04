@@ -26,6 +26,7 @@
     anchor: ds.anchor || '',
     api: (ds.api || base + '/api/v1').replace(/\/$/, ''),
     resultsUrl: ds.resultsUrl || '',
+    seeAll: 'results', // bouton « Tout voir » : results, enter (comme la touche Entrée), hidden
     currency: ds.currency || 'EUR',
     locale: ds.locale || 'fr-FR',
     minChars: parseInt(ds.minChars || '2', 10),
@@ -514,9 +515,10 @@
       tgStock.count.textContent = data.toggles && data.toggles.in_stock ? ' (' + data.toggles.in_stock + ')' : '';
       tgSale.count.textContent = data.toggles && data.toggles.on_sale ? ' (' + data.toggles.on_sale + ')' : '';
       var more = state.total - (data.products || []).length;
-      if (cfg.resultsUrl && state.total > 0) {
+      var saMode = seeAllMode();
+      if (saMode && state.total > 0) {
         seeAll.hidden = false;
-        seeAll.href = cfg.resultsUrl + encodeURIComponent(state.q);
+        seeAll.href = cfg.resultsUrl ? cfg.resultsUrl + encodeURIComponent(state.q) : '#';
         seeAll.textContent = t.seeAll + (more > 0 ? ' (+' + more + ')' : '');
       } else { seeAll.hidden = true; }
       empty.hidden = state.total > 0;
@@ -1211,6 +1213,24 @@
     return !!url;
   }
 
+  // Bouton « Tout voir » : '' (masqué), 'results' (lien vers la page de résultats) ou 'layer' (layer de la touche Entrée)
+  function seeAllMode() {
+    if (cfg.seeAll === 'hidden') { return ''; }
+    if (cfg.seeAll === 'enter') {
+      var m = enterMode();
+      if (m === 'layer') { return 'layer'; }
+      return m === 'results' && cfg.resultsUrl ? 'results' : '';
+    }
+    return cfg.resultsUrl ? 'results' : '';
+  }
+  function onSeeAll(ev) {
+    if (seeAllMode() !== 'layer') { return; } // lien normal vers la page de résultats
+    ev.preventDefault();
+    var input = { value: state.q, form: activeInput ? activeInput.form : null, name: activeInput ? activeInput.name : 'q' };
+    if (enterCfg.where === 'results' && goToResults(input, '#df-search=' + encodeURIComponent(state.q))) { return; }
+    enterLayerSearch(state.q);
+  }
+
   // ------------------------------------------------------------------ Touche Entrée : autre layer
   // results : page de résultats du site ; stay : fenêtre DeepFind ; layer : layer choisi dans l'extranet (le layer en cours s'il est déjà affiché)
   function enterMode() {
@@ -1463,6 +1483,7 @@
         .observe(document.body, { childList: true, subtree: true });
     }
     closeBtn.addEventListener('click', close);
+    seeAll.addEventListener('click', onSeeAll);
     sideCloseBtn.addEventListener('click', function () { setFiltersOpen(false, true); });
     sideBackdrop.addEventListener('click', function () { setFiltersOpen(false, true); });
     // Clic sur le fond sombre : ferme la fenêtre sans déclencher ce qui se trouve dessous
@@ -2227,7 +2248,7 @@
   function writeCfg(c) {
     if (preview) { return; } // ne pas mélanger l'aperçu avec la configuration du site
     try {
-      window.sessionStorage.setItem(cfgKey, JSON.stringify({ enabled: !!c.enabled, enter_submit: c.enter_submit !== false, enter: c.enter || null, block_native: c.block_native !== false, hover_image: c.hover_image !== false, audience: c.audience || false,
+      window.sessionStorage.setItem(cfgKey, JSON.stringify({ enabled: !!c.enabled, enter_submit: c.enter_submit !== false, enter: c.enter || null, results_url: c.results_url || '', see_all: c.see_all || 'results', block_native: c.block_native !== false, hover_image: c.hover_image !== false, audience: c.audience || false,
         layer: c.layer || null, filters: c.filters || null, sorts: c.sorts || null, popins: Array.isArray(c.popins) ? c.popins : [],
         carousels: c.carousels === true, personal: typeof c.personal === 'string' ? c.personal : 'consent',
         journey: c.journey === true, events: c.events === true, commerce: c.commerce || false,
@@ -2244,6 +2265,9 @@
     if (c.blocked) { if (cfg.blockedDisplay === 'native') { retire(c.retry_after); } else { blockedMsg = true; } }
     applyTexts(c);
     if (cfg.enter === null && c.enter_submit !== undefined) { enterSubmit = c.enter_submit !== false; }
+    // page de résultats réglée dans l'extranet : seulement si le code du site n'a pas data-results-url (http(s) ou chemin du site)
+    if (c.see_all === 'enter' || c.see_all === 'hidden' || c.see_all === 'results') { cfg.seeAll = c.see_all; }
+    if (!ds.resultsUrl && typeof c.results_url === 'string') { cfg.resultsUrl = /^(https?:\/\/[^\s"'<>]+|\/(?!\/)[^\s"'<>]*)$/i.test(c.results_url) ? c.results_url : ''; }
     if (c.enter && typeof c.enter === 'object' && !enterActive) {
       enterCfg = { action: String(c.enter.action || ''), where: c.enter.where === 'results' ? 'results' : 'here',
         layer: c.enter.layer && TYPES[c.enter.layer.type] ? c.enter.layer : null };
