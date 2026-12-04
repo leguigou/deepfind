@@ -16,7 +16,7 @@ final class SettingsController
 
     public const GROUPS = [
         'Recherche' => ['posts_limit', 'max_limit', 'cache_ttl', 'facet_values_limit'],
-        'Widget sur le site' => ['widget_enter_submit', 'widget_block_native', 'widget_hover_image', 'free_shipping_threshold'],
+        'Widget sur le site' => ['widget_enter_action', 'widget_block_native', 'widget_hover_image', 'free_shipping_threshold'],
         'Journaux & import' => ['log_searches', 'max_drop_percent', 'log_retention_days'],
     ];
 
@@ -32,6 +32,26 @@ final class SettingsController
         App::back('/admin/settings');
     }
 
+    /** Touche Entrée : action, layer du projet et emplacement ; widget_enter_submit tenu à jour (widgets antérieurs à la version 45). */
+    private static function saveEnter(string $action): void
+    {
+        if (!in_array($action, ['results', 'stay', 'layer'], true)) {
+            return;
+        }
+        $where = ($_POST['widget_enter_where'] ?? '') === 'results' ? 'results' : 'here';
+        if ($action === 'layer') {
+            $id = (int) ($_POST['widget_enter_layer'] ?? 0);
+            if (\DeepFind\Widget\WidgetConfig::layer($id) === null) {
+                Auth::flash('error', 'Touche Entrée : choisissez le layer à lancer (réglage de la touche Entrée non modifié).');
+                return;
+            }
+            Settings::set('widget_enter_layer', (string) $id);
+            Settings::set('widget_enter_where', $where);
+        }
+        Settings::set('widget_enter_action', $action);
+        Settings::set('widget_enter_submit', $action === 'results' ? '1' : '0');
+    }
+
     /** @param array<string, list<string>> $groups */
     public static function saveGroups(array $groups): void
     {
@@ -41,6 +61,10 @@ final class SettingsController
                     continue;
                 }
                 $v = trim((string) $_POST[$name]);
+                if ($name === 'widget_enter_action') {
+                    self::saveEnter($v);
+                    continue;
+                }
                 if (in_array($name, Settings::BOOLEANS, true)) {
                     $v = $v === '1' ? '1' : '0';
                 } elseif ($name === 'ip_allowlist') {

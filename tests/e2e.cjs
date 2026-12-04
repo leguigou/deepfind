@@ -306,7 +306,7 @@ fs.mkdirSync(OUT, { recursive: true });
   // Paramètres : interrupteurs marche/arrêt
   await page.goto(BASE + '/admin/settings');
   // touche Entrée, autocomplétion d'origine, photo au survol, journaux (l'anti-robots est dans Sécurité › Robots & limites)
-  check('paramètres : interrupteurs', (await page.$$('.toggle input[role=switch]')).length === 4 && await page.locator('input[name=rate_per_minute]').count() === 0);
+  check('paramètres : interrupteurs', (await page.$$('.toggle input[role=switch]')).length === 3 && await page.locator('input[name=widget_enter_action]').count() === 3 && await page.locator('input[name=rate_per_minute]').count() === 0);
   await page.click('label.toggle:has(input[name=widget_hover_image])');
   await page.click('form.st .st-foot button.btn');
   check('interrupteur : désactivé et enregistré', (await page.isChecked('input[name=widget_hover_image][type=checkbox]')) === false);
@@ -1692,6 +1692,66 @@ fs.mkdirSync(OUT, { recursive: true });
   check('intégration : lien de la carte modifiable (refusé si dangereux, enregistré sinon)', linkRefused
     && await page.inputValue('#lp-card-tpl input[name=card_link]') === '{{url}}?utm_source=deepfind');
   await page.request.post(BASE + '/admin/integration/layer/delete', { form: { _csrf: lyCsrf, id: lyId } });
+
+  // Paramètres › Touche Entrée : lancer un autre layer (ici un layer « Intégré »), sur la page en cours puis sur la page de résultats
+  // layer habituel « Sous la barre » (actif : premier layer du projet), puis le layer « Intégré » lancé par Entrée
+  const enBase = await page.request.post(BASE + '/admin/integration/layer/create', { form: { _csrf: lyCsrf, name: 'Layer e2e saisie', type: 'below' } });
+  const enBaseId = new URL(enBase.url()).searchParams.get('id');
+  const enResp = await page.request.post(BASE + '/admin/integration/layer/create', { form: { _csrf: lyCsrf, name: 'Layer e2e Entrée', type: 'embedded' } });
+  const enId = new URL(enResp.url()).searchParams.get('id');
+  await page.request.post(BASE + '/admin/integration/layer/save', { form: { _csrf: lyCsrf, id: enId, name: 'Layer e2e Entrée', type: 'embedded', container: 'main#maincontent' } });
+  await page.goto(BASE + '/admin/settings');
+  check('touche Entrée : 3 choix, layer et emplacement masqués tant que « autre layer » n\'est pas choisi',
+    await page.locator('input[name=widget_enter_action]').count() === 3 && !(await page.isVisible('select[name=widget_enter_layer]')));
+  await page.check('input[name=widget_enter_action][value=layer]');
+  await page.selectOption('select[name=widget_enter_layer]', enId);
+  await page.check('input[name=widget_enter_where][value=here]');
+  await page.locator('[data-st-enter]').screenshot({ path: OUT + '/parametres-touche-entree.png' });
+  await page.click('form.st .st-foot button.btn');
+  check('touche Entrée : « autre layer » enregistré', await page.isChecked('input[name=widget_enter_action][value=layer]')
+    && await page.inputValue('select[name=widget_enter_layer]') === enId);
+  const enCdp = await page.context().newCDPSession(page);
+  const enDemo = async (path) => {
+    await enCdp.send('Network.clearBrowserCache');
+    await page.goto(BASE + '/admin/demo');
+    await page.evaluate(() => sessionStorage.clear());
+    await page.goto(BASE + path);
+  };
+  await enDemo('/admin/demo');
+  await page.fill('#search', 'palme');
+  await page.waitForSelector('.df-overlay:not([hidden]) .df-card');
+  const enBefore = await page.getAttribute('.df-overlay', 'class');
+  await page.press('#search', 'Enter');
+  await page.waitForSelector('main#maincontent > .df-overlay.df-type-embedded:not([hidden]) .df-card');
+  check('touche Entrée : layer intégré lancé sur la page en cours (contenu du bloc remplacé)', !enBefore.includes('df-type-embedded')
+    && page.url().endsWith('/admin/demo') && await page.locator('main#maincontent > [data-df-hidden]').count() > 0, enBefore);
+  await page.screenshot({ path: OUT + '/touche-entree-layer-integre.png', fullPage: false });
+  await page.click('.df-overlay .df-close');
+  check('touche Entrée : fermeture = layer habituel de retour', (await page.getAttribute('.df-overlay', 'class')) === enBefore
+    && await page.locator('main#maincontent > [data-df-hidden]').count() === 0, await page.getAttribute('.df-overlay', 'class'));
+  // sur la page de résultats du site : Entrée ouvre l'adresse du formulaire (#df-search=…), le layer y est lancé
+  await page.goto(BASE + '/admin/settings');
+  await page.check('input[name=widget_enter_where][value=results]');
+  await page.click('form.st .st-foot button.btn');
+  await enDemo('/admin/demo');
+  await page.fill('#search', 'masque');
+  await page.waitForSelector('.df-overlay:not([hidden]) .df-card');
+  await Promise.all([page.waitForURL(/#df-search=masque$/), page.press('#search', 'Enter')]);
+  let enRes = true;
+  try { await page.waitForSelector('main#maincontent > .df-overlay.df-type-embedded:not([hidden]) .df-card', { timeout: 10000 }); } catch (e) { enRes = false; }
+  const enDiag = await page.evaluate(() => {
+    const o = document.querySelector('.df-overlay');
+    return JSON.stringify({ url: location.href, cls: o && o.className, hidden: o && o.hidden, parent: o && o.parentNode && o.parentNode.id, text: o && o.textContent.slice(0, 200),
+      input: document.querySelector('#search').value });
+  });
+  check('touche Entrée : page de résultats ouverte, layer intégré lancé avec la recherche', enRes && page.url().includes('q=masque')
+    && await page.inputValue('#search') === 'masque', enDiag);
+  await page.goto(BASE + '/admin/settings');
+  await page.check('input[name=widget_enter_action][value=results]');
+  await page.click('form.st .st-foot button.btn');
+  check('touche Entrée : retour à « page de résultats du site »', await page.isChecked('input[name=widget_enter_action][value=results]'));
+  await page.request.post(BASE + '/admin/integration/layer/delete', { form: { _csrf: lyCsrf, id: enId } });
+  await page.request.post(BASE + '/admin/integration/layer/delete', { form: { _csrf: lyCsrf, id: enBaseId } });
 
   // Supervision : indicateurs et graphiques, données du site (requêtes faites par le test), changement de période
   await page.goto(BASE + '/admin/monitor');

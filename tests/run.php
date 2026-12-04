@@ -1089,6 +1089,25 @@ if ($base) {
     DeepFind\Settings::set('widget_block_native', '0');
     [$c, $cf] = $get("/api/v1/config?key=$key&lang=fr");
     check('config widget : réglage « bloquer l\'autocomplétion » désactivable', ($cf['block_native'] ?? null) === false);
+    // Touche Entrée : 3 choix ; « autre layer » envoyé au widget avec ses réglages et l'emplacement ; layer supprimé = fenêtre DeepFind
+    check('touche Entrée : par défaut, page de résultats du site', DeepFind\Settings::enterAction() === 'results' && ($cf['enter']['action'] ?? '') === 'results'
+        && ($cf['enter_submit'] ?? null) === true);
+    DeepFind\Settings::set('widget_enter_submit', '0');
+    check('touche Entrée : ancien réglage « non » = rester dans la fenêtre DeepFind', DeepFind\Settings::enterAction() === 'stay');
+    $enLayer = DeepFind\Widget\WidgetConfig::createLayer('Entrée test', 'embedded');
+    DeepFind\Widget\WidgetConfig::saveLayer($enLayer, 'Entrée test', 'embedded', ['container' => 'main#maincontent']);
+    DeepFind\Settings::set('widget_enter_action', 'layer');
+    DeepFind\Settings::set('widget_enter_layer', (string) $enLayer);
+    DeepFind\Settings::set('widget_enter_where', 'results');
+    $enCfg = DeepFind\Widget\WidgetConfig::enterForWidget();
+    check('touche Entrée : autre layer envoyé au widget (type, bloc, emplacement)', $enCfg['action'] === 'layer' && $enCfg['where'] === 'results'
+        && ($enCfg['layer']['type'] ?? '') === 'embedded' && ($enCfg['layer']['container'] ?? '') === 'main#maincontent', json_encode($enCfg));
+    DeepFind\Db::exec('DELETE FROM layers WHERE id = ?', [$enLayer]);
+    $enCfg = DeepFind\Widget\WidgetConfig::enterForWidget();
+    check('touche Entrée : layer supprimé = fenêtre DeepFind', $enCfg['action'] === 'stay' && $enCfg['layer'] === null);
+    foreach (['widget_enter_action' => '', 'widget_enter_layer' => '', 'widget_enter_where' => 'here', 'widget_enter_submit' => '1'] as $enK => $enV) {
+        DeepFind\Settings::set($enK, $enV);
+    }
     DeepFind\Settings::set('widget_block_native', '1');
     [$c, $cf] = $get("/api/v1/config?key=$key&lang=fr");
     DeepFind\Project::setActive($prodId, false);

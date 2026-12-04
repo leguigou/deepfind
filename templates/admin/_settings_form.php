@@ -24,6 +24,7 @@ $globalBadge = static fn (string $n): string => $markGlobal && in_array($n, $glo
       <h2 class="st-title"><?= e($group) ?></h2>
       <div class="st-rows">
       <?php foreach ($names as $n):
+          if ($n === 'widget_enter_action') { include __DIR__ . '/_enter_setting.php'; continue; }
           $id = 'st-' . $n;
           $label = Settings::LABELS[$n] ?? $n;
           $default = Settings::DEFAULTS[$n] ?? '';

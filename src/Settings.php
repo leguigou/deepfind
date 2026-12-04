@@ -73,6 +73,11 @@ final class Settings
         // Analyse › Parcours : chronologie des visiteurs qui cherchent (désactivé tant que le DPO n'a pas validé)
         'journeys_enabled' => '0',
         'widget_enter_submit' => '1',
+        // touche Entrée : results (page de résultats du site), stay (fenêtre DeepFind), layer (autre layer, ici ou sur la page de résultats)
+        // vide = d'après widget_enter_submit (réglage antérieur)
+        'widget_enter_action' => '',
+        'widget_enter_layer' => '',
+        'widget_enter_where' => 'here',
         'widget_block_native' => '1',
         'widget_hover_image' => '1',
         // Notifications (Paramètres › Notifications) : invitation à s'abonner et réglages de l'envoi
@@ -149,6 +154,7 @@ final class Settings
         'facet_values_limit' => 'Valeurs max. par filtre',
         'log_searches' => 'Journaliser les recherches',
         'widget_enter_submit' => 'Touche Entrée : ouvrir la page de résultats du site (sinon, seule la fenêtre de recherche DeepFind reste affichée)',
+        'widget_enter_action' => 'Touche Entrée',
         'widget_hover_image' => 'Changer d\'image au survol d\'un produit (affiche sa deuxième photo quand la souris passe dessus)',
         'widget_block_native' => 'Bloquer l\'autocomplétion d\'origine du site au clic et à la saisie dans le champ de recherche (évite que deux fenêtres s\'ouvrent)',
         'carousel_personal' => 'Carrousels personnalisés (historique du visiteur)',
@@ -216,6 +222,13 @@ final class Settings
     public static function get(string $name): string
     {
         return self::all()[$name] ?? self::DEFAULTS[$name] ?? '';
+    }
+
+    /** Touche Entrée : results, stay ou layer (réglage antérieur « widget_enter_submit » si rien n'est choisi). */
+    public static function enterAction(): string
+    {
+        $a = self::get('widget_enter_action');
+        return in_array($a, ['results', 'stay', 'layer'], true) ? $a : (self::int('widget_enter_submit') === 1 ? 'results' : 'stay');
     }
 
     public static function int(string $name): int
