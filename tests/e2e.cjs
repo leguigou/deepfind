@@ -336,6 +336,16 @@ fs.mkdirSync(OUT, { recursive: true });
   await page.screenshot({ path: OUT + '/13b-score-metier.png', fullPage: false });
   await page.goto(BASE + '/admin/relevance');
   await page.screenshot({ path: OUT + '/13-pertinence.png', fullPage: false });
+  await page.locator('.card.rel-opts').scrollIntoViewIfNeeded();
+  await page.locator('.card.rel-opts').screenshot({ path: OUT + '/13c-pertinence-reglages.png' });
+  check('pertinence : réglages en lignes (titre à gauche, champ à droite)', await page.locator('.card.rel-opts .rel-opt').count() === 3
+    && await page.evaluate(() => { const r = document.querySelector('.card.rel-opts .rel-opt'); return r.getBoundingClientRect().height < 110; }));
+  // Journal des recherches : filtres sur deux lignes, navigateur résumé
+  await page.goto(BASE + '/admin/logs?days=30');
+  await page.screenshot({ path: OUT + '/journal-recherches.png', fullPage: false });
+  check('journal : navigateur résumé, user-agent complet en infobulle, lignes compactes', (await page.locator('.lg-table tbody td.lg-ua').count()) > 0
+    && await page.evaluate(() => [...document.querySelectorAll('.lg-table tbody tr')].every((tr) => tr.getBoundingClientRect().height < 70)
+      && [...document.querySelectorAll('.lg-ua')].every((td) => td.textContent.length < 40 && td.title.length >= td.textContent.length)));
   // glisser-déposer : la dernière ligne amenée en tête, rangs renumérotés (non enregistré)
   const rankRows = page.locator('[data-rank-list] tr[data-rank-row]');
   const lastField = await rankRows.last().locator('code').textContent();

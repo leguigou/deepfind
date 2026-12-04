@@ -25,13 +25,13 @@ $radios = static function (string $name, array $options, string $current): void 
   <h2>1. Correspondance des mots</h2>
   <div class="card">
     <?php $radios('matching_mode', Relevance::MATCHING, (string) ($values['matching_mode'] ?? 'exact_then_approx')); ?>
-    <div class="grid4">
-      <label>Pertinence minimum (0 à 1)
-        <input name="min_relevance" value="<?= $w('min_relevance') ?>" inputmode="decimal">
-        <small class="muted">Écarte les produits trop peu pertinents. 0 = désactivé. Réglez-le en regardant la colonne « Pertinence » de l'aperçu interne (ex. 0,5).</small>
-      </label>
+    <div class="rel-opts rel-opts-sep">
+      <div class="rel-opt">
+        <div class="rel-opt-text"><label for="rel-min">Pertinence minimum</label>
+          <small class="muted">Écarte les produits trop peu pertinents. 0 = désactivé. Réglez-le en regardant la colonne « Pertinence » de l'aperçu interne (ex. 0,5). Appliqué immédiatement.</small></div>
+        <div class="rel-opt-ctrl"><input id="rel-min" name="min_relevance" value="<?= $w('min_relevance') ?>" inputmode="decimal" class="rel-num" placeholder="0"><span class="st-unit">0 à 1</span></div>
+      </div>
     </div>
-    <p class="muted small">Appliqué immédiatement.</p>
   </div>
 
   <h2>2. Importance des champs dans la recherche texte</h2>
@@ -51,20 +51,23 @@ $radios = static function (string $name, array $options, string $current): void 
     <?php endforeach; ?>
     </tbody>
   </table>
-  <div class="card">
-    <div class="grid4 grid-top">
-      <label>Bonus « mot recherché au début du nom »
-        <input name="name_position_weight" value="<?= $w('name_position_weight') ?>" inputmode="decimal">
+  <div class="card rel-opts">
+    <div class="rel-opt">
+      <div class="rel-opt-text"><label for="rel-npw">Bonus « mot recherché au début du nom »</label>
         <small class="muted">0 = désactivé, 0,5 recommandé, 1 = fort. Un mot de la recherche en 1re position du nom vaut 1, en 2e 1/2, en 3e 1/3…
-          Ex. « pompe paddle » : « Pompe électrique… » passe devant « Pack Paddle … (Pompe…) ».</small>
-      </label>
-      <label>Résultats réordonnés
-        <input name="rerank_window" value="<?= $w('rerank_window') ?>" inputmode="numeric">
-        <small class="muted">Le bonus s'applique aux N premiers résultats (100 = 5 pages du widget).</small>
-      </label>
+          Ex. « pompe paddle » : « Pompe électrique… » passe devant « Pack Paddle … (Pompe…) ».</small></div>
+      <div class="rel-opt-ctrl"><input id="rel-npw" name="name_position_weight" value="<?= $w('name_position_weight') ?>" inputmode="decimal" class="rel-num" placeholder="0.5"><span class="st-unit">0 à 1</span></div>
     </div>
-    <?php $toggle('attribute_first', ($values['attribute_first'] ?? '0') === '1', 'Priorité au champ où le mot est trouvé',
-        'Un produit dont le NOM contient le mot passe devant un produit qui ne le contient que dans sa description, même avec moins de fautes de frappe. Recommandé si des produits « hors sujet » remontent à cause de leur description.'); ?>
+    <div class="rel-opt">
+      <div class="rel-opt-text"><label for="rel-rw">Résultats réordonnés</label>
+        <small class="muted">Le bonus ci-dessus s'applique aux N premiers résultats (100 = 5 pages du widget).</small></div>
+      <div class="rel-opt-ctrl"><input id="rel-rw" name="rerank_window" value="<?= $w('rerank_window') ?>" inputmode="numeric" class="rel-num" placeholder="100"><span class="st-unit">résultats</span></div>
+    </div>
+    <div class="rel-opt">
+      <div class="rel-opt-text"><label for="rel-af">Priorité au champ où le mot est trouvé</label>
+        <small class="muted">Un produit dont le NOM contient le mot passe devant un produit qui ne le contient que dans sa description, même avec moins de fautes de frappe. Recommandé si des produits « hors sujet » remontent à cause de leur description.</small></div>
+      <div class="rel-opt-ctrl"><label class="toggle"><input id="rel-af" type="checkbox" role="switch" name="attribute_first" value="1" <?= ($values['attribute_first'] ?? '0') === '1' ? 'checked' : '' ?>><span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span></label></div>
+    </div>
   </div>
 
   <div class="fixed-actions sticky-actions actions-end">
