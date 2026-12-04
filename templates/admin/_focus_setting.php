@@ -12,6 +12,8 @@ $fqList = Settings::get('widget_focus_queries_list');
 $fpCount = Suggest::productCount();
 $fpSort = Suggest::sort();
 $fpStock = Settings::int('widget_focus_in_stock') === 1;
+$fpMore = Settings::int('widget_focus_more') === 1;
+$fpMax = max(Suggest::MAX_PRODUCTS, min(Suggest::MAX_TOTAL, Settings::int('widget_focus_max') ?: 96));
 $fqPreview = $fqMode === 'auto' ? Suggest::popular(\DeepFind\Admin\Auth::lang(), $fqCount) : [];
 $fqDays = Suggest::queryDays();
 $fqMin = Suggest::queryMinVisitors();
@@ -45,6 +47,12 @@ foreach (\DeepFind\Rules\CustomResults::fields(\DeepFind\Admin\Auth::lang()) as 
     </div>
     <label class="radio-line st-fp-stock"><input type="hidden" name="widget_focus_in_stock" value="0"><input type="checkbox" name="widget_focus_in_stock" value="1" <?= $fpStock ? 'checked' : '' ?>>
       <span>En stock uniquement</span></label>
+    <label class="radio-line st-fp-more"><input type="hidden" name="widget_focus_more" value="0"><input type="checkbox" name="widget_focus_more" value="1" <?= $fpMore ? 'checked' : '' ?>>
+      <span>Charger d'autres produits au défilement <small class="muted">— comme les résultats d'une recherche, par lots du nombre ci-dessus</small></span></label>
+    <div class="st-fp-row st-fp-max">
+      <label for="st-fp-max">Jusqu'à</label>
+      <input id="st-fp-max" name="widget_focus_max" value="<?= $fpMax ?>" inputmode="numeric" class="st-num"> <span class="st-unit">produits au total (max. <?= Suggest::MAX_TOTAL ?>)</span>
+    </div>
     <div class="st-fp-rule" data-rule-root>
       <strong class="st-focus-label">Limiter aux produits qui… <small class="muted">(facultatif)</small></strong>
       <label class="check"><input type="radio" name="fp_match" value="all"><span>remplissent <strong>toutes</strong> les conditions</span></label>

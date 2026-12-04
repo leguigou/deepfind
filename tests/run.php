@@ -2072,6 +2072,20 @@ if ($base) {
     $sgSorted = $sgPrices;
     sort($sgSorted);
     check('champ vide : tri au choix (prix croissant)', count($sgPrices) === 8 && $sgPrices === $sgSorted, json_encode($sgPrices));
+    // suite au défilement (option) : lots de 8, jusqu'au total réglé, sans doublon ; sans l'option, pas de suite
+    check('champ vide : pas de suite sans l\'option', ($SG::productsPage('fr', 0)['more'] ?? null) === false && $SG::productsPage('fr', 8)['products'] === []);
+    DeepFind\Settings::set('widget_focus_more', '1');
+    DeepFind\Settings::set('widget_focus_max', '20');
+    $sgP0 = $SG::productsPage('fr', 0);
+    [$sgMc, $sgMd] = $get("/api/v1/suggest?key=$key&lang=fr&offset=8");
+    $sgP2 = $SG::productsPage('fr', 16);
+    $sgAll = array_merge(array_column($sgP0['products'], 'id'), array_column($sgMd['products'] ?? [], 'id'), array_column($sgP2['products'], 'id'));
+    check('champ vide : produits suivants au défilement (lots de 8, total limité à 20, sans doublon, ordre conservé)', $sgP0['more'] === true && $sgMc === 200
+        && ($sgMd['queries'] ?? null) === [] && count($sgMd['products'] ?? []) === 8 && ($sgMd['more'] ?? null) === true
+        && count($sgP2['products']) === 4 && $sgP2['more'] === false && count(array_unique($sgAll)) === 20 && $SG::productsPage('fr', 20)['products'] === [],
+        json_encode([$sgP0['more'], $sgMd['more'] ?? null, count($sgP2['products']), count(array_unique($sgAll))]));
+    DeepFind\Settings::set('widget_focus_more', '0');
+    DeepFind\Settings::set('widget_focus_max', '96');
     // conditions sur les produits (comme les carrousels) : uniquement la marque choisie
     $sgBrand = (string) ($sgD['products'][0]['brand'] ?? '');
     DeepFind\Settings::set('widget_focus_rule', DeepFind\Text::json(['match_all' => true, 'conditions' => [['field' => 'brand', 'op' => 'in', 'values' => [$sgBrand]]]]));

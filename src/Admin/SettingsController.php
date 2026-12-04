@@ -101,6 +101,9 @@ final class SettingsController
         $sort = (string) ($_POST['widget_focus_sort'] ?? 'relevance');
         Settings::set('widget_focus_sort', isset(\DeepFind\Widget\Suggest::SORTS[$sort]) ? $sort : 'relevance');
         Settings::set('widget_focus_in_stock', ($_POST['widget_focus_in_stock'] ?? '0') === '1' ? '1' : '0');
+        Settings::set('widget_focus_more', ($_POST['widget_focus_more'] ?? '0') === '1' ? '1' : '0');
+        $max = (int) ($_POST['widget_focus_max'] ?? 96);
+        Settings::set('widget_focus_max', (string) max(\DeepFind\Widget\Suggest::MAX_PRODUCTS, min(\DeepFind\Widget\Suggest::MAX_TOTAL, $max)));
         // critères des recherches automatiques
         $days = (int) ($_POST['widget_focus_queries_days'] ?? 30);
         Settings::set('widget_focus_queries_days', (string) (isset(\DeepFind\Widget\Suggest::PERIODS[$days]) ? $days : 30));

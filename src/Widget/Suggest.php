@@ -37,6 +37,8 @@ final class Suggest
     public const PERIODS = [7 => '7 derniers jours', 30 => '30 derniers jours', 90 => '90 derniers jours'];
     public const MAX_QUERIES = 12;
     public const MAX_PRODUCTS = 24;
+    /** Total maximum avec le chargement au défilement. */
+    public const MAX_TOTAL = 240;
 
     public static function queryMode(): string
     {
@@ -47,6 +49,15 @@ final class Suggest
     public static function productCount(): int
     {
         return max(0, min(self::MAX_PRODUCTS, Settings::int('widget_focus_count')));
+    }
+
+    /** Chargement de la suite au défilement : total maximum (0 = pas de suite). */
+    public static function maxTotal(): int
+    {
+        if (Settings::int('widget_focus_more') !== 1) {
+            return 0;
+        }
+        return max(self::productCount(), min(self::MAX_TOTAL, Settings::int('widget_focus_max') ?: 96));
     }
 
     public static function sort(): string
@@ -179,20 +190,34 @@ final class Suggest
      */
     public static function products(string $lang): array
     {
+        return self::productsPage($lang, 0)['products'];
+    }
+
+    /**
+     * Une page de produits proposés : la première (offset 0), puis les suivantes au défilement si l'option est active.
+     * @return array{products: list<array>, more: bool}
+     */
+    public static function productsPage(string $lang, int $offset): array
+    {
         $n = self::productCount();
-        if ($n === 0) {
-            return [];
+        $max = self::maxTotal();
+        if ($n === 0 || $offset < 0 || ($offset > 0 && $offset >= $max)) {
+            return ['products' => [], 'more' => false];
+        }
+        if ($offset > 0) {
+            $n = min($n, $max - $offset);
         }
         $stock = Settings::int('widget_focus_in_stock') === 1;
         $store = Store::get();
-        $key = 'suggestp:' . \DeepFind\Project::id() . ':' . $lang . ':' . $n . ':' . self::sort() . ':' . (int) $stock . ':' . \DeepFind\CacheVersion::get()
+        $key = 'suggestp:' . \DeepFind\Project::id() . ':' . $lang . ':' . $n . ':' . $offset . ':' . $max . ':' . self::sort() . ':' . (int) $stock . ':' . \DeepFind\CacheVersion::get()
             . ':' . \DeepFind\Rules\RulesRepository::version() . ':' . md5((string) json_encode(self::rule()));
         $cached = $store->get($key);
-        if (is_array($cached)) {
+        if (is_array($cached) && isset($cached['products'])) {
             return $cached;
         }
         $req = SearchRequest::fromArray(['q' => '', 'lang' => $lang, 'limit' => $n, 'sort' => self::sort(), 'posts' => '0', 'in_stock' => $stock ? '1' : '']);
         $req->limit = $n; // indépendant de « Produits max. par page »
+        $req->offset = $offset;
         $rule = self::rule();
         if ($rule !== null) {
             // conditions imposées, comme un filtre par page « afficher uniquement ces produits »
@@ -200,13 +225,15 @@ final class Suggest
         }
         $data = (new SearchService(MeiliClient::search()))->search($req);
         $list = array_slice(array_values((array) ($data['products'] ?? [])), 0, $n);
-        $store->set($key, $list, 300);
-        return $list;
+        $page = ['products' => $list, 'more' => $max > 0 && $offset + count($list) < $max && !empty($data['has_more']) && count($list) === $n];
+        $store->set($key, $page, 300);
+        return $page;
     }
 
-    /** Réponse de /api/v1/suggest. @return array{queries: list<string>, products: list<array>} */
-    public static function forWidget(string $lang): array
+    /** Réponse de /api/v1/suggest (offset > 0 : produits suivants seulement). @return array{queries: list<string>, products: list<array>, more: bool} */
+    public static function forWidget(string $lang, int $offset = 0): array
     {
-        return ['queries' => self::queries($lang), 'products' => self::products($lang)];
+        $page = self::productsPage($lang, $offset);
+        return ['queries' => $offset === 0 ? self::queries($lang) : [], 'products' => $page['products'], 'more' => $page['more']];
     }
 }

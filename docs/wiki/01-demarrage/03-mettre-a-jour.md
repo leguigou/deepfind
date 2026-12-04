@@ -44,10 +44,11 @@ Le serveur renvoie **toujours le dernier fichier** du widget, quel que soit le n
 | 44 | Visiteur bloqué : message modifiable à la place des résultats, ou widget retiré au profit de la recherche du site (Sécurité › Robots & limites) |
 | 45 | Touche Entrée : lancer un autre layer (ex. « Intégré »), sur la page en cours ou sur la page de résultats du site (Paramètres › Moteur de recherche) |
 | 46 | Clic dans le champ de recherche vide : recherches populaires cliquables et premiers produits du moteur, mêmes règles qu'une recherche ou tri au choix (Paramètres › Moteur de recherche) ; feuille de style `?v=38` |
+| 47 | Clic dans le champ vide : produits suivants chargés au défilement (option) ; plus jamais de défilement horizontal dans la fenêtre (cartes ou images trop larges) ; feuille de style `?v=39` |
 
 ## Nouveautés récentes (extranet)
 
-À installer avec `php bin/console install` (nouvelles colonnes et tables), puis widget `?v=46`.
+À installer avec `php bin/console install` (nouvelles colonnes et tables), puis widget `?v=47`.
 
 | Où | Nouveauté |
 |---|---|
