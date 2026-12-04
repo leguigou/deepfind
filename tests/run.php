@@ -2049,6 +2049,46 @@ if ($base) {
         array_unique($evCodes) === [204] && $caSt === ['views' => 3, 'clicks' => 3, 'ctr' => 100.0] && ($ps[$lastId] ?? null) === ['views' => 3, 'clicks' => 3]
         && ($ps[$learnIds[0]]['clicks'] ?? -1) === 0, json_encode([$evCodes, $caSt, $ps]));
     check('carrousels : apprentissage (le produit le plus cliqué remonte en tête)', count($learnIds) > 1 && ($learned[0] ?? '') === $lastId, json_encode([$learnIds, $learned]));
+    // ------------------------------------------------ Clic dans le champ vide : recherches populaires et produits d'un carrousel
+    $SG = DeepFind\Widget\Suggest::class;
+    check('champ vide : rien par défaut', ($cfC['focus'] ?? null) === false);
+    [$caSg] = $CA::sanitize($caMk(['name' => 'Suggestions champ vide', 'active' => false, 'source' => 'auto', 'title' => 'Idées pour vous', 'max_items' => 40]), 'fr');
+    $idCaSg = $CA::save('fr', $caSg, null);
+    DeepFind\Settings::set('widget_focus_queries', 'list');
+    DeepFind\Settings::set('widget_focus_queries_list', "palmes\nmasque\nPalmes\n" . str_repeat('x', 70));
+    DeepFind\Settings::set('widget_focus_products', (string) $idCaSg);
+    DeepFind\CacheVersion::bump();
+    [, $cfSg] = $get("/api/v1/config?key=$key&lang=fr");
+    [$sgC, $sgD] = $get("/api/v1/suggest?key=$key&lang=fr");
+    check('champ vide : configuration du widget, recherches de la liste (sans doublon ni texte trop long)', ($cfSg['focus'] ?? null) === ['queries' => true, 'products' => true]
+        && $sgC === 200 && ($sgD['queries'] ?? null) === ['palmes', 'masque'], json_encode([$cfSg['focus'] ?? null, $sgD['queries'] ?? null]));
+    check('champ vide : produits du carrousel choisi même désactivé (12 au plus, son titre, sans donnée interne)', count($sgD['products'] ?? []) > 0
+        && count($sgD['products']) <= $SG::MAX_PRODUCTS && ($sgD['title'] ?? '') === 'Idées pour vous' && ($sgD['carousel_id'] ?? 0) === $idCaSg
+        && !str_contains(json_encode($sgD), 'margin'), json_encode([count($sgD['products'] ?? []), $sgD['title'] ?? null]));
+    $sgEv = $post('/api/v1/carousel', ['key' => $key, 'lang' => 'fr', 'id' => $idCaSg, 'e' => 'c', 'p' => [$sgD['products'][0]['id'] ?? 'x']]);
+    usleep(300000);
+    check('champ vide : clics comptés dans les statistiques du carrousel source', $sgEv === 204 && ($CA::stats([$idCaSg], 30)[$idCaSg]['clicks'] ?? 0) === 1);
+    // recherches les plus fréquentes : au moins 3 visiteurs, résultats exacts, jamais une donnée personnelle
+    $sgLog = static function (string $q, string $norm, int $visitors, int $results = 5, int $approx = 0): void {
+        for ($i = 0; $i < $visitors; $i++) {
+            DeepFind\Db::insert('search_logs', ['project_id' => DeepFind\Project::id(), 'created_at' => date('Y-m-d H:i:s'), 'lang' => 'fr', 'query' => $q,
+                'query_norm' => $norm, 'results' => $results, 'approx' => $approx, 'ip_hash' => 'sg' . $i, 'ip_masked' => 'x', 'is_final' => 1]);
+        }
+    };
+    $sgLog('Tuba Zz', 'tuba zz', 4);
+    $sgLog('jean@exemple.fr', 'jean@exemple.fr', 5);
+    $sgLog('rare zz', 'rare zz', 2);
+    $sgLog('approche zz', 'approche zz', 4, 0, 1);
+    $sgPop = $SG::popular('fr', 12);
+    check('champ vide : recherches fréquentes (3 visiteurs au moins, avec résultats exacts, sans e-mail), écrites en minuscules',
+        in_array('tuba zz', $sgPop, true) && !in_array('jean@exemple.fr', $sgPop, true) && !in_array('rare zz', $sgPop, true) && !in_array('approche zz', $sgPop, true),
+        json_encode($sgPop));
+    DeepFind\Db::exec("DELETE FROM search_logs WHERE ip_hash LIKE 'sg%' AND query_norm IN ('tuba zz', 'jean@exemple.fr', 'rare zz', 'approche zz')");
+    DeepFind\Settings::set('widget_focus_queries', 'off');
+    DeepFind\Settings::set('widget_focus_queries_list', '');
+    DeepFind\Settings::set('widget_focus_products', '0');
+    $CA::delete($idCaSg, 'fr');
+
     // ------------------------------------------------ Libellés produits (Recommandations › Libellés produits)
     $LB = DeepFind\Rules\Labels::class;
     DeepFind\Db::exec('DELETE FROM product_labels');
@@ -2187,7 +2227,7 @@ if ($base) {
         }
     }
     $groupKeys = array_merge(...array_map('array_keys', array_values($WT::GROUPS)));
-    check('variables : textes d\'origine identiques à ceux du widget, tous présentés à l\'écran', $missing === [] && count($WT::DEFAULTS['fr']) === 46
+    check('variables : textes d\'origine identiques à ceux du widget, tous présentés à l\'écran', $missing === [] && count($WT::DEFAULTS['fr']) === 48
         && array_diff(array_keys($WT::DEFAULTS['fr']), $groupKeys) === [] && array_keys($WT::DEFAULTS['fr']) === array_keys($WT::DEFAULTS['en']), json_encode($missing));
     $WT::saveTexts('fr', ['from' => '  À partir de :  ', 'isNew' => 'Nouveau', 'clear' => '<b>Tout effacer</b>', 'inconnu' => 'x', 'filters' => '']);
     $wErr = $WT::saveCustom('fr', [['code' => '{{ livraison }}', 'value' => 'Livraison offerte', 'description' => 'Bandeau'], ['code' => 'name', 'value' => 'x'],

@@ -16,7 +16,7 @@ final class SettingsController
 
     public const GROUPS = [
         'Recherche' => ['posts_limit', 'max_limit', 'cache_ttl', 'facet_values_limit'],
-        'Widget sur le site' => ['widget_enter_action', 'widget_block_native', 'widget_hover_image', 'free_shipping_threshold'],
+        'Widget sur le site' => ['widget_enter_action', 'widget_focus_queries', 'widget_block_native', 'widget_hover_image', 'free_shipping_threshold'],
         'Journaux & import' => ['log_searches', 'max_drop_percent', 'log_retention_days'],
     ];
 
@@ -64,6 +64,24 @@ final class SettingsController
         Settings::set('widget_enter_submit', $action === 'results' ? '1' : '0');
     }
 
+    /** Clic dans le champ vide : recherches populaires (mode, nombre, liste) et carrousel source des produits. */
+    private static function saveFocus(string $mode): void
+    {
+        $lang = Auth::lang();
+        $mode = isset(\DeepFind\Widget\Suggest::QUERY_MODES[$mode]) ? $mode : 'off';
+        $list = \DeepFind\Widget\Suggest::parseList((string) ($_POST['widget_focus_queries_list'] ?? ''));
+        if ($mode === 'list' && $list === []) {
+            Auth::flash('error', 'Clic dans le champ vide : indiquez au moins une recherche dans la liste (sinon, choisissez « Les plus fréquentes »).');
+            $mode = 'off';
+        }
+        Settings::set('widget_focus_queries', $mode);
+        Settings::set('widget_focus_queries_list', implode("\n", $list));
+        $n = (int) ($_POST['widget_focus_queries_count'] ?? 6);
+        Settings::set('widget_focus_queries_count', (string) max(1, min(\DeepFind\Widget\Suggest::MAX_QUERIES, $n)));
+        $cid = (int) ($_POST['widget_focus_products'] ?? 0);
+        Settings::set('widget_focus_products', (string) ($cid > 0 && \DeepFind\Rules\Carousels::find($cid, $lang) !== null ? $cid : 0));
+    }
+
     /** Adresse de la page de résultats : http(s) complète ou chemin du site, sans espace, guillemet ni chevron. */
     public static function validResultsUrl(string $url): bool
     {
@@ -81,6 +99,10 @@ final class SettingsController
                 $v = trim((string) $_POST[$name]);
                 if ($name === 'widget_enter_action') {
                     self::saveEnter($v);
+                    continue;
+                }
+                if ($name === 'widget_focus_queries') {
+                    self::saveFocus($v);
                     continue;
                 }
                 if (in_array($name, Settings::BOOLEANS, true)) {

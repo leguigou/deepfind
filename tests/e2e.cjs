@@ -1793,6 +1793,38 @@ fs.mkdirSync(OUT, { recursive: true });
   await page.fill('input[name=widget_results_url]', '');
   await page.click('form.st .st-foot button.btn');
   check('touche Entrée : retour à « page de résultats du site »', await page.isChecked('input[name=widget_enter_action][value=results]'));
+
+  // Clic dans le champ vide : recherches choisies et produits d'un carrousel (source « automatique »)
+  await page.check('input[name=widget_focus_queries][value=list]');
+  await page.fill('textarea[name=widget_focus_queries_list]', 'palmes\nmasque');
+  const fpOpt = await page.locator('select[name=widget_focus_products] option:has-text("automatique")').first().getAttribute('value');
+  await page.selectOption('select[name=widget_focus_products]', fpOpt);
+  await page.locator('[data-st-focus]').screenshot({ path: OUT + '/parametres-champ-vide.png' });
+  await page.click('form.st .st-foot button.btn');
+  check('champ vide : réglages enregistrés', await page.isChecked('input[name=widget_focus_queries][value=list]')
+    && await page.inputValue('select[name=widget_focus_products]') === fpOpt);
+  await enDemo('/admin/demo');
+  await page.click('#search');
+  await page.waitForSelector('.df-overlay:not([hidden]) .df-zero-q');
+  await page.waitForTimeout(300);
+  const zq = await page.locator('.df-zero-q').allTextContents();
+  const zc = await page.locator('.df-overlay .df-grid .df-card').count();
+  check('champ vide : recherches et produits proposés au clic, sans filtres ni tri', zq.join('|') === 'palmes|masque' && zc > 0
+    && !(await page.isVisible('.df-overlay .df-side')) && !(await page.isVisible('.df-overlay .df-tools')), zq.join('|') + ' / ' + zc);
+  await page.screenshot({ path: OUT + '/champ-vide.png' });
+  await page.click('.df-zero-q >> nth=0');
+  await page.waitForFunction(() => !document.querySelector('.df-layer').classList.contains('df-zero-on') && document.querySelector('.df-overlay .df-card'));
+  check('champ vide : une recherche proposée lance la recherche', await page.inputValue('#search') === 'palmes'
+    && /\(\d+\)/.test(await page.textContent('.df-overlay .df-title')) && await page.isVisible('.df-overlay .df-tools'));
+  await page.fill('#search', '');
+  await page.waitForSelector('.df-overlay:not([hidden]) .df-layer.df-zero-on .df-zero-q');
+  check('champ vidé : les propositions reviennent', (await page.locator('.df-zero-q').count()) === 2);
+  await page.keyboard.press('Escape');
+  await page.goto(BASE + '/admin/settings');
+  await page.check('input[name=widget_focus_queries][value=off]');
+  await page.selectOption('select[name=widget_focus_products]', '0');
+  await page.click('form.st .st-foot button.btn');
+  check('champ vide : retour à « rien »', await page.isChecked('input[name=widget_focus_queries][value=off]'));
   await page.request.post(BASE + '/admin/integration/layer/delete', { form: { _csrf: lyCsrf, id: enId } });
   await page.request.post(BASE + '/admin/integration/layer/delete', { form: { _csrf: lyCsrf, id: enBaseId } });
 

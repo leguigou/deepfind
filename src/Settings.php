@@ -84,6 +84,11 @@ final class Settings
         'widget_see_all' => 'results',
         'widget_block_native' => '1',
         'widget_hover_image' => '1',
+        // clic dans le champ de recherche vide : recherches populaires (off | auto | list) et produits d'un carrousel (identifiant, 0 = aucun)
+        'widget_focus_queries' => 'off',
+        'widget_focus_queries_count' => '6',
+        'widget_focus_queries_list' => '',
+        'widget_focus_products' => '0',
         // Notifications (Paramètres › Notifications) : invitation à s'abonner et réglages de l'envoi
         'push_enabled' => '0',
         'push_form' => 'banner_bottom',
@@ -160,6 +165,7 @@ final class Settings
         'widget_enter_submit' => 'Touche Entrée : ouvrir la page de résultats du site (sinon, seule la fenêtre de recherche DeepFind reste affichée)',
         'widget_enter_action' => 'Touche Entrée',
         'widget_results_url' => 'Adresse de la page de résultats du site',
+        'widget_focus_queries' => 'Clic dans le champ de recherche vide',
         'widget_hover_image' => 'Changer d\'image au survol d\'un produit (affiche sa deuxième photo quand la souris passe dessus)',
         'widget_block_native' => 'Bloquer l\'autocomplétion d\'origine du site au clic et à la saisie dans le champ de recherche (évite que deux fenêtres s\'ouvrent)',
         'carousel_personal' => 'Carrousels personnalisés (historique du visiteur)',

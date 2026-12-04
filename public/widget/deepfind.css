@@ -66,6 +66,19 @@ html.df-lock { overflow: hidden; }
 .df-post:hover { background: var(--df-hover); }
 .df-post img { width: 56px; height: 40px; object-fit: cover; border-radius: 4px; flex: 0 0 56px; }
 .df-main { overflow-y: auto; padding: 20px 24px 40px; }
+/* Clic dans le champ vide : recherches populaires et produits proposés, sans filtres ni tri */
+.df-zero-on.df-layer { grid-template-columns: minmax(0, 1fr); }
+.df-zero-on .df-side, .df-zero-on .df-tools, .df-zero-on .df-notice, .df-zero-on .df-pagefilter, .df-zero-on .df-banner,
+.df-zero-on .df-empty, .df-zero-on .df-posts-main, .df-zero-on .df-sentinel { display: none !important; }
+.df-zero[hidden], .df-head[hidden] { display: none; }
+.df-zero { margin: 0 40px 22px 0; }
+.df-zero-title { margin: 0 0 10px; font-size: 15px; font-weight: 700; color: var(--df-text); }
+.df-zero-queries { display: flex; flex-wrap: wrap; gap: 8px; }
+.df-zero-q {
+  padding: 7px 14px; border: 1px solid var(--df-border); border-radius: 999px; background: var(--df-hover); color: var(--df-text);
+  font: inherit; font-size: 14px; cursor: pointer;
+}
+.df-zero-q:hover, .df-zero-q:focus-visible { border-color: var(--df-accent); outline: none; }
 .df-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 40px 16px 0; }
 .df-title { font-size: 19px; font-weight: 700; margin: 0; color: var(--df-text); }
 .df-tools { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; font-size: 14px; }
