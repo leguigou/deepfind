@@ -5,6 +5,12 @@
   var box = document.querySelector('[data-st-focus]');
   if (!box || !window.DFConditions) { return; }
   var form = box.closest('form');
+  // avertissement « aucun produit » : masqué dès qu'un nombre est saisi
+  var countInput = box.querySelector('#st-fp-count');
+  var countWarn = box.querySelector('.st-fp-off');
+  if (countInput && countWarn) {
+    countInput.addEventListener('input', function () { countWarn.hidden = (parseInt(countInput.value, 10) || 0) > 0; });
+  }
   var root = box.querySelector('[data-rule-root]');
   var fields = JSON.parse(box.getAttribute('data-fields') || '[]');
   var byCode = {};
