@@ -1815,16 +1815,25 @@ fs.mkdirSync(OUT, { recursive: true });
   await page.check('input[name=widget_focus_queries][value=list]');
   await page.fill('textarea[name=widget_focus_queries_list]', 'palmes\nmasque');
   await page.fill('input[name=widget_focus_count]', '8');
+  // conditions sur les produits, comme les carrousels : marque C4 seulement
+  await page.click('.st-fp-rule [data-add-cond]');
+  await page.selectOption('.st-fp-rule .br-cond select.br-field', 'brand');
+  await page.click('.st-fp-rule .br-cond .ms-toggle');
+  await page.locator('.st-fp-rule .ms-list .ms-item', { hasText: 'C4' }).first().click();
+  await page.click('#st-fp-count');
   await page.locator('[data-st-focus]').screenshot({ path: OUT + '/parametres-champ-vide.png' });
   await page.click('form.st .st-foot button.btn');
-  check('champ vide : réglages enregistrés', await page.isChecked('input[name=widget_focus_queries][value=list]')
-    && await page.inputValue('input[name=widget_focus_count]') === '8' && await page.inputValue('select[name=widget_focus_sort]') === 'relevance');
+  check('champ vide : réglages enregistrés (avec la condition sur la marque)', await page.isChecked('input[name=widget_focus_queries][value=list]')
+    && await page.inputValue('input[name=widget_focus_count]') === '8' && await page.inputValue('select[name=widget_focus_sort]') === 'relevance'
+    && await page.locator('.st-fp-rule .br-cond').count() === 1);
   await enDemo('/admin/demo');
   await page.click('#search');
   await page.waitForSelector('.df-overlay:not([hidden]) .df-zero-q');
   await page.waitForTimeout(300);
   const zq = await page.locator('.df-zero-q').allTextContents();
   const zc = await page.locator('.df-overlay .df-grid .df-card').count();
+  const zBrands = await page.locator('.df-overlay .df-grid .df-card .df-brand').allTextContents();
+  check('champ vide : produits proposés limités par la condition (marque C4)', zBrands.length > 0 && zBrands.every((t) => t.trim().toUpperCase() === 'C4'), zBrands.join('|'));
   check('champ vide : recherches et produits proposés au clic, sans filtres ni tri', zq.join('|') === 'palmes|masque' && zc > 0 && zc <= 8
     && !(await page.isVisible('.df-overlay .df-side')) && !(await page.isVisible('.df-overlay .df-tools')), zq.join('|') + ' / ' + zc);
   await page.screenshot({ path: OUT + '/champ-vide.png' });
@@ -1839,6 +1848,7 @@ fs.mkdirSync(OUT, { recursive: true });
   await page.goto(BASE + '/admin/search-engine');
   await page.check('input[name=widget_focus_queries][value=off]');
   await page.fill('input[name=widget_focus_count]', '0');
+  await page.click('.st-fp-rule .br-cond .br-rm');
   await page.click('form.st .st-foot button.btn');
   check('champ vide : retour à « rien »', await page.isChecked('input[name=widget_focus_queries][value=off]'));
   await page.request.post(BASE + '/admin/integration/layer/delete', { form: { _csrf: lyCsrf, id: enId } });

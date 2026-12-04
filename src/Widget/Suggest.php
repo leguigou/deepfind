@@ -32,6 +32,9 @@ final class Suggest
     ];
     /** Recherches automatiques : faites par au moins N visiteurs différents (évite les fautes de frappe et les recherches personnelles). */
     public const MIN_VISITORS = 3;
+    /** Jamais moins de 2 visiteurs : une recherche faite par une seule personne peut être personnelle. */
+    public const MIN_VISITORS_FLOOR = 2;
+    public const PERIODS = [7 => '7 derniers jours', 30 => '30 derniers jours', 90 => '90 derniers jours'];
     public const MAX_QUERIES = 12;
     public const MAX_PRODUCTS = 24;
 
@@ -50,6 +53,38 @@ final class Suggest
     {
         $s = Settings::get('widget_focus_sort');
         return isset(self::SORTS[$s]) ? $s : 'relevance';
+    }
+
+    public static function queryDays(): int
+    {
+        $d = Settings::int('widget_focus_queries_days');
+        return isset(self::PERIODS[$d]) ? $d : 30;
+    }
+
+    public static function queryMinVisitors(): int
+    {
+        return max(self::MIN_VISITORS_FLOOR, min(50, Settings::int('widget_focus_queries_min') ?: self::MIN_VISITORS));
+    }
+
+    /** Mots à exclure des recherches automatiques (une recherche qui en contient un n'est pas proposée). @return list<string> */
+    public static function excludeWords(): array
+    {
+        $out = [];
+        foreach (preg_split('/[\r\n,;]+/', Settings::get('widget_focus_queries_exclude')) ?: [] as $w) {
+            $w = \DeepFind\Text::fold(trim($w));
+            if ($w !== '' && mb_strlen($w) <= 60 && !in_array($w, $out, true)) {
+                $out[] = $w;
+            }
+        }
+        return array_slice($out, 0, 100);
+    }
+
+    /** Conditions sur les produits proposés (comme « Limiter aux produits qui… » des carrousels). @return array{match_all: bool, conditions: list<array>}|null */
+    public static function rule(): ?array
+    {
+        $r = Settings::json('widget_focus_rule');
+        $conds = array_values(array_filter((array) ($r['conditions'] ?? []), 'is_array'));
+        return $conds === [] ? null : ['match_all' => ($r['match_all'] ?? true) !== false, 'conditions' => $conds];
     }
 
     /** Ce que le widget doit demander au clic dans le champ vide (envoyé avec /config). @return array{queries:bool,products:bool}|false */
@@ -88,7 +123,8 @@ final class Suggest
             return array_slice(self::parseList(Settings::get('widget_focus_queries_list')), 0, $n);
         }
         $store = Store::get();
-        $key = 'suggest:' . \DeepFind\Project::id() . ':' . $lang . ':' . $n . ':' . \DeepFind\CacheVersion::get();
+        $key = 'suggest:' . \DeepFind\Project::id() . ':' . $lang . ':' . $n . ':' . self::queryDays() . ':' . self::queryMinVisitors() . ':'
+            . md5(implode('|', self::excludeWords())) . ':' . \DeepFind\CacheVersion::get();
         $cached = $store->get($key);
         if (is_array($cached)) {
             return $cached;
@@ -99,22 +135,29 @@ final class Suggest
     }
 
     /**
-     * Recherches les plus fréquentes des 30 derniers jours : recherches finales, avec des résultats exacts,
-     * faites par au moins MIN_VISITORS visiteurs ; écrites comme les visiteurs les tapent le plus souvent.
+     * Recherches les plus fréquentes de la période choisie : recherches finales, avec des résultats exacts, faites par
+     * au moins N visiteurs, sans mot exclu ; écrites comme les visiteurs les tapent le plus souvent.
      * @return list<string>
      */
     public static function popular(string $lang, int $n): array
     {
-        $since = date('Y-m-d H:i:s', time() - 30 * 86400);
+        $since = date('Y-m-d H:i:s', time() - self::queryDays() * 86400);
+        $exclude = self::excludeWords();
         $rows = Db::all('SELECT query_norm, COUNT(DISTINCT ip_hash) v FROM search_logs WHERE project_id = ? AND lang = ? AND created_at >= ?
-            AND is_final = 1 AND results > 0 AND approx = 0 GROUP BY query_norm HAVING v >= ? ORDER BY v DESC, query_norm LIMIT ' . ($n * 2),
-            [\DeepFind\Project::id(), $lang, $since, self::MIN_VISITORS]);
+            AND is_final = 1 AND results > 0 AND approx = 0 GROUP BY query_norm HAVING v >= ? ORDER BY v DESC, query_norm LIMIT ' . ($n * 2 + count($exclude) * 3),
+            [\DeepFind\Project::id(), $lang, $since, self::queryMinVisitors()]);
         $out = [];
         foreach ($rows as $r) {
             $norm = (string) $r['query_norm'];
             // donnée personnelle possible (e-mail, téléphone, carte…) : jamais proposée
             if (Journeys::mask($norm) !== $norm || mb_strlen($norm) > 60) {
                 continue;
+            }
+            $folded = ' ' . \DeepFind\Text::fold($norm) . ' ';
+            foreach ($exclude as $w) {
+                if (str_contains($folded, $w)) {
+                    continue 2;
+                }
             }
             $shown = (string) Db::value('SELECT query FROM search_logs WHERE project_id = ? AND lang = ? AND query_norm = ? AND created_at >= ?
                 GROUP BY query ORDER BY COUNT(*) DESC LIMIT 1', [\DeepFind\Project::id(), $lang, $norm, $since]);
@@ -143,13 +186,18 @@ final class Suggest
         $stock = Settings::int('widget_focus_in_stock') === 1;
         $store = Store::get();
         $key = 'suggestp:' . \DeepFind\Project::id() . ':' . $lang . ':' . $n . ':' . self::sort() . ':' . (int) $stock . ':' . \DeepFind\CacheVersion::get()
-            . ':' . \DeepFind\Rules\RulesRepository::version();
+            . ':' . \DeepFind\Rules\RulesRepository::version() . ':' . md5((string) json_encode(self::rule()));
         $cached = $store->get($key);
         if (is_array($cached)) {
             return $cached;
         }
         $req = SearchRequest::fromArray(['q' => '', 'lang' => $lang, 'limit' => $n, 'sort' => self::sort(), 'posts' => '0', 'in_stock' => $stock ? '1' : '']);
         $req->limit = $n; // indépendant de « Produits max. par page »
+        $rule = self::rule();
+        if ($rule !== null) {
+            // conditions imposées, comme un filtre par page « afficher uniquement ces produits »
+            $req->pageRule = ['id' => 0, 'action' => 'only', 'name' => '', 'label' => ''] + $rule;
+        }
         $data = (new SearchService(MeiliClient::search()))->search($req);
         $list = array_slice(array_values((array) ($data['products'] ?? [])), 0, $n);
         $store->set($key, $list, 300);

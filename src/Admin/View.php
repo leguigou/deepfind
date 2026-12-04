@@ -10,18 +10,21 @@ final class View
     {
         $file = APP_ROOT . '/templates/admin/' . $template . '.php';
         $vars['title'] = $title;
+        // gardés à part : un gabarit peut réutiliser $title, $vars… pour ses propres besoins sans changer la page
+        $__dfTitle = $title;
+        $__dfActive = $vars['active'] ?? '';
         extract($vars, EXTR_SKIP);
         ob_start();
         require $file;
         $content = (string) ob_get_clean();
-        $title = $vars['title']; // une variable $title d'un gabarit inclus ne remplace pas le titre de la page
+        $title = $__dfTitle;
         header('Content-Type: text/html; charset=utf-8');
         if (!$layout) {
             echo $content;
             return;
         }
         $flash = Auth::takeFlash();
-        $active = $vars['active'] ?? '';
+        $active = $__dfActive;
         require APP_ROOT . '/templates/admin/_layout.php';
     }
 }

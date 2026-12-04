@@ -101,6 +101,25 @@ final class SettingsController
         $sort = (string) ($_POST['widget_focus_sort'] ?? 'relevance');
         Settings::set('widget_focus_sort', isset(\DeepFind\Widget\Suggest::SORTS[$sort]) ? $sort : 'relevance');
         Settings::set('widget_focus_in_stock', ($_POST['widget_focus_in_stock'] ?? '0') === '1' ? '1' : '0');
+        // critères des recherches automatiques
+        $days = (int) ($_POST['widget_focus_queries_days'] ?? 30);
+        Settings::set('widget_focus_queries_days', (string) (isset(\DeepFind\Widget\Suggest::PERIODS[$days]) ? $days : 30));
+        $min = (int) ($_POST['widget_focus_queries_min'] ?? \DeepFind\Widget\Suggest::MIN_VISITORS);
+        Settings::set('widget_focus_queries_min', (string) max(\DeepFind\Widget\Suggest::MIN_VISITORS_FLOOR, min(50, $min)));
+        $words = array_slice(array_values(array_unique(array_filter(array_map(static fn ($w) => mb_substr(trim($w), 0, 60),
+            preg_split('/[\r\n,;]+/', (string) ($_POST['widget_focus_queries_exclude'] ?? '')) ?: []), 'strlen'))), 0, 100);
+        Settings::set('widget_focus_queries_exclude', implode("\n", $words));
+        // conditions sur les produits (même éditeur et mêmes contrôles que les carrousels)
+        if (isset($_POST['widget_focus_rule'])) {
+            $in = json_decode((string) $_POST['widget_focus_rule'], true);
+            $in = is_array($in) ? $in : [];
+            [$rules, $errors] = \DeepFind\Rules\CustomResults::sanitizeRules([['match' => ($in['match'] ?? 'all') === 'any' ? 'any' : 'all',
+                'conditions' => (array) ($in['conditions'] ?? [])]], Auth::lang(), true);
+            Settings::set('widget_focus_rule', isset($rules[0]) ? \DeepFind\Text::json($rules[0]) : '');
+            if ($errors) {
+                Auth::flash('error', 'Produits proposés : ' . implode(' ', $errors));
+            }
+        }
     }
 
     /** Adresse de la page de résultats : http(s) complète ou chemin du site, sans espace, guillemet ni chevron. */
