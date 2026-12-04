@@ -82,7 +82,7 @@ final class SearchService
         foreach ($plan['exclude_filters'] as $ex) {
             $base[] = $ex;
         }
-        // Filtre par page (Recommandations › Filtres par page) : uniquement / pré-coché (sauf si le visiteur l'a retiré) / exclure
+        // Filtre par page (Optimisations › Filtres par page) : uniquement / pré-coché (sauf si le visiteur l'a retiré) / exclure
         $pageFilter = null;
         $pr = $r->pageRule;
         if ($pr !== null && !($pr['action'] === 'prefilter' && $r->pageRuleOff)) {

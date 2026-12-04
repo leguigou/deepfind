@@ -42,13 +42,17 @@ Le serveur renvoie **toujours le dernier fichier** du widget, quel que soit le n
 | 42 | Libellés produits sur l'image des cartes (recherche et carrousels) ; feuille de style `?v=37` |
 | 43 | Jeton du widget renvoyé dans chaque appel (Sécurité › Contrôle du widget) ; configuration relue et nouvel essai si le jeton est refusé |
 | 44 | Visiteur bloqué : message modifiable à la place des résultats, ou widget retiré au profit de la recherche du site (Sécurité › Robots & limites) |
+| 45 | Touche Entrée : lancer un autre layer (ex. « Intégré »), sur la page en cours ou sur la page de résultats du site (Paramètres › Widget sur le site) |
 
 ## Nouveautés récentes (extranet)
 
-À installer avec `php bin/console install` (nouvelles colonnes et tables), puis widget `?v=44`.
+À installer avec `php bin/console install` (nouvelles colonnes et tables), puis widget `?v=45`.
 
 | Où | Nouveauté |
 |---|---|
+| Paramètres › Widget sur le site | **Touche Entrée** : page de résultats du site, fenêtre DeepFind, ou **autre layer** (ex. « Intégré ») sur la page en cours ou sur la page de résultats ([Paramètres](../exploitation/parametres)) |
+| Menu | **Résultats personnalisés** et **Filtres par page** passent de Recommandations à **Optimisations** (sous Règles de boost) : ils changent les produits affichés par la recherche. Adresses et fonctionnement inchangés |
+| Projets | **Importer une configuration (JSON)** : contenu du fichier en arborescence, comparé au projet ; copier ou importer une valeur, un élément, une rubrique ou tout le fichier ; fusion ou copie exacte ; sauvegarde automatique avant chaque import. **Filtres par page** ajoutés à l'export, à la copie entre projets et aux sauvegardes ([Projets](../exploitation/projets)) |
 | Sécurité (nouveau menu) | **Robots & limites** (déplacé depuis Catalogues, réglages des limites sur la même page), **IP & plages bloquées** (plages comme `203.0.113.0/24`), **Contrôle du widget** (jeton signé, mode observation par défaut), **Accès à l'extranet** (IP autorisées, désactivé par défaut), **Journal de sécurité** (dont connexions à l'extranet refusées) ; **visiteur bloqué** : message modifiable ou widget retiré ; configuration du widget protégée ; résumé sécurité sur le **Tableau de bord** ([Sécurité](../securite-et-rgpd/securite)) |
 | Recommandations › Libellés produits | Nouvelle page : étiquettes sur l'image des produits selon des conditions, style CSS avec **aperçu en direct**, **9 emplacements**, **priorité** par glisser-déposer, nombre maximum **par emplacement**, période facultative ([Libellés produits](../recommandations/libelles-produits)) |
 | Recommandations › Campagnes | Produits choisis **par règles** (comme les boosts) ; **mise en avant pendant la campagne** dans la recherche et les carrousels ; résultats et formulaire sur deux pages, bouton « Modifier » ([Campagnes](../recommandations/campagnes)) |

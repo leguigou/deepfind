@@ -10,6 +10,12 @@ $units = [
     'violations_before_block' => 'min', 'block_minutes' => 'min', 'posts_limit' => 'articles', 'max_limit' => 'produits',
     'cache_ttl' => 's', 'facet_values_limit' => 'valeurs', 'log_retention_days' => 'jours', 'max_drop_percent' => '%',
 ];
+// Paramètres communs à tous les projets (Production, Test…) : signalés, sauf si tout le formulaire l'est (Robots & limites)
+$allNames = array_merge(...array_values($groups));
+$globalNames = array_values(array_intersect($allNames, \DeepFind\Migrations::GLOBAL_SETTINGS));
+$markGlobal = count($globalNames) < count($allNames);
+$globalBadge = static fn (string $n): string => $markGlobal && in_array($n, $globalNames, true)
+    ? ' <span class="badge badge-info st-global" title="Même valeur pour tous les projets : la modifier ici la change aussi dans les autres projets">Tous les projets</span>' : '';
 ?>
 <form method="post" action="<?= e(url($action ?? '/admin/settings/save')) ?>" class="form st">
   <?= csrf_field() ?>
@@ -18,13 +24,14 @@ $units = [
       <h2 class="st-title"><?= e($group) ?></h2>
       <div class="st-rows">
       <?php foreach ($names as $n):
+          if ($n === 'widget_enter_action') { include __DIR__ . '/_enter_setting.php'; continue; }
           $id = 'st-' . $n;
           $label = Settings::LABELS[$n] ?? $n;
           $default = Settings::DEFAULTS[$n] ?? '';
           $bool = in_array($n, Settings::BOOLEANS, true); ?>
         <?php if ($bool): $on = ($values[$n] ?? $default) === '1'; ?>
           <div class="st-row">
-            <div class="st-text"><label for="<?= e($id) ?>"><?= e($label) ?></label>
+            <div class="st-text"><label for="<?= e($id) ?>"><?= e($label) ?><?= $globalBadge($n) ?></label>
               <small class="muted">Par défaut : <?= $default === '1' ? 'activé' : 'désactivé' ?></small></div>
             <div class="st-ctrl">
               <input type="hidden" name="<?= e($n) ?>" value="0">
@@ -33,13 +40,13 @@ $units = [
           </div>
         <?php elseif (in_array($n, $long, true)): ?>
           <div class="st-row st-row-long">
-            <div class="st-text"><label for="<?= e($id) ?>"><?= e($label) ?></label>
+            <div class="st-text"><label for="<?= e($id) ?>"><?= e($label) ?><?= $globalBadge($n) ?></label>
               <small class="muted">Défaut : <?= e($default === '' ? '(vide)' : $short($default)) ?></small></div>
             <textarea id="<?= e($id) ?>" name="<?= e($n) ?>" rows="2" class="code"><?= e($values[$n] ?? '') ?></textarea>
           </div>
         <?php else: ?>
           <div class="st-row">
-            <div class="st-text"><label for="<?= e($id) ?>"><?= e($label) ?></label>
+            <div class="st-text"><label for="<?= e($id) ?>"><?= e($label) ?><?= $globalBadge($n) ?></label>
               <small class="muted">Défaut : <?= e($default === '' ? '(vide)' : $default) ?></small></div>
             <div class="st-ctrl">
               <input id="<?= e($id) ?>" name="<?= e($n) ?>" value="<?= e($values[$n] ?? '') ?>" inputmode="decimal" class="st-num" placeholder="<?= e($default) ?>">

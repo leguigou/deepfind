@@ -20,11 +20,11 @@ L'extranet s'utilise depuis `/admin`, avec le jeton `ADMIN_TOKEN`. La connexion 
 | **Optimisations** | [Pertinence de la recherche](../recherche-et-pertinence/pertinence-et-classement) | Correspondance des mots, pertinence minimum, importance des champs (glisser-déposer), bonus « mot au début du nom » |
 |  | [Score métier](../recherche-et-pertinence/score-metier) | Poids des critères (stock, marge, ventes, clics, nouveauté, boosts), importance face à la pertinence, ruptures en fin de liste, recalcul des scores |
 |  | [Règles de boost](../recherche-et-pertinence/regles-de-boost) | Coefficients appliqués aux produits qui remplissent des conditions |
+|  | [Résultats personnalisés](../recherche-et-pertinence/resultats-personnalises) | Produits affichés en premier, seuls ou exclus pour certaines recherches |
+|  | [Filtres par page](../recherche-et-pertinence/filtres-par-page) | Résultats selon la **page du site** (adresse), sans mot-clé : uniquement certains produits, filtre pré-coché retirable, ou exclusion |
 |  | [Synonymes & alias](../recherche-et-pertinence/synonymes) | Une ligne = des mots qui donnent les mêmes résultats, séparés par des virgules (ex. `ecoflow, ecoflau, ecauflo`) ; option « sens unique » (le 1er mot mène aux suivants) ; recherche et modification dans le tableau ; import CSV (`samples/synonymes.csv`) ; l'Aperçu interne indique les synonymes appliqués à une recherche |
 |  | [Redirections](../recherche-et-pertinence/redirections) | Envoyer certaines recherches vers une page |
-| **Recommandations** | [Résultats personnalisés](../recherche-et-pertinence/resultats-personnalises) | Produits affichés en premier, seuls ou exclus pour certaines recherches |
-|  | [Filtres par page](../recherche-et-pertinence/filtres-par-page) | Résultats selon la **page du site** (adresse), sans mot-clé : uniquement certains produits, filtre pré-coché retirable, ou exclusion |
-|  | [Bannières](../recommandations/bannieres) | Image ou code HTML en haut des résultats |
+| **Recommandations** | [Bannières](../recommandations/bannieres) | Image ou code HTML en haut des résultats |
 |  | [Popins](../recommandations/popins) | Fenêtre affichée sur les pages du site choisies (accueil, adresses), avec période, délai, fréquence et statistiques ; ciblage selon la provenance du visiteur |
 |  | [Carrousels](../recommandations/carrousels) | Bandeaux de produits qui défilent : produits manuels, automatiques, similaires, personnalisés, tendances, achetés ensemble, aussi regardés, page panier (livraison offerte) ; ciblage selon la provenance ; apprentissage par les clics |
 |  | [Campagnes](../recommandations/campagnes) | Produits à pousser sur une période (choisis un par un ou par règles) : clics, affichages, paniers, commandes et chiffre d'affaires par produit et par emplacement, comparés à la période précédente |

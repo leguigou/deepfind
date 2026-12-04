@@ -214,7 +214,7 @@ Ajoutez ensuite les lignes de `deploy/crontab` dans la crontab de `www-data` (`c
 Le code exact (avec votre clé et le bon numéro de version) est donné dans **Paramètres › Intégration › Layers › Code à ajouter sur le site**. Sur Magento, ajoutez-le avant `</body>`, par exemple dans *Contenu › Design › Configuration › HTML Head › Scripts et feuilles de style* ou dans un bloc du thème :
 
 ```html
-<script src="https://search.example.com/widget/deepfind.js?v=44" defer
+<script src="https://search.example.com/widget/deepfind.js?v=45" defer
   data-key="pk_VOTRE_CLE_PUBLIQUE"
   data-lang="fr"
   data-input="#search"
@@ -224,7 +224,7 @@ Le code exact (avec votre clé et le bon numéro de version) est donné dans **P
 **Fonctionnement**
 - **Activation** : au chargement, le widget demande à l'API (`/api/v1/config`) si le projet de la clé est actif, et récupère l'affichage choisi dans l'extranet (layer actif, filtres, tris). Il ne prend la main que si le projet est actif. **Projet désactivé** ou **API injoignable** : rien n'est modifié, la recherche d'origine du site fonctionne normalement. La réponse est gardée 1 min par le navigateur et 5 min dans la session du visiteur : un changement dans l'extranet arrive sur le site en 5 minutes au plus.
 - **Affichage** : selon le layer actif (section 7) : sous la barre de recherche (par défaut), plein écran, flottant ou intégré dans un bloc de la page.
-- **Touche Entrée** : ouvre la page de résultats du site, ou, si ce réglage est désactivé (Paramètres › Paramètres › Widget sur le site), laisse seulement la fenêtre DeepFind. `data-enter="off"` / `"on"` force le comportement sur une page.
+- **Touche Entrée** (Paramètres › Paramètres › Widget sur le site), au choix : **ouvrir la page de résultats du site** (par défaut), **rester dans la fenêtre DeepFind**, ou **lancer un autre layer** (ex. un layer « Intégré » à la place du contenu de la page) **sur la page en cours** ou **sur la page de résultats du site** (son adresse s'ouvre avec `#df-search=…` et DeepFind y lance le layer). Le bouton loupe du site ouvre toujours la page de résultats. `data-enter="off"` / `"on"` force la fenêtre DeepFind / la page de résultats sur une page (widget `?v=45` ou plus récent pour « autre layer »).
 - **Autocomplétion d'origine du site** (panneau Magento « Suggestions de recherche », Amasty, Mirasvit, Smile ElasticSuite…) : bloquée par défaut, pour que deux fenêtres ne s'ouvrent pas en même temps. Le réglage « Bloquer l'autocomplétion d'origine » (Paramètres › Paramètres › Widget sur le site) la réactive. Sur le script, `data-native="keep"` (laisser) ou `data-native="block"` (bloquer) est prioritaire sur ce réglage. Si un autre panneau apparaît encore, ajoutez son sélecteur : `data-hide=".mon-panneau"`.
 - **Fonctions** : attente de 180 ms après la frappe, annulation des requêtes dépassées, cache local, chargement au défilement, filtres (marques, catégories, attributs, prix avec curseur, en stock, en promotion), blocs de filtres repliables, tris, articles de blog, redirections, bannières, touche Échap, version mobile avec bouton « Filtres ».
 - **Clics** : chaque ouverture d'un produit, d'un article ou d'une bannière depuis la fenêtre (clic, Ctrl/Cmd + clic, clic molette) est mesurée (`sendBeacon`), sans cookie, avec un identifiant aléatoire créé à chaque chargement de page. Les clics des 30 derniers jours entrent dans le score métier.
@@ -247,7 +247,7 @@ Le code exact (avec votre clé et le bon numéro de version) est donné dans **P
 | `data-currency`, `data-locale` | Format des prix (`EUR`, `fr-FR` par défaut) |
 | `data-min-chars`, `data-page-size` | Caractères avant recherche, produits chargés à la fois (sinon : réglages du layer) |
 
-> Après une mise à jour du widget, changez le numéro `?v=` (ex. `?v=43` en `?v=44`) pour forcer le rechargement par les navigateurs. Le numéro à jour est toujours celui du code donné dans **Intégration**.
+> Après une mise à jour du widget, changez le numéro `?v=` (ex. `?v=45` en `?v=45`) pour forcer le rechargement par les navigateurs. Le numéro à jour est toujours celui du code donné dans **Intégration**.
 
 ## 5. Formats des flux et mapping
 
@@ -398,11 +398,11 @@ L'extranet s'utilise depuis `/admin`, avec le jeton `ADMIN_TOKEN`. La connexion 
 | **Optimisations** | Pertinence de la recherche | Correspondance des mots, importance des champs, bonus « mot au début du nom » (section 8) |
 | | Score métier | Poids des critères, importance face à la pertinence, ruptures en fin de liste, recalcul des scores (section 8) |
 | | Règles de boost | Coefficients appliqués aux produits qui remplissent des conditions (section 8) |
+| | Résultats personnalisés | Produits affichés en premier, seuls ou exclus pour certaines recherches (section 8) |
+| | Filtres par page | Résultats selon la **page du site** (adresse), sans mot-clé : uniquement certains produits, filtre pré-coché retirable, ou exclusion (section 8) |
 | | Synonymes & alias | Une ligne = des mots qui donnent les mêmes résultats, séparés par des virgules (ex. `ecoflow, ecoflau, ecauflo`) ; option « sens unique » (le 1er mot mène aux suivants) ; recherche et modification dans le tableau ; import CSV (`samples/synonymes.csv`). Les produits qui contiennent le mot tapé sortent en premier, ceux trouvés grâce au synonyme ensuite ; l'Aperçu interne indique les synonymes appliqués et s'ils sont actifs dans le moteur ; chaque mot est aussi envoyé sans accent |
 | | Redirections | Envoyer certaines recherches vers une page (section 8) |
-| **Recommandations** | Résultats personnalisés | Produits affichés en premier, seuls ou exclus pour certaines recherches (section 8) |
-| | Filtres par page | Résultats selon la **page du site** (adresse), sans mot-clé : uniquement certains produits, filtre pré-coché retirable, ou exclusion (section 8) |
-| | Bannières | Image ou code HTML en haut des résultats (section 8) |
+| **Recommandations** | Bannières | Image ou code HTML en haut des résultats (section 8) |
 | | Popins | Fenêtre affichée sur les pages du site choisies (accueil, adresses), selon la provenance du visiteur, avec période, délai, fréquence et statistiques (section 8) |
 | | Carrousels | Bandeaux de produits qui défilent, insérés dans un bloc des pages choisies : produits manuels, automatiques, similaires, personnalisés, tendances, achetés ensemble, aussi regardés, page panier (livraison offerte), ciblage selon la provenance, apprentissage par les clics (section 8) |
 | | Libellés produits | Étiquettes (« Promo », « Exclu web »…) sur l'image des produits selon des conditions (comme les boosts) : style CSS avec aperçu en direct, 9 emplacements, priorité par glisser-déposer, nombre maximum par emplacement |
@@ -499,7 +499,7 @@ Le **sélecteur en haut du menu** choisit le projet actif. Un badge en haut à d
 3. Réglez la pertinence, les synonymes, etc. dans Test. Vérifiez le résultat avec l'**aperçu interne** ou la **démo du widget**, qui utilise la clé du projet Test.
 
 **Copier une configuration validée vers Production** : **Projets › Copier sa configuration…**
-1. Choisissez le projet source et le projet cible, puis les éléments à copier : pertinence, paramètres de recherche, synonymes, règles, redirections, règles de boost, mapping et planification des flux. Les URL des flux ne sont copiées que si vous l'activez.
+1. Choisissez le projet source et le projet cible, puis les éléments à copier : pertinence, paramètres de recherche, synonymes, produits désactivés, résultats personnalisés, filtres par page, bannières, popins, carrousels, campagnes, libellés produits, redirections, règles de boost, mapping et planification des flux. Les URL des flux ne sont copiées que si vous l'activez.
 2. **« Voir ce qui va changer »** affiche le résumé des différences.
 3. **« Confirmer »** applique la copie. Une **sauvegarde de la cible** est faite juste avant, et les réglages sont envoyés aux index de la cible tout de suite.
 4. Lancez ensuite un recalcul des scores ou un import si des poids, boosts ou mappings ont changé.
@@ -507,6 +507,16 @@ Le **sélecteur en haut du menu** choisit le projet actif. Un badge en haut à d
 **Ce qui n'est jamais copié** : statistiques, journaux, clics, historique des imports, clés publiques, produits indexés. Les layers, filtres et tris ne font pas encore partie de la copie.
 
 **Sauvegardes** (**Projets**, partie droite) : une sauvegarde est créée automatiquement avant chaque copie, et vous pouvez en créer une à la main. **« Restaurer »** remet la configuration telle qu'elle était (après avoir sauvegardé l'état actuel). **« Télécharger la configuration (JSON) »** permet de l'archiver. Le fichier téléchargé ne contient **aucun identifiant d'accès aux flux** : ni mot de passe, ni en-têtes de jeton, ni nom d'utilisateur, et les secrets écrits dans l'adresse d'un flux (`https://utilisateur:motdepasse@…`, `?token=…`, `?key=…`) sont remplacés par `***`. Les sauvegardes restent sur le serveur, complètes.
+
+**Importer une configuration (JSON)** (**Projets**, à côté de « Télécharger la configuration ») : choisissez un fichier téléchargé depuis DeepFind (ce projet, un autre projet ou une autre installation). **Rien n'est importé à l'ouverture** : une fenêtre présente le contenu du fichier en arborescence, **Tout le fichier › rubrique** (Règles de boost, Filtres par page, Pertinence…) **› élément** (une règle, une bannière, un réglage) **› valeur** (son coefficient, ses termes…).
+- **Comparaison avec le projet** : chaque élément est marqué *nouveau* (absent du projet), *différent* (autre valeur dans le projet) ou *identique*. Un clic sur une valeur affiche la valeur du fichier et, si elle diffère, celle du projet.
+- **Copier** (icône de copie, sur chaque ligne) : la partie choisie (une valeur, un élément entier, une rubrique ou tout le fichier) est copiée dans le presse-papiers.
+- **Importer** (icône de téléchargement, sur chaque ligne) : importe tout de suite la ligne, quel que soit son niveau. Ou cochez plusieurs lignes, puis **Importer la sélection** ; **Tout importer** reprend le fichier entier. Cocher un élément ou une rubrique coche tout ce qu'il contient.
+- **Même nom** : un élément est reconnu par sa langue et son nom (le mot pour un synonyme, le code pour un flux), sans tenir compte des majuscules. S'il existe dans le projet, il est **remplacé** ; sinon il est **ajouté**. Une valeur seule ne s'importe que dans un élément qui existe déjà (sinon : importez l'élément entier).
+- **« Garder les éléments du projet absents du fichier »** (coché par défaut) : une rubrique importée en entier **s'ajoute** à celle du projet. Décoché, elle devient une **copie exacte** du fichier : les éléments du projet absents du fichier sont supprimés (confirmation demandée). Les flux ne sont jamais supprimés.
+- **Sauvegarde automatique** avant chaque import (« Avant import de fichier … » dans Sauvegardes) : **Restaurer** annule l'import.
+- **Jamais importés depuis un fichier** : adresses et identifiants d'accès des flux (le flux du projet garde les siens). Un flux absent du projet est créé **inactif, sans adresse** : renseignez-la dans Catalogues › Flux & mapping. Le contenu HTML (bannières, popins) est nettoyé comme à l'enregistrement, et les liens qui ne sont pas en `http(s)` sont retirés.
+- Après un import de **Pertinence** ou de **Flux**, recalculez les scores (Pertinence › « Enregistrer et recalculer les scores ») ou relancez un import complet. Faites l'essai d'abord dans le projet **Test**.
 
 **Charge sur le serveur** : un projet de test qui indexe tout le catalogue double à peu près la mémoire utilisée par Meilisearch, et ses imports consomment du processeur sur la même machine. Planifiez-les hors des heures de pointe, ou gardez dans Test un flux réduit.
 
@@ -543,8 +553,17 @@ Les valeurs sont envoyées au widget avec sa configuration (visibles sur le site
 Un bloc par thème, une ligne par réglage (valeur par défaut rappelée) :
 - **Anti-robots** (commun à tous les projets) : seuils par IP, blocage automatique, user-agents refusés, IP jamais limitées (section 9).
 - **Recherche** : articles de blog affichés, produits max. par page, cache des réponses, valeurs max. par filtre.
-- **Widget sur le site** : comportement de la touche Entrée, blocage de l'autocomplétion d'origine du site, changement de photo au survol d'un produit (deuxième image, activé par défaut).
-- **Journaux & import** : journalisation des recherches, conservation des journaux, seuil de sécurité des imports complets.
+- **Widget sur le site** : **touche Entrée** (voir ci-dessous), blocage de l'autocomplétion d'origine du site, changement de photo au survol d'un produit (deuxième image, activé par défaut).
+- **Touche Entrée**, trois choix :
+  1. **Ouvrir la page de résultats du site** (par défaut) : la recherche du site s'affiche (ou la page `data-results-url`).
+  2. **Rester dans la fenêtre DeepFind** : les résultats s'affichent tout de suite dans le layer en cours.
+  3. **Lancer un autre layer**, choisi parmi les layers d'Intégration (actif ou non), par exemple « Sous la barre » pendant la saisie puis « Intégré » avec Entrée :
+     - **sur la page en cours** : sans changer de page ; à la fermeture (✕, Échap, champ vidé), le layer habituel reprend ;
+     - **sur la page de résultats du site** : son adresse s'ouvre avec `#df-search=<recherche>` et DeepFind y lance le layer (l'adresse peut être rechargée ou partagée). Si cette page est la page en cours, le layer s'ouvre sans rechargement.
+  - Un layer « Intégré » prend la place du bloc réglé dans le layer (sélecteur CSS) : ce bloc doit exister sur la page où il s'ouvre, sinon l'affichage « Sous la barre » est utilisé.
+  - Une redirection automatique reste prioritaire ; le bouton loupe du site ouvre toujours la page de résultats ; layer supprimé : la fenêtre DeepFind reste affichée (avertissement dans Paramètres). L'état de la recherche dans l'adresse (`#df=`) ne concerne que le layer habituel.
+  - Nécessite le widget `?v=45` ou plus récent (les versions antérieures suivent « page de résultats » ou « fenêtre DeepFind »).
+- **Journaux & import** : journalisation des recherches et seuil de sécurité des imports complets (propres au projet) ; **conservation des journaux** (commune à **tous les projets**, marquée « Tous les projets » : la modifier dans un projet la change partout). Elle s'applique aux recherches, clics, journal de sécurité et statistiques détaillées (termes, produits, parcours) : une durée courte (ex. 10 jours) rend incomplètes les analyses sur 30 jours.
 
 ### Temps réel & charge
 
@@ -759,7 +778,7 @@ Pour des termes de recherche (correspondance exacte ou large), en continu ou sur
 
 ### Filtres par page
 
-**Recommandations › Filtres par page** adapte les résultats à la **page du site** où se trouve le visiteur, sans mot-clé ni période. Exemple : sur les pages dont l'adresse contient `/nautisme/`, ne proposer que la catégorie Nautisme.
+**Optimisations › Filtres par page** adapte les résultats à la **page du site** où se trouve le visiteur, sans mot-clé ni période. Exemple : sur les pages dont l'adresse contient `/nautisme/`, ne proposer que la catégorie Nautisme.
 
 > 💡 Filtrer ou réordonner ? Un **filtre par page** garde ou retire des produits. Pour seulement faire passer des produits **devant** sur certaines pages, en gardant les autres résultats à la suite, utilisez une [règle de boost](#règles-de-boost) avec **Pages du site**.
 

@@ -84,7 +84,10 @@
     <form method="post" action="<?= e(url('/admin/projects/snapshot')) ?>" class="inline-form">
       <?= csrf_field() ?><input name="label" placeholder="Nom de la sauvegarde (facultatif)"><button class="btn btn-sm btn-light">Sauvegarder maintenant</button>
       <a class="btn btn-sm btn-light" href="<?= e(url('/admin/projects/export')) ?>" title="Sans aucun identifiant d'accès aux flux (mots de passe, jetons, utilisateurs masqués)">Télécharger la configuration (JSON)</a>
+      <label class="btn btn-sm btn-light ci-pick">Importer une configuration (JSON)
+        <input type="file" accept=".json,application/json" data-ci-file hidden></label>
     </form>
+    <div class="flash flash-error" data-ci-error hidden></div>
     <table class="table compact">
       <tbody>
       <?php foreach ($snapshots as $s): ?>
@@ -97,3 +100,40 @@
     </table>
   </div>
 </div>
+
+<?php /* Importer une configuration : fenêtre de navigation dans le fichier (public/assets/config-import.js) */ ?>
+<dialog class="modal ci-modal" id="ci-dialog" aria-labelledby="ci-title"
+  data-schema="<?= e(\DeepFind\Text::json(\DeepFind\ConfigImport::schema())) ?>"
+  data-current-url="<?= e(url('/admin/projects/current-config')) ?>" data-import-url="<?= e(url('/admin/projects/import')) ?>"
+  data-project="<?= e(Project::current()['name']) ?>">
+  <div class="modal-head">
+    <div class="modal-title">
+      <h2 id="ci-title">Importer une configuration dans « <?= e(Project::current()['name']) ?> »</h2>
+      <p class="muted small" data-ci-file-info></p>
+    </div>
+    <button type="button" class="icon-btn modal-close" data-dialog-close aria-label="Fermer">✕</button>
+  </div>
+  <div class="ci-tools">
+    <input type="search" data-ci-search placeholder="Rechercher un nom, un réglage, une valeur…" aria-label="Rechercher dans le fichier">
+    <button type="button" class="btn btn-sm btn-light" data-ci-collapse>Tout replier</button>
+  </div>
+  <div class="ci-results" data-ci-results hidden></div>
+  <div class="modal-body ci-body">
+    <p class="muted small ci-legend">
+      <span class="ci-badge ci-new">nouveau</span> absent du projet ·
+      <span class="ci-badge ci-diff">différent</span> autre valeur dans le projet ·
+      <span class="ci-badge ci-same">identique</span> déjà dans le projet.
+      <?= admin_icon('copy') ?> copie la partie dans le presse-papiers ; <?= admin_icon('download') ?> l'importe tout de suite.
+    </p>
+    <ul class="ci-tree" data-ci-tree role="tree" aria-label="Contenu du fichier"></ul>
+  </div>
+  <div class="modal-foot ci-foot">
+    <label class="ci-keep"><input type="checkbox" data-ci-keep checked> Garder les éléments du projet absents du fichier
+      <small class="muted">(décoché : une rubrique importée en entier devient une copie exacte du fichier)</small></label>
+    <span class="muted small" data-ci-count>Aucune sélection</span>
+    <button type="button" class="btn btn-light" data-ci-import-selection disabled>Importer la sélection</button>
+    <button type="button" class="btn" data-ci-import-all>Tout importer</button>
+  </div>
+  <template data-ci-icons><span data-i="copy"><?= admin_icon('copy') ?></span><span data-i="import"><?= admin_icon('download') ?></span><span data-i="chev"><?= admin_icon('chevron-down') ?></span></template>
+</dialog>
+<script src="<?= e(asset('/assets/config-import.js')) ?>"></script>

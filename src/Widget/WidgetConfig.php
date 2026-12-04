@@ -453,7 +453,7 @@ HTML;
     // ------------------------------------------------------------------ Pour le widget
 
     /** Version du widget à charger (paramètre ?v= du code du site et du favori « Tester DeepFind »). */
-    public const WIDGET_VERSION = 44;
+    public const WIDGET_VERSION = 45;
 
     /** Durée de validité d'un favori « Tester DeepFind » (jeton d'aperçu). */
     public const PREVIEW_DAYS = 7;
@@ -480,6 +480,26 @@ HTML;
         }
         $row = Db::one('SELECT * FROM layers WHERE id = ? AND project_id = ?', [(int) $m[2], $pid]);
         return $row ? self::decodeLayer($row) : null;
+    }
+
+    /**
+     * Touche Entrée, pour le widget : action, layer à lancer (réglages complets) et emplacement (here = page en cours,
+     * results = page de résultats du site). Layer supprimé : la fenêtre DeepFind reste affichée (stay).
+     * @return array{action:string, where:string, layer:?array}
+     */
+    public static function enterForWidget(?int $projectId = null): array
+    {
+        $action = Settings::enterAction();
+        $where = Settings::get('widget_enter_where') === 'results' ? 'results' : 'here';
+        $layer = null;
+        if ($action === 'layer') {
+            $row = Db::one('SELECT * FROM layers WHERE id = ? AND project_id = ?', [(int) Settings::get('widget_enter_layer'), $projectId ?? Project::id()]);
+            $layer = $row ? self::decodeLayer($row) : null;
+            if ($layer === null) {
+                $action = 'stay';
+            }
+        }
+        return ['action' => $action, 'where' => $where, 'layer' => $layer ? ['type' => $layer['type'], 'name' => $layer['name']] + $layer['settings'] : null];
     }
 
     /** Partie « affichage » de /api/v1/config ; $preview = jeton d'un favori « Tester DeepFind » (layer choisi au lieu du layer actif). */

@@ -115,7 +115,7 @@ final class ApiController
         unset($data['_cr']);
         $data['took_ms'] = $tookMs;
         \DeepFind\Logging\Metrics::$search = ['cached' => $cached, 'empty' => (int) ($data['total'] ?? 0) === 0];
-        $data['widget'] = ['enter_submit' => Settings::int('widget_enter_submit') === 1];
+        $data['widget'] = ['enter_submit' => Settings::enterAction() === 'results'];
         $data['cached'] = $cached;
         Response::json($data, 200, $cors + ['Cache-Control' => 'private, max-age=30', 'Server-Timing' => 'app;dur=' . $tookMs]);
 
@@ -417,7 +417,7 @@ final class ApiController
                 'blocked' => true,
                 'blocked_display' => $display,
                 'retry_after' => (int) $deny['retry_after'],
-                'enter_submit' => Settings::int('widget_enter_submit') === 1,
+                'enter_submit' => Settings::enterAction() === 'results',
                 'block_native' => Settings::int('widget_block_native') === 1,
             ] + \DeepFind\Widget\WidgetTexts::forWidget($lang) + \DeepFind\Widget\WidgetConfig::forWidget($lang, ''),
                 200, $cors + ['Cache-Control' => 'no-store']);
@@ -429,7 +429,9 @@ final class ApiController
             'blocked_display' => self::blockedDisplay(),
             // jeton du widget : renvoyé dans chaque appel (Sécurité › Contrôle du widget)
             'vt' => \DeepFind\Security\WidgetCheck::issue((string) $key['public_key']),
-            'enter_submit' => Settings::int('widget_enter_submit') === 1,
+            'enter_submit' => Settings::enterAction() === 'results',
+            // touche Entrée (widget 45 et plus) : page de résultats, fenêtre DeepFind ou autre layer (ici ou sur la page de résultats)
+            'enter' => \DeepFind\Widget\WidgetConfig::enterForWidget(),
             // neutraliser l'autocomplétion d'origine du site (data-native="keep" / "block" sur le script reste prioritaire)
             'block_native' => Settings::int('widget_block_native') === 1,
             // deuxième photo du produit au survol de sa carte

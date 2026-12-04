@@ -1677,3 +1677,56 @@ a.kb-item { text-decoration: none; }
   .lb-layout { grid-template-columns: minmax(0, 1fr); }
   .lb-side { position: static; }
 }
+
+/* ---------- Projets › Importer une configuration (fenêtre arborescente) */
+.ci-pick { cursor: pointer; }
+dialog.ci-modal { width: min(1040px, calc(100vw - 32px)); height: calc(100vh - 48px); }
+.ci-modal .ci-tools { display: flex; gap: 10px; align-items: center; padding: 12px 18px 0; }
+.ci-modal .ci-tools input[type=search] { flex: 1; margin: 0; }
+.ci-modal .ci-results { margin: 12px 18px 0; max-height: 160px; overflow: auto; }
+.ci-modal .ci-body { flex: 1; min-height: 0; overflow: auto; padding: 12px 18px; }
+.ci-modal.is-busy { cursor: progress; }
+.ci-modal.is-busy .ci-body, .ci-modal.is-busy .ci-foot { opacity: .6; pointer-events: none; }
+.ci-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.ci-legend .admin-icon { width: 15px; height: 15px; vertical-align: -3px; }
+.ci-tree { list-style: none; margin: 0; padding: 0; }
+.ci-tree .ci-tree { padding-left: 22px; border-left: 1px dashed var(--border); margin-left: 15px; }
+.ci-row { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 2px 6px; border-radius: 8px; }
+.ci-row:hover { background: var(--surface-2); }
+.ci-node.is-hit > .ci-row { background: var(--info-bg); }
+.ci-row input[type=checkbox] { margin: 0; flex: 0 0 auto; width: 16px; height: 16px; }
+.ci-tog { width: 22px; height: 22px; flex: 0 0 22px; display: grid; place-items: center; border: 0; background: none; color: var(--muted); cursor: pointer; padding: 0; }
+.ci-tog .admin-icon { width: 15px; height: 15px; transform: rotate(-90deg); transition: transform .15s; }
+.ci-node.is-open > .ci-row .ci-tog .admin-icon { transform: none; }
+.ci-label { cursor: pointer; font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.ci-leaf .ci-label { font-weight: 500; }
+.ci-lang { margin-left: 6px; font-size: 11px; color: var(--muted); border: 1px solid var(--border); border-radius: 5px; padding: 0 4px; }
+.ci-preview { color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; min-width: 0; flex: 1 1 0;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ci-acts { margin-left: auto; display: inline-flex; gap: 4px; flex: 0 0 auto; }
+.ci-act.is-copied { border-color: var(--ok, #16a34a); color: var(--ok, #16a34a); }
+.ci-badge { font-size: 11px; border-radius: 999px; padding: 1px 8px; white-space: nowrap; border: 1px solid var(--border); flex: 0 0 auto; }
+.ci-badge.ci-new { background: var(--info-bg); color: var(--info); border-color: transparent; }
+.ci-badge.ci-diff { background: var(--warn-bg); color: var(--warn); border-color: transparent; }
+.ci-badge.ci-same { color: var(--muted); }
+.ci-badge.ci-locked { color: var(--muted); font-style: italic; }
+.ci-value { margin: 2px 0 8px 52px; }
+.ci-value pre { max-height: 260px; overflow: auto; margin: 2px 0 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ci-value pre.ci-cur { opacity: .75; }
+.ci-foot { flex-wrap: wrap; align-items: center; }
+.ci-keep { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 auto 0 0; font-weight: 500; }
+.ci-keep input { margin: 0; }
+@media (max-width: 640px) {
+  .ci-preview { display: none; }
+  .ci-tree .ci-tree { padding-left: 10px; margin-left: 8px; }
+  .ci-value { margin-left: 8px; }
+}
+.st-global { margin-left: 2px; font-size: 11px; padding: 1px 7px; vertical-align: 1px; white-space: nowrap; }
+/* Paramètres › Touche Entrée : layer et emplacement visibles seulement pour « Lancer un autre layer » */
+.st-enter .choice { margin: 0; }
+.st-enter-layer { display: grid; gap: 8px; padding: 12px 14px; border: 1px dashed var(--border); border-radius: 12px; }
+.st-enter:not(:has(input[name=widget_enter_action][value=layer]:checked)) .st-enter-layer { display: none; }
+.st-enter-layer select { margin: 0; max-width: 520px; }
+.st-enter-layer label[for] { font-weight: 600; margin: 0; }
+.st-enter-where { display: grid; gap: 6px; margin-top: 4px; }
+.st-enter-where .radio-line { display: flex; gap: 10px; margin: 0 !important; font-weight: 400; }

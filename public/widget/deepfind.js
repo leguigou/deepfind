@@ -59,6 +59,10 @@
     hoverImage: true
   };
   var enterSubmit = cfg.enter !== null ? cfg.enter : true;
+  // Touche Entrée (Paramètres › Widget sur le site) : {action: results|stay|layer, where: here|results, layer} ; null = enterSubmit seul
+  var enterCfg = null;
+  var enterActive = false; // layer de la touche Entrée affiché (le layer habituel revient à la fermeture)
+  var savedLayer = null;
   var noAudience = ds.demo === '1'; // page Démo ou aperçu : pas de mesure d'audience (complété plus bas)
   // Panneaux d'autocomplétion connus (Magento Luma / Hyvä, Amasty, Mirasvit, Smile ElasticSuite) : masqués si présents
   var NATIVE_PANELS = '#search_autocomplete, .search-autocomplete, .amsearch-results, .amsearch-wrapper-block .amsearch-results, '
@@ -221,7 +225,7 @@
   head.appendChild(tools);
   var notice = el('div', 'df-notice');
   notice.hidden = true;
-  // Filtre pré-coché d'un filtre par page (extranet › Recommandations › Filtres par page) : le visiteur peut le retirer
+  // Filtre pré-coché d'un filtre par page (extranet › Optimisations › Filtres par page) : le visiteur peut le retirer
   var pageBar = el('div', 'df-pagefilter');
   pageBar.hidden = true;
   var grid = el('div', 'df-grid');
@@ -1061,10 +1065,10 @@
       }
     }
   }
-  function close() {
+  function close(switching) {
     var wasOpen = !overlay.hidden;
-    // fenêtre fermée après une recherche, sans clic sur un résultat (parcours d'achat)
-    if (wasOpen && searchedSinceOpen && !clickedSinceSearch && state.q.length >= cfg.minChars) { sendEvent('close', { q: state.q }); }
+    // fenêtre fermée après une recherche, sans clic sur un résultat (parcours d'achat) ; pas lors d'un changement de layer (touche Entrée)
+    if (wasOpen && switching !== true && searchedSinceOpen && !clickedSinceSearch && state.q.length >= cfg.minChars) { sendEvent('close', { q: state.q }); }
     searchedSinceOpen = false;
     overlay.hidden = true;
     placeClose();
@@ -1078,6 +1082,8 @@
     }
     if (wasOpen && usesBar() && activeInput) { activeInput.value = barInput.value; }
     clearUrlState();
+    // layer de la touche Entrée fermé : le layer habituel reprend pour la saisie suivante
+    if (switching !== true) { leaveEnterLayer(); }
   }
   function setFiltersOpen(isOpen, restoreFocus) {
     layer.classList.toggle('df-side-open', isOpen);
@@ -1138,7 +1144,15 @@
       // Redirection automatique : prioritaire, même si la touche Entrée n'ouvre pas la page de résultats
       var typed = ev.target.value.trim();
       if (state.redirect && state.redirectAuto && typed === state.q) { ev.preventDefault(); openRedirect(); return; }
-      if (!enterSubmit) {
+      if (enterMode() === 'layer') {
+        // autre layer : sur la page de résultats du site (adresse + #df-search=…), sinon sur la page en cours
+        ev.preventDefault();
+        if (typed.length < cfg.minChars) { return; }
+        if (enterCfg.where === 'results' && goToResults(ev.target, '#df-search=' + encodeURIComponent(typed))) { return; }
+        enterLayerSearch(typed);
+        return;
+      }
+      if (enterMode() === 'stay') {
         // Entrée désactivée : on reste sur la fenêtre DeepFind (recherche lancée tout de suite)
         ev.preventDefault();
         var q = ev.target.value.trim();
@@ -1168,7 +1182,7 @@
     window.location.href = state.redirect;
   }
 
-  function goToResults(input) {
+  function goToResults(input, hash) {
     var q = input.value.trim();
     if (!q) { return false; }
     var url = '';
@@ -1184,8 +1198,68 @@
         url = u.toString();
       } catch (e) { url = ''; }
     }
+    if (url && hash) {
+      // page de résultats = page en cours : pas de rechargement, le layer s'ouvre ici
+      try {
+        var target = new URL(url, window.location.href);
+        if (target.pathname === location.pathname && target.search === location.search) { return false; }
+        target.hash = hash.replace(/^#/, ''); // remplace l'éventuel « # » de l'adresse du formulaire (action="#")
+        url = target.toString();
+      } catch (e) { return false; }
+    }
     if (url) { window.location.href = url; }
     return !!url;
+  }
+
+  // ------------------------------------------------------------------ Touche Entrée : autre layer
+  // results : page de résultats du site ; stay : fenêtre DeepFind ; layer : layer choisi dans l'extranet (le layer en cours s'il est déjà affiché)
+  function enterMode() {
+    if (cfg.enter !== null) { return cfg.enter ? 'results' : 'stay'; } // data-enter sur la balise du widget : prioritaire
+    if (enterCfg && enterCfg.action === 'layer') { return enterCfg.layer && !enterActive ? 'layer' : 'stay'; }
+    if (enterCfg && (enterCfg.action === 'results' || enterCfg.action === 'stay')) { return enterCfg.action; }
+    return enterSubmit ? 'results' : 'stay';
+  }
+  var LAYER_KEYS = ['type', 'container', 'urlState', 'gap', 'minChars', 'logo', 'colors', 'maxWidth', 'maxWidthUnit', 'pageSize', 'pageSizeMobile',
+    'colsDesktop', 'colsMobile', 'customCss', 'customCssMobile', 'cardTemplateDesktop', 'cardTemplateMobile', 'cardLink'];
+  function useEnterLayer() {
+    if (enterActive || !enterCfg || !enterCfg.layer || !TYPES[enterCfg.layer.type]) { return false; }
+    if (!overlay.hidden) { close(true); }
+    savedLayer = {};
+    LAYER_KEYS.forEach(function (k) { savedLayer[k] = cfg[k]; });
+    layerCfg(enterCfg.layer, false);
+    enterActive = true;
+    host = null;
+    applyLook();
+    watchMore();
+    return true;
+  }
+  function leaveEnterLayer() {
+    if (!enterActive) { return; }
+    enterActive = false;
+    LAYER_KEYS.forEach(function (k) { cfg[k] = savedLayer[k]; });
+    host = null;
+    applyLook();
+    watchMore();
+    if (location.hash.indexOf('#df-search=') === 0) {
+      try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) { /* ignoré */ }
+    }
+  }
+  function enterLayerSearch(q) {
+    clearTimeout(timer);
+    useEnterLayer();
+    if (q !== state.q) { resetFilters(); state.q = q; }
+    open();
+    search(false);
+  }
+  // page ouverte par la touche Entrée d'une autre page (ou rechargée) : #df-search=<recherche>
+  function enterFromHash() {
+    if (location.hash.indexOf('#df-search=') !== 0 || !enterCfg || enterCfg.action !== 'layer' || !enterCfg.layer) { return; }
+    var q = '';
+    try { q = decodeURIComponent(location.hash.slice(11)).trim().slice(0, 200); } catch (e) { return; }
+    if (q.length < cfg.minChars) { return; }
+    var input = document.querySelector(cfg.input);
+    if (input) { activeInput = input; input.value = q; }
+    enterLayerSearch(q);
   }
 
   function bind(input) {
@@ -1249,7 +1323,7 @@
   // ------------------------------------------------------------------ État dans l'URL (réglage du layer)
   // #df=<JSON> : recherche, tri, filtres ; remplacé sans créer d'entrée d'historique, retiré à la fermeture
   function saveUrlState() {
-    if (!cfg.urlState || !window.history || !history.replaceState) { return; }
+    if (!cfg.urlState || enterActive || !window.history || !history.replaceState) { return; }
     var st = { q: state.q };
     if (state.sort !== 'relevance') { st.s = state.sort; }
     var f = {};
@@ -1290,8 +1364,16 @@
 
   // Réglages de l'extranet appliqués à l'interface : libellés et visibilité de « En stock » / « En promotion », tris
   function applyDisplay() {
+    applyLook();
+    applyControls();
+  }
+  // apparence du layer (type, largeur, colonnes, couleurs, logo, CSS) : rejouable quand la touche Entrée change de layer
+  function applyLook() {
     overlay.className = 'df-overlay df-type-' + cfg.type;
     bar.hidden = !usesBar();
+    ['--df-width', '--df-cols', '--df-accent', '--df-on-accent', '--df-text'].forEach(function (p) { overlay.style.removeProperty(p); });
+    Array.prototype.forEach.call(overlay.querySelectorAll('.df-logo'), function (n) { n.remove(); });
+    Array.prototype.forEach.call(document.querySelectorAll('style[data-deepfind="custom"]'), function (n) { n.remove(); });
     if (cfg.maxWidth) { overlay.style.setProperty('--df-width', cfg.maxWidth + cfg.maxWidthUnit); }
     if (cfg.colsDesktop) { overlay.style.setProperty('--df-cols', String(cfg.colsDesktop)); overlay.classList.add('df-has-cols'); }
     overlay.style.setProperty('--df-cols-m', String(cfg.colsMobile || 2));
@@ -1318,6 +1400,8 @@
       st.textContent = css;
       document.head.appendChild(st);
     }
+  }
+  function applyControls() {
     setupSorts();
     if (cfg.filters) {
       // « En stock » / « En promotion » : masqués s'ils ne sont pas ajoutés (ou désactivés) dans l'extranet
@@ -1348,6 +1432,24 @@
     loader.textContent = t.loading;
   }
 
+  // Chargement de la suite des résultats : layer intégré, la page défile (et non le panneau) ; recréé si le layer change
+  var moreObserver = null;
+  var scrollTarget = null;
+  function onScrollMore() { if (state.hasMore && !state.loading && needMore()) { search(true); } }
+  function watchMore() {
+    if ('IntersectionObserver' in window) {
+      if (moreObserver) { moreObserver.disconnect(); }
+      moreObserver = new IntersectionObserver(function (entries) {
+        if (entries[0].isIntersecting && state.hasMore && !state.loading) { search(true); }
+      }, { root: cfg.type === 'embedded' ? null : main, rootMargin: '600px 0px' });
+      moreObserver.observe(sentinel);
+    } else {
+      if (scrollTarget) { scrollTarget.removeEventListener('scroll', onScrollMore); }
+      scrollTarget = cfg.type === 'embedded' ? window : main;
+      scrollTarget.addEventListener('scroll', onScrollMore);
+    }
+  }
+
   function init() {
     refreshTexts();
     applyDisplay();
@@ -1374,17 +1476,11 @@
     filtersBtn.addEventListener('click', function () { setFiltersOpen(true); });
     barInput.addEventListener('input', onInput);
     barInput.addEventListener('keydown', handlers.keydown);
-    if ('IntersectionObserver' in window) {
-      // Layer intégré : la page défile (et non le panneau)
-      new IntersectionObserver(function (entries) {
-        if (entries[0].isIntersecting && state.hasMore && !state.loading) { search(true); }
-      }, { root: cfg.type === 'embedded' ? null : main, rootMargin: '600px 0px' }).observe(sentinel);
-    } else {
-      (cfg.type === 'embedded' ? window : main).addEventListener('scroll', function () {
-        if (state.hasMore && !state.loading && needMore()) { search(true); }
-      });
-    }
+    watchMore();
     restoreUrlState();
+    enterFromHash();
+    // même page de résultats, autre recherche (Entrée depuis la page de résultats elle-même) : pas de rechargement
+    window.addEventListener('hashchange', enterFromHash);
     pageReady = true;
     schedulePopins();
     startCarousels();
@@ -2131,7 +2227,7 @@
   function writeCfg(c) {
     if (preview) { return; } // ne pas mélanger l'aperçu avec la configuration du site
     try {
-      window.sessionStorage.setItem(cfgKey, JSON.stringify({ enabled: !!c.enabled, enter_submit: c.enter_submit !== false, block_native: c.block_native !== false, hover_image: c.hover_image !== false, audience: c.audience || false,
+      window.sessionStorage.setItem(cfgKey, JSON.stringify({ enabled: !!c.enabled, enter_submit: c.enter_submit !== false, enter: c.enter || null, block_native: c.block_native !== false, hover_image: c.hover_image !== false, audience: c.audience || false,
         layer: c.layer || null, filters: c.filters || null, sorts: c.sorts || null, popins: Array.isArray(c.popins) ? c.popins : [],
         carousels: c.carousels === true, personal: typeof c.personal === 'string' ? c.personal : 'consent',
         journey: c.journey === true, events: c.events === true, commerce: c.commerce || false,
@@ -2148,6 +2244,10 @@
     if (c.blocked) { if (cfg.blockedDisplay === 'native') { retire(c.retry_after); } else { blockedMsg = true; } }
     applyTexts(c);
     if (cfg.enter === null && c.enter_submit !== undefined) { enterSubmit = c.enter_submit !== false; }
+    if (c.enter && typeof c.enter === 'object' && !enterActive) {
+      enterCfg = { action: String(c.enter.action || ''), where: c.enter.where === 'results' ? 'results' : 'here',
+        layer: c.enter.layer && TYPES[c.enter.layer.type] ? c.enter.layer : null };
+    }
     // photo au survol : réglage de l'extranet (Paramètres › Widget sur le site), appliqué aux cartes affichées ensuite
     if (c.hover_image !== undefined) { cfg.hoverImage = c.hover_image !== false; }
     // libellés produits : définitions et style, appliqués aux cartes affichées ensuite
@@ -2170,35 +2270,36 @@
     if (started) { return; }
     if (ds.native !== 'keep' && ds.native !== 'block' && c.block_native !== undefined) { cfg.blockNative = c.block_native !== false; }
     if (ds.native === 'block') { cfg.blockNative = true; }
-    var l = c.layer;
-    if (l && TYPES[l.type]) {
-      cfg.type = l.type;
-      if (l.input && !demo) { cfg.input = l.input; } // page Démo : son propre champ de recherche
-      cfg.container = l.container || '';
-      cfg.urlState = !!l.url_state;
-      if (l.type === 'below' && ds.gap === undefined && l.gap !== undefined) { cfg.gap = parseInt(l.gap, 10) || 0; }
-      if (l.type === 'embedded' && !cfg.container) { cfg.type = 'below'; }
-      if (ds.minChars === undefined && l.min_chars) { cfg.minChars = Math.max(1, parseInt(l.min_chars, 10) || 2); }
-      cfg.logo = safeUrl(l.logo);
-      cfg.colors = { primary: l.color_primary, contrast: l.color_contrast, text: l.color_text };
-      // largeur maximale : % de l'écran (ou du bloc pour Intégré) ou pixels
-      cfg.maxWidth = l.type !== 'fullscreen' && l.max_width > 0 ? parseInt(l.max_width, 10) : 0;
-      cfg.maxWidthUnit = l.max_width_unit === 'px' ? 'px' : '%';
-      // nombre de produits (Personnalisation avancée) : chargés à la fois (data-page-size prioritaire) et par ligne
-      if (ds.pageSize === undefined) {
-        if (l.per_page_desktop) { cfg.pageSize = Math.min(48, Math.max(4, parseInt(l.per_page_desktop, 10) || 20)); }
-        if (l.per_page_mobile) { cfg.pageSizeMobile = Math.min(48, Math.max(4, parseInt(l.per_page_mobile, 10) || 20)); }
-      }
-      cfg.colsDesktop = Math.min(8, Math.max(0, parseInt(l.cols_desktop, 10) || 0));
-      cfg.colsMobile = Math.min(3, Math.max(1, parseInt(l.cols_mobile, 10) || 2));
-      cfg.customCss = typeof l.css === 'string' ? l.css : '';
-      cfg.customCssMobile = typeof l.css_mobile === 'string' ? l.css_mobile : '';
-      cfg.cardTemplateDesktop = typeof l.card_template === 'string' ? l.card_template : '';
-      cfg.cardTemplateMobile = typeof l.card_template_mobile === 'string' ? l.card_template_mobile : '';
-      cfg.cardLink = typeof l.card_link === 'string' ? l.card_link : '';
-    }
+    if (c.layer && TYPES[c.layer.type]) { layerCfg(c.layer, true); }
     if (Array.isArray(c.filters)) { cfg.filters = c.filters; }
     if (c.sorts && Array.isArray(c.sorts.items)) { cfg.sorts = c.sorts; }
+  }
+  // Réglages d'un layer de l'extranet appliqués au widget ; initial = layer actif au démarrage (champ de recherche compris)
+  function layerCfg(l, initial) {
+    cfg.type = l.type;
+    if (initial && l.input && !demo) { cfg.input = l.input; } // page Démo : son propre champ de recherche
+    cfg.container = l.container || '';
+    cfg.urlState = !!l.url_state;
+    if (l.type === 'below' && ds.gap === undefined && l.gap !== undefined) { cfg.gap = parseInt(l.gap, 10) || 0; }
+    if (l.type === 'embedded' && !cfg.container) { cfg.type = 'below'; }
+    if (ds.minChars === undefined && l.min_chars) { cfg.minChars = Math.max(1, parseInt(l.min_chars, 10) || 2); }
+    cfg.logo = safeUrl(l.logo);
+    cfg.colors = { primary: l.color_primary, contrast: l.color_contrast, text: l.color_text };
+    // largeur maximale : % de l'écran (ou du bloc pour Intégré) ou pixels
+    cfg.maxWidth = l.type !== 'fullscreen' && l.max_width > 0 ? parseInt(l.max_width, 10) : 0;
+    cfg.maxWidthUnit = l.max_width_unit === 'px' ? 'px' : '%';
+    // nombre de produits (Personnalisation avancée) : chargés à la fois (data-page-size prioritaire) et par ligne
+    if (ds.pageSize === undefined) {
+      if (l.per_page_desktop) { cfg.pageSize = Math.min(48, Math.max(4, parseInt(l.per_page_desktop, 10) || 20)); }
+      if (l.per_page_mobile) { cfg.pageSizeMobile = Math.min(48, Math.max(4, parseInt(l.per_page_mobile, 10) || 20)); }
+    }
+    cfg.colsDesktop = Math.min(8, Math.max(0, parseInt(l.cols_desktop, 10) || 0));
+    cfg.colsMobile = Math.min(3, Math.max(1, parseInt(l.cols_mobile, 10) || 2));
+    cfg.customCss = typeof l.css === 'string' ? l.css : '';
+    cfg.customCssMobile = typeof l.css_mobile === 'string' ? l.css_mobile : '';
+    cfg.cardTemplateDesktop = typeof l.card_template === 'string' ? l.card_template : '';
+    cfg.cardTemplateMobile = typeof l.card_template_mobile === 'string' ? l.card_template_mobile : '';
+    cfg.cardLink = typeof l.card_link === 'string' ? l.card_link : '';
   }
   function fetchCfg() {
     var sp = new URLSearchParams();
