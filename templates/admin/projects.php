@@ -80,24 +80,46 @@
 
   <div class="card">
     <h3>Sauvegardes de « <?= e(Project::current()['name']) ?> »</h3>
-    <p class="muted small">Une sauvegarde est créée automatiquement avant chaque copie vers ce projet. Restaurer remet la configuration (pertinence, synonymes, règles, redirections, boosts, mapping et planification des flux) telle qu'elle était.</p>
-    <form method="post" action="<?= e(url('/admin/projects/snapshot')) ?>" class="inline-form">
-      <?= csrf_field() ?><input name="label" placeholder="Nom de la sauvegarde (facultatif)"><button class="btn btn-sm btn-light">Sauvegarder maintenant</button>
-      <a class="btn btn-sm btn-light" href="<?= e(url('/admin/projects/export')) ?>" title="Sans aucun identifiant d'accès aux flux (mots de passe, jetons, utilisateurs masqués)">Télécharger la configuration (JSON)</a>
-      <label class="btn btn-sm btn-light ci-pick">Importer une configuration (JSON)
-        <input type="file" accept=".json,application/json" data-ci-file hidden></label>
-    </form>
-    <div class="flash flash-error" data-ci-error hidden></div>
-    <table class="table compact">
-      <tbody>
-      <?php foreach ($snapshots as $s): ?>
-        <tr><td>#<?= (int) $s['id'] ?></td><td><?= e($s['label']) ?></td><td><?= fmt_dt($s['created_at']) ?></td>
-          <td class="actions"><form method="post" action="<?= e(url('/admin/projects/restore')) ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $s['id'] ?>">
-            <button class="btn btn-sm btn-light" data-confirm="Restaurer la sauvegarde #<?= (int) $s['id'] ?> sur « <?= e(Project::current()['name']) ?> » ?">Restaurer</button></form></td></tr>
-      <?php endforeach; ?>
-      <?php if (!$snapshots): ?><tr><td class="muted">Aucune sauvegarde.</td></tr><?php endif; ?>
-      </tbody>
-    </table>
+    <p class="muted small">Une sauvegarde est créée automatiquement avant chaque copie ou import vers ce projet. Restaurer remet la configuration (pertinence, synonymes, règles, redirections, boosts, mapping et planification des flux) telle qu'elle était.</p>
+
+    <div class="bk-section">
+      <strong class="bk-label">Nouvelle sauvegarde</strong>
+      <form method="post" action="<?= e(url('/admin/projects/snapshot')) ?>" class="bk-row">
+        <?= csrf_field() ?>
+        <input name="label" placeholder="Nom (facultatif), ex. avant soldes" aria-label="Nom de la sauvegarde" maxlength="120">
+        <button class="btn btn-sm"><?= admin_icon('archive') ?> Sauvegarder maintenant</button>
+      </form>
+    </div>
+
+    <div class="bk-section">
+      <strong class="bk-label">Fichier de configuration (JSON)</strong>
+      <div class="bk-files">
+        <a class="btn btn-sm btn-light" href="<?= e(url('/admin/projects/export')) ?>"><?= admin_icon('download') ?> Télécharger</a>
+        <label class="btn btn-sm btn-light ci-pick"><?= admin_icon('upload') ?> Importer…
+          <input type="file" accept=".json,application/json" data-ci-file hidden></label>
+      </div>
+      <small class="muted">Le fichier ne contient aucun identifiant d'accès aux flux (mots de passe, jetons). À l'import, vous choisissez ce qui est repris.</small>
+      <div class="flash flash-error" data-ci-error hidden></div>
+    </div>
+
+    <div class="bk-section">
+      <strong class="bk-label">Historique</strong>
+      <?php if ($snapshots): ?>
+        <ul class="bk-list">
+        <?php foreach ($snapshots as $s): ?>
+          <li class="bk-item">
+            <span class="bk-icon"><?= admin_icon('history') ?></span>
+            <span class="bk-text"><strong><?= e($s['label'] !== '' ? $s['label'] : 'Sauvegarde #' . (int) $s['id']) ?></strong>
+              <small class="muted">#<?= (int) $s['id'] ?> · <?= fmt_dt($s['created_at']) ?></small></span>
+            <form method="post" action="<?= e(url('/admin/projects/restore')) ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $s['id'] ?>">
+              <button class="btn btn-sm btn-light" data-confirm="Restaurer la sauvegarde #<?= (int) $s['id'] ?> sur « <?= e(Project::current()['name']) ?> » ? L'état actuel est sauvegardé avant.">Restaurer</button></form>
+          </li>
+        <?php endforeach; ?>
+        </ul>
+      <?php else: ?>
+        <p class="muted small">Aucune sauvegarde pour l'instant.</p>
+      <?php endif; ?>
+    </div>
   </div>
 </div>
 
