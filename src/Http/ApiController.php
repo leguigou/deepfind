@@ -434,6 +434,8 @@ final class ApiController
             'enter' => \DeepFind\Widget\WidgetConfig::enterForWidget(),
             // page de résultats du site (Paramètres) : utilisée si le code du site n'a pas data-results-url
             'results_url' => Settings::get('widget_results_url'),
+            // bouton « Tout voir » : page de résultats, comme la touche Entrée, ou masqué
+            'see_all' => in_array(Settings::get('widget_see_all'), ['results', 'enter', 'hidden'], true) ? Settings::get('widget_see_all') : 'results',
             // neutraliser l'autocomplétion d'origine du site (data-native="keep" / "block" sur le script reste prioritaire)
             'block_native' => Settings::int('widget_block_native') === 1,
             // deuxième photo du produit au survol de sa carte

@@ -44,6 +44,9 @@ final class SettingsController
                 Settings::set('widget_results_url', $url);
             }
         }
+        if (in_array($_POST['widget_see_all'] ?? '', ['results', 'enter', 'hidden'], true)) {
+            Settings::set('widget_see_all', (string) $_POST['widget_see_all']);
+        }
         if (!in_array($action, ['results', 'stay', 'layer'], true)) {
             return;
         }

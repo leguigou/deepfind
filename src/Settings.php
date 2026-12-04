@@ -80,6 +80,8 @@ final class Settings
         'widget_enter_where' => 'here',
         // adresse de la page de résultats du site (la recherche est ajoutée à la fin) ; data-results-url du code du site prioritaire
         'widget_results_url' => '',
+        // bouton « Tout voir » : results (page de résultats du site), enter (comme la touche Entrée), hidden (masqué)
+        'widget_see_all' => 'results',
         'widget_block_native' => '1',
         'widget_hover_image' => '1',
         // Notifications (Paramètres › Notifications) : invitation à s'abonner et réglages de l'envoi

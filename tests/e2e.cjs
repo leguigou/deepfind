@@ -1706,6 +1706,7 @@ fs.mkdirSync(OUT, { recursive: true });
   await page.check('input[name=widget_enter_action][value=layer]');
   await page.selectOption('select[name=widget_enter_layer]', enId);
   await page.check('input[name=widget_enter_where][value=here]');
+  await page.check('input[name=widget_see_all][value=enter]');
   await page.locator('[data-st-enter]').screenshot({ path: OUT + '/parametres-touche-entree.png' });
   await page.click('form.st .st-foot button.btn');
   check('touche Entrée : « autre layer » enregistré', await page.isChecked('input[name=widget_enter_action][value=layer]')
@@ -1726,6 +1727,14 @@ fs.mkdirSync(OUT, { recursive: true });
   check('touche Entrée : layer intégré lancé sur la page en cours (contenu du bloc remplacé)', !enBefore.includes('df-type-embedded')
     && page.url().endsWith('/admin/demo') && await page.locator('main#maincontent > [data-df-hidden]').count() > 0, enBefore);
   await page.screenshot({ path: OUT + '/touche-entree-layer-integre.png', fullPage: false });
+  await page.click('.df-overlay .df-close');
+  // « Tout voir » réglé « comme la touche Entrée » : lance le même layer
+  await page.fill('#search', 'palmes');
+  await page.waitForSelector('.df-overlay.df-type-below:not([hidden]) .df-see-all:not([hidden])');
+  await page.click('.df-overlay .df-see-all');
+  await page.waitForSelector('main#maincontent > .df-overlay.df-type-embedded:not([hidden]) .df-card');
+  check('« Tout voir » comme la touche Entrée : layer intégré lancé, bouton masqué dans ce layer', page.url().endsWith('/admin/demo')
+    && !(await page.isVisible('.df-overlay .df-see-all')));
   await page.click('.df-overlay .df-close');
   check('touche Entrée : fermeture = layer habituel de retour', (await page.getAttribute('.df-overlay', 'class')) === enBefore
     && await page.locator('main#maincontent > [data-df-hidden]').count() === 0, await page.getAttribute('.df-overlay', 'class'));
@@ -1755,6 +1764,14 @@ fs.mkdirSync(OUT, { recursive: true });
     && page.url().includes('/admin/demo?depuis=reglage&q=masque#df-search=masque')
     && await page.inputValue('#search') === 'masque', enDiag);
   await page.goto(BASE + '/admin/settings');
+  await page.check('input[name=widget_see_all][value=hidden]');
+  await page.click('form.st .st-foot button.btn');
+  await enDemo('/admin/demo');
+  await page.fill('#search', 'palme');
+  await page.waitForSelector('.df-overlay:not([hidden]) .df-card');
+  check('« Tout voir » masqué si choisi', !(await page.isVisible('.df-overlay .df-see-all')));
+  await page.goto(BASE + '/admin/settings');
+  await page.check('input[name=widget_see_all][value=results]');
   await page.check('input[name=widget_enter_action][value=results]');
   await page.fill('input[name=widget_results_url]', '');
   await page.click('form.st .st-foot button.btn');

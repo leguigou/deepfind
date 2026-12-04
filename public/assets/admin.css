@@ -1731,6 +1731,8 @@ dialog.ci-modal { width: min(1040px, calc(100vw - 32px)); height: calc(100vh - 4
 .st-enter-where { display: grid; gap: 6px; margin-top: 4px; }
 .st-enter-where .radio-line { display: flex; gap: 10px; margin: 0 !important; font-weight: 400; }
 .st-enter-url { display: grid; gap: 6px; }
+.st-see-all { display: grid; gap: 6px; padding-top: 6px; }
+.st-see-all .radio-line { display: flex; gap: 10px; margin: 0 !important; font-weight: 400; }
 .st-enter-url label { font-weight: 600; margin: 0; }
 .st-enter-url input { margin: 0; max-width: 620px; }
 /* adresse utile pour « page de résultats » et « autre layer » sur la page de résultats */

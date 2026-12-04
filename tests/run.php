@@ -1112,6 +1112,7 @@ if ($base) {
     DeepFind\Settings::set('widget_results_url', '/recherche?q=');
     [, $cfU] = $get("/api/v1/config?key=$key&lang=fr");
     check('page de résultats : adresse envoyée au widget', ($cfU['results_url'] ?? '') === '/recherche?q=', json_encode($cfU['results_url'] ?? null));
+    check('« Tout voir » : page de résultats par défaut', ($cfU['see_all'] ?? '') === 'results');
     DeepFind\Settings::set('widget_results_url', '');
     foreach (['widget_enter_action' => '', 'widget_enter_layer' => '', 'widget_enter_where' => 'here', 'widget_enter_submit' => '1'] as $enK => $enV) {
         DeepFind\Settings::set($enK, $enV);

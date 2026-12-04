@@ -10,6 +10,7 @@ $enterAction = Settings::enterAction();
 $enterLayer = (int) Settings::get('widget_enter_layer');
 $enterWhere = Settings::get('widget_enter_where') === 'results' ? 'results' : 'here';
 $resultsUrl = Settings::get('widget_results_url');
+$seeAll = in_array(Settings::get('widget_see_all'), ['results', 'enter', 'hidden'], true) ? Settings::get('widget_see_all') : 'results';
 $enterLayers = WidgetConfig::layers();
 $enterMissing = $enterAction === 'layer' && !in_array($enterLayer, array_column($enterLayers, 'id'), true);
 $enterChoices = [
@@ -54,5 +55,14 @@ $enterChoices = [
     <small class="muted">La recherche est ajoutée à la fin : terminez par le paramètre de recherche du site (souvent <code>?q=</code>). Ex. <code>/catalogsearch/result/?q=</code> donne <code>/catalogsearch/result/?q=palme</code>.
       Vide : l'attribut <code>data-results-url</code> du code du site, sinon le formulaire de recherche du site. <code>data-results-url</code> reste prioritaire s'il est renseigné. Sert aussi au lien « Tout voir ».
       Aucune adresse trouvée : les résultats s'ouvrent sur la page en cours.</small>
+  </div>
+  <div class="st-see-all" role="radiogroup" aria-labelledby="st-see-all-title">
+    <strong id="st-see-all-title">Bouton « Tout voir » (en haut des résultats)</strong>
+    <label class="radio-line"><input type="radio" name="widget_see_all" value="results" <?= $seeAll === 'results' ? 'checked' : '' ?>>
+      <span><strong>Ouvrir la page de résultats du site</strong> <small class="muted">— par défaut ; affiché seulement si une adresse de page de résultats est connue.</small></span></label>
+    <label class="radio-line"><input type="radio" name="widget_see_all" value="enter" <?= $seeAll === 'enter' ? 'checked' : '' ?>>
+      <span><strong>Faire comme la touche Entrée</strong> <small class="muted">— ex. lance le layer choisi ci-dessus ; masqué avec « Rester dans la fenêtre DeepFind » et une fois ce layer ouvert.</small></span></label>
+    <label class="radio-line"><input type="radio" name="widget_see_all" value="hidden" <?= $seeAll === 'hidden' ? 'checked' : '' ?>>
+      <span><strong>Ne pas l'afficher</strong></span></label>
   </div>
 </div>
