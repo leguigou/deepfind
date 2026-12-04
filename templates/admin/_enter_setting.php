@@ -22,9 +22,9 @@ $enterChoices = [
 <div class="st-row st-row-long st-enter" data-st-enter>
   <div class="st-text"><label>Touche Entrée</label>
     <small class="muted">Ce qui se passe quand le visiteur appuie sur Entrée dans la barre de recherche (le bouton loupe du site ouvre toujours la page de résultats). Par défaut : ouvrir la page de résultats du site. Une redirection automatique (Optimisations › Redirections) reste prioritaire.</small></div>
-  <?php foreach ($enterChoices as $v => [$title, $help]): ?>
+  <?php foreach ($enterChoices as $v => [$choiceTitle, $help]): ?>
     <label class="choice"><input type="radio" name="widget_enter_action" value="<?= e($v) ?>" <?= $enterAction === $v ? 'checked' : '' ?>>
-      <span class="choice-text"><strong><?= e($title) ?></strong><small class="muted"><?= e($help) ?></small></span></label>
+      <span class="choice-text"><strong><?= e($choiceTitle) ?></strong><small class="muted"><?= e($help) ?></small></span></label>
   <?php endforeach; ?>
   <div class="st-enter-layer">
     <?php if ($enterMissing): ?>

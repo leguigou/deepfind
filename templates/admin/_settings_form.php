@@ -17,7 +17,7 @@ $markGlobal = count($globalNames) < count($allNames);
 $globalBadge = static fn (string $n): string => $markGlobal && in_array($n, $globalNames, true)
     ? ' <span class="badge badge-info st-global" title="Même valeur pour tous les projets : la modifier ici la change aussi dans les autres projets">Tous les projets</span>' : '';
 ?>
-<form method="post" action="<?= e(url($action ?? '/admin/settings/save')) ?>" class="form st">
+<form method="post" action="<?= e(url($action ?? '/admin/settings/save')) ?>" class="form st<?= isset($stLayout) ? ' ' . e($stLayout) : '' ?>">
   <?= csrf_field() ?>
   <?php foreach ($groups as $group => $names): ?>
     <section class="card st-card<?= count($names) > 3 ? ' st-wide' : '' ?>">
