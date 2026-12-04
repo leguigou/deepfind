@@ -40,6 +40,37 @@ function human_bytes(int $b): string
     return $b >= 1073741824 ? fmt_n($b / 1073741824, 1) . ' Go' : ($b >= 1048576 ? fmt_n($b / 1048576, 1) . ' Mo' : ($b >= 1024 ? fmt_n($b / 1024, 1) . ' Ko' : fmt_n($b) . ' o'));
 }
 
+/** Navigateur et système en clair (« Chrome · Windows », « Safari · iPhone », « Robot ») ; le user-agent complet reste en infobulle. */
+function ua_short(string $ua): string
+{
+    if ($ua === '') {
+        return '—';
+    }
+    if (preg_match('~bot|crawl|spider|slurp|curl|wget|python|headless|monitor~i', $ua)) {
+        return 'Robot';
+    }
+    $browser = match (true) {
+        (bool) preg_match('~Edg(e|A|iOS)?/~', $ua) => 'Edge',
+        (bool) preg_match('~OPR/|Opera~', $ua) => 'Opera',
+        (bool) preg_match('~SamsungBrowser~', $ua) => 'Samsung Internet',
+        (bool) preg_match('~Firefox/|FxiOS~', $ua) => 'Firefox',
+        (bool) preg_match('~Chrome/|CriOS~', $ua) => 'Chrome',
+        (bool) preg_match('~Safari/~', $ua) => 'Safari',
+        default => 'Autre',
+    };
+    $os = match (true) {
+        str_contains($ua, 'iPhone') => 'iPhone',
+        str_contains($ua, 'iPad') => 'iPad',
+        str_contains($ua, 'Android') => 'Android',
+        str_contains($ua, 'Windows') => 'Windows',
+        str_contains($ua, 'Mac OS X') || str_contains($ua, 'Macintosh') => 'Mac',
+        str_contains($ua, 'CrOS') => 'Chromebook',
+        str_contains($ua, 'Linux') => 'Linux',
+        default => '',
+    };
+    return $os !== '' ? $browser . ' · ' . $os : $browser;
+}
+
 function badge(string $status): string
 {
     $map = ['success' => 'ok', 'running' => 'info', 'queued' => 'info', 'failed' => 'ko', 'aborted' => 'warn', 'auto' => 'warn', 'manual' => 'info'];
