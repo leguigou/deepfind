@@ -47,6 +47,7 @@ $navGroups = [
         'keys' => ['/admin/keys', 'Clés', 'key'],
         'integration' => ['/admin/integration', 'Intégration', 'code'],
         'cache' => ['/admin/cache', 'Cache', 'database'],
+        'data' => ['/admin/data', 'Données enregistrées', 'archive'],
         'variables' => ['/admin/variables', 'Variables', 'braces'],
         'push_settings' => ['/admin/push/settings', 'Notifications', 'bell'],
         'settings' => ['/admin/settings', 'Paramètres', 'settings'],

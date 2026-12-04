@@ -214,7 +214,7 @@ Ajoutez ensuite les lignes de `deploy/crontab` dans la crontab de `www-data` (`c
 Le code exact (avec votre clé et le bon numéro de version) est donné dans **Paramètres › Intégration › Layers › Code à ajouter sur le site**. Sur Magento, ajoutez-le avant `</body>`, par exemple dans *Contenu › Design › Configuration › HTML Head › Scripts et feuilles de style* ou dans un bloc du thème :
 
 ```html
-<script src="https://search.example.com/widget/deepfind.js?v=45" defer
+<script src="https://search.example.com/widget/deepfind.js?v=46" defer
   data-key="pk_VOTRE_CLE_PUBLIQUE"
   data-lang="fr"
   data-input="#search"
@@ -247,7 +247,7 @@ Le code exact (avec votre clé et le bon numéro de version) est donné dans **P
 | `data-currency`, `data-locale` | Format des prix (`EUR`, `fr-FR` par défaut) |
 | `data-min-chars`, `data-page-size` | Caractères avant recherche, produits chargés à la fois (sinon : réglages du layer) |
 
-> Après une mise à jour du widget, changez le numéro `?v=` (ex. `?v=45` en `?v=45`) pour forcer le rechargement par les navigateurs. Le numéro à jour est toujours celui du code donné dans **Intégration**.
+> Après une mise à jour du widget, changez le numéro `?v=` (ex. `?v=45` en `?v=46`) pour forcer le rechargement par les navigateurs. Le numéro à jour est toujours celui du code donné dans **Intégration**.
 
 ## 5. Formats des flux et mapping
 
@@ -420,6 +420,7 @@ L'extranet s'utilise depuis `/admin`, avec le jeton `ADMIN_TOKEN`. La connexion 
 | | Notifications | Invitation à recevoir les notifications : forme (bandeau, popin, cloche, bloc), appareils, exclusion des iPhone, contenu, style, installation du sw.js |
 | | Variables | Variables système (lecture seule), textes du widget modifiables par langue, variables personnalisées `{{code}}` (section 6, « Variables ») |
 | | Cache | État et purge des caches |
+| | Données enregistrées | Volume enregistré et place en base par type (recherches, clics, parcours, statistiques…), conservation automatique, purge par ancienneté ou totale, compactage |
 | | Paramètres | Recherche, widget sur le site (dont le seuil de livraison offerte), journaux, sécurité des imports |
 | **Aide** | | Documentation complète (wiki), s'ouvre dans un nouvel onglet : rubriques à gauche ; à droite, toutes les pages de la rubrique à la suite, la page lue étant surlignée à gauche pendant le défilement ; recherche. Adresse `/admin/wiki` (raccourci `/wiki`), connexion à l'extranet requise. Contenu : fichiers Markdown de `docs/wiki/` (voir « Contribuer à l'aide » sur sa page d'accueil) |
 
@@ -553,7 +554,7 @@ Les valeurs sont envoyées au widget avec sa configuration (visibles sur le site
 Un bloc par thème, une ligne par réglage (valeur par défaut rappelée) :
 - **Anti-robots** (commun à tous les projets) : seuils par IP, blocage automatique, user-agents refusés, IP jamais limitées (section 9).
 - **Recherche** : articles de blog affichés, produits max. par page, cache des réponses, valeurs max. par filtre.
-- **Widget sur le site** : **touche Entrée** (voir ci-dessous), blocage de l'autocomplétion d'origine du site, changement de photo au survol d'un produit (deuxième image, activé par défaut).
+- **Widget sur le site** : **touche Entrée** (voir ci-dessous), **clic dans le champ vide** (recherches populaires automatiques ou choisies, et/ou produits d'un carrousel, avant toute saisie ; API `GET /api/v1/suggest`, widget `?v=46`), blocage de l'autocomplétion d'origine du site, changement de photo au survol d'un produit (deuxième image, activé par défaut).
 - **Touche Entrée**, trois choix :
   1. **Ouvrir la page de résultats du site** (par défaut) : la recherche du site s'affiche (ou la page `data-results-url`).
   2. **Rester dans la fenêtre DeepFind** : les résultats s'affichent tout de suite dans le layer en cours.
@@ -916,7 +917,7 @@ Menu **Sécurité** de l'extranet, commun à tous les projets. DeepFind ne prot�
 
 - **Contenu enregistré** : chaque recherche « finale » (pas chaque lettre tapée : « pa », « pal », « palm » sont marquées comme intermédiaires), avec les filtres, le nombre de résultats, le temps de réponse, le user-agent et les clics.
 - **Adresse IP** : jamais stockée en clair. On conserve une **empreinte** (HMAC avec `APP_SECRET`) pour compter et bloquer, et une **IP tronquée** (`203.0.113.x`) pour l'affichage. Aucun cookie.
-- **Conservation** : 90 jours par défaut (Paramètres), purge automatique chaque nuit (`logs:purge`).
+- **Conservation** : 90 jours par défaut (Paramètres), purge automatique chaque nuit (`logs:purge`). Volume, place en base et purge manuelle : Paramètres › **Données enregistrées**.
 - **Carrousels** : statistiques en totaux quotidiens (par carrousel et par produit), sans donnée personnelle. L'historique des carrousels personnalisés reste dans le navigateur du visiteur, seulement avec son consentement (réglable), et n'est jamais enregistré par DeepFind (voir section 8).
 - **Supervision** (Temps réel & charge) : compteurs par minute sans donnée personnelle (6 jours) ; visiteurs actifs repérés par l'empreinte du jour de la mesure d'audience, sans IP, effacée après 15 minutes.
 - **Popins** : statistiques en totaux quotidiens, sans donnée personnelle. Le choix « ne plus afficher pendant N jours » est gardé dans le navigateur du visiteur (`localStorage` / `sessionStorage`), sans identifiant, et n'est jamais envoyé au serveur.

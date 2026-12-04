@@ -85,6 +85,7 @@
       carousel: 'Sélection de produits', prev: 'Produits précédents', next: 'Produits suivants', seeMore: 'Voir tout',
       freeShippingLeft: 'Plus que %s pour profiter de la livraison offerte', freeShippingDone: 'La livraison vous est offerte !',
       pushError: 'Inscription impossible pour le moment, réessayez plus tard.',
+      popular: 'Recherches populaires', suggestions: 'Nos suggestions',
       blocked: 'Trop de sollicitations depuis votre connexion : la recherche est momentanément indisponible. Réessayez un peu plus tard.' },
     en: { products: 'Products', brands: 'Brands', posts: 'Blog posts', filters: 'Filters', inStock: 'In stock', onSale: 'On sale',
       seeAll: 'See all', sort: 'Sort', relevance: 'Relevance', priceAsc: 'Price: low to high', priceDesc: 'Price: high to low', newest: 'Newest',
@@ -98,6 +99,7 @@
       carousel: 'Product selection', prev: 'Previous products', next: 'Next products', seeMore: 'See all',
       freeShippingLeft: 'Only %s away from free delivery', freeShippingDone: 'You get free delivery!',
       pushError: 'Sign-up failed, please try again later.',
+      popular: 'Popular searches', suggestions: 'Our suggestions',
       blocked: 'Too many requests from your connection: search is temporarily unavailable. Please try again later.' }
   };
   var t = T[cfg.lang] || T.fr;
@@ -126,7 +128,7 @@
   // ------------------------------------------------------------------ Feuille de style
   var css = document.createElement('link');
   css.rel = 'stylesheet';
-  css.href = base + '/widget/deepfind.css?v=37'; // ajoutée seulement si le projet est actif (voir démarrage en bas)
+  css.href = base + '/widget/deepfind.css?v=38'; // ajoutée seulement si le projet est actif (voir démarrage en bas)
 
   // ------------------------------------------------------------------ Utilitaires DOM
   function el(tag, cls, text) {
@@ -244,6 +246,10 @@
   var bannerBox = el('div', 'df-banner');
   bannerBox.hidden = true;
   main.appendChild(bannerBox);
+  // Clic dans le champ vide : recherches populaires (les produits proposés vont dans la grille)
+  var zeroBox = el('div', 'df-zero');
+  zeroBox.hidden = true;
+  main.appendChild(zeroBox);
   main.appendChild(grid);
   main.appendChild(empty);
   main.appendChild(loader);
@@ -501,6 +507,7 @@
     state.redirectAuto = !!data.redirect_auto;
     state.redirectNewTab = !!data.redirect_new_tab;
     if (!append) {
+      leaveZero();
       renderBanner(data.banner || null);
       renderPageFilter(data.page_filter || null);
       grid.textContent = '';
@@ -697,14 +704,14 @@
     return safeUrl(out) || base || '#';
   }
 
-  function card(p, position) {
+  function card(p, position, onClick) {
     var href = cardHref(p, cfg.cardLink);
     var a = el('a', 'df-card' + (p.in_stock ? '' : ' df-oos'));
     a.href = href;
     var custom = (mobile.matches && cfg.cardTemplateMobile) || cfg.cardTemplateDesktop;
     if (custom) { a.classList.add('df-card-tpl'); }
     templateCard(a, p, custom || DEFAULT_CARD);
-    onOpen(a, function () { track('product', p.id, position, p.cr, p.name); });
+    onOpen(a, onClick || function () { track('product', p.id, position, p.cr, p.name); });
     return a;
   }
 
@@ -1121,7 +1128,7 @@
     var q = ev.target.value.trim();
     clearTimeout(timer);
     if (q.length < cfg.minChars) {
-      if (!q && ev.target !== barInput) { close(); }
+      if (!q && !showZero(ev.target) && ev.target !== barInput) { close(); }
       return;
     }
     timer = setTimeout(function () {
@@ -1132,13 +1139,105 @@
     }, cfg.debounce);
   }
 
+  // ------------------------------------------------------------------ Clic dans le champ vide (Paramètres › Widget sur le site)
+  // Recherches populaires (cliquables) et produits d'un carrousel choisi dans l'extranet ; demandés une fois par page
+  var zeroCfg = false;
+  var zeroData = null;
+  var zeroLoading = null;
+  var zeroViewed = false;
+  function loadZero() {
+    if (zeroData) { return Promise.resolve(zeroData); }
+    if (zeroLoading) { return zeroLoading; }
+    var p = new URLSearchParams({ key: cfg.key, vt: cfg.vt || '', lang: cfg.lang });
+    // historique envoyé seulement avec le consentement (carrousel personnalisé)
+    if (consentOk() && !preview) { p.set('h', historyGet().map(function (h) { return h.id; }).join(',')); }
+    zeroLoading = fetch(cfg.api + '/suggest?' + p.toString(), { credentials: 'omit', headers: { Accept: 'application/json' } })
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)); })
+      .then(function (d) { zeroData = d; return d; })
+      .catch(function () { zeroLoading = null; return null; });
+    return zeroLoading;
+  }
+  function zeroHas(d) { return !!d && ((d.queries || []).length > 0 || (d.products || []).length > 0); }
+  /** @return boolean vrai si des propositions sont réglées (affichées dès leur arrivée, si le champ est toujours vide) */
+  function showZero(input) {
+    if (!zeroCfg || retired || blockedMsg || enterActive) { return false; }
+    loadZero().then(function (d) {
+      if ((input.value || '').trim() !== '') { return; } // le visiteur a commencé à taper entre-temps
+      if (!zeroHas(d)) { if (!overlay.hidden && input !== barInput) { close(); } return; }
+      renderZero(d);
+      open();
+    });
+    return true;
+  }
+  function renderZero(d) {
+    clearTimeout(timer);
+    state.reqId++; // une recherche encore en route ne remplace pas les propositions
+    if (controller) { controller.abort(); }
+    state.q = ''; state.total = 0; state.hasMore = false; state.loading = false; state.redirect = null; state.ids = {};
+    loader.hidden = true;
+    layer.classList.add('df-zero-on');
+    setFiltersOpen(false);
+    zeroBox.textContent = '';
+    var queries = d.queries || [];
+    if (queries.length) {
+      zeroBox.appendChild(el('p', 'df-zero-title', t.popular));
+      var list = el('div', 'df-zero-queries');
+      queries.forEach(function (q) {
+        var b = el('button', 'df-zero-q', q);
+        b.type = 'button';
+        b.addEventListener('click', function () { pickQuery(q); });
+        list.appendChild(b);
+      });
+      zeroBox.appendChild(list);
+    }
+    zeroBox.hidden = !queries.length;
+    var products = d.products || [];
+    title.textContent = products.length ? (withVars(d.title) || t.suggestions) : '';
+    head.hidden = !products.length;
+    grid.textContent = '';
+    var c = { id: d.carousel_id || 0 };
+    products.forEach(function (p, i) {
+      grid.appendChild(card(p, i + 1, function () {
+        historyAdd(p.id);
+        clickedSinceSearch = true;
+        if (c.id) { carouselEvent(c, 'c', [p.id], p.name); }
+      }));
+    });
+    main.scrollTop = 0;
+    // vues du carrousel source : une fois par page
+    if (products.length && c.id && !zeroViewed) { zeroViewed = true; carouselEvent(c, 'v', products.map(function (p) { return p.id; })); }
+  }
+  function leaveZero() {
+    if (!layer.classList.contains('df-zero-on')) { return; }
+    layer.classList.remove('df-zero-on');
+    zeroBox.hidden = true;
+    zeroBox.textContent = '';
+    head.hidden = false;
+  }
+  // Recherche populaire choisie : elle remplit le champ et lance la recherche
+  function pickQuery(q) {
+    if (activeInput) { activeInput.value = q; syncButtons(activeInput); }
+    if (usesBar()) { barInput.value = q; }
+    resetFilters();
+    state.q = q;
+    clearTimeout(timer);
+    open();
+    search(false);
+  }
+
   // Gestionnaires du champ de recherche, par type d'événement
   var handlers = {
     input: onInput,
     focus: function (ev) {
       var input = ev.target;
       activeInput = input;
-      if (input.value.trim().length >= cfg.minChars && state.q === input.value.trim() && grid.childNodes.length) { open(); }
+      var v = input.value.trim();
+      if (v.length >= cfg.minChars && state.q === v && grid.childNodes.length) { open(); }
+      else if (!v) { showZero(input); } // champ vide : recherches populaires et produits proposés (si réglés)
+    },
+    // champ déjà actif (fenêtre fermée avec Échap ou le fond) : un nouveau clic rouvre les propositions
+    click: function (ev) {
+      if (overlay.hidden && !ev.target.value.trim()) { activeInput = ev.target; showZero(ev.target); }
     },
     keydown: function (ev) {
       if (ev.key === 'Escape') { dismiss(ev); }
@@ -2248,7 +2347,7 @@
   function writeCfg(c) {
     if (preview) { return; } // ne pas mélanger l'aperçu avec la configuration du site
     try {
-      window.sessionStorage.setItem(cfgKey, JSON.stringify({ enabled: !!c.enabled, enter_submit: c.enter_submit !== false, enter: c.enter || null, results_url: c.results_url || '', see_all: c.see_all || 'results', block_native: c.block_native !== false, hover_image: c.hover_image !== false, audience: c.audience || false,
+      window.sessionStorage.setItem(cfgKey, JSON.stringify({ enabled: !!c.enabled, enter_submit: c.enter_submit !== false, enter: c.enter || null, results_url: c.results_url || '', see_all: c.see_all || 'results', block_native: c.block_native !== false, hover_image: c.hover_image !== false, focus: c.focus || false, audience: c.audience || false,
         layer: c.layer || null, filters: c.filters || null, sorts: c.sorts || null, popins: Array.isArray(c.popins) ? c.popins : [],
         carousels: c.carousels === true, personal: typeof c.personal === 'string' ? c.personal : 'consent',
         journey: c.journey === true, events: c.events === true, commerce: c.commerce || false,
@@ -2274,6 +2373,8 @@
     }
     // photo au survol : réglage de l'extranet (Paramètres › Widget sur le site), appliqué aux cartes affichées ensuite
     if (c.hover_image !== undefined) { cfg.hoverImage = c.hover_image !== false; }
+    // clic dans le champ vide : recherches populaires et/ou produits proposés
+    if (c.focus !== undefined) { zeroCfg = c.focus && typeof c.focus === 'object' ? c.focus : false; }
     // libellés produits : définitions et style, appliqués aux cartes affichées ensuite
     if (c.labels !== undefined) { applyLabels(c.labels); }
     // popins : la liste la plus récente sert au moment de l'affichage (après le délai)

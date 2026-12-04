@@ -42,6 +42,7 @@ L'extranet s'utilise depuis `/admin`, avec le jeton `ADMIN_TOKEN`. La connexion 
 |  | [Variables](../affichage-du-widget/variables-et-textes) | Variables système (lecture seule), textes du widget modifiables par langue, variables personnalisées `{{code}}` |
 |  | [Notifications](../recommandations/notifications) | Invitation à recevoir les notifications : forme (bandeau, popin, cloche, bloc), appareils (téléphones seulement…), exclusion des iPhone, contenu, style, installation du sw.js |
 |  | [Cache](../exploitation/cache) | État et purge des caches |
+|  | [Données enregistrées](../exploitation/donnees-enregistrees) | Volume enregistré (recherches, clics, parcours, statistiques…), place en base, plus ancienne donnée, conservation automatique ; purge par type (plus de 30 jours… ou tout) et compactage |
 |  | [Paramètres](../exploitation/parametres) | Recherche, widget sur le site, journaux, sécurité des imports ; seuil de livraison offerte (les limites anti-robots sont dans Sécurité › Robots & limites) |
 | **Aide** | Aide | Documentation complète (wiki), s'ouvre dans un nouvel onglet : rubriques à gauche ; à droite, toutes les pages de la rubrique à la suite, la page lue étant surlignée à gauche pendant le défilement ; recherche. Adresse `/admin/wiki` (raccourci `/wiki`), connexion à l'extranet requise. Contenu : fichiers Markdown de `docs/wiki/` (voir « Contribuer à l'aide » sur sa page d'accueil) |
 

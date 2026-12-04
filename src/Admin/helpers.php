@@ -34,6 +34,12 @@ function fmt_n(int|float|string|null $n, int $dec = 0): string
     return number_format((float) $n, $dec, ',', "\u{202F}");
 }
 
+/** Taille lisible : 512 o, 12,3 Ko, 4,5 Mo, 1,2 Go. */
+function human_bytes(int $b): string
+{
+    return $b >= 1073741824 ? fmt_n($b / 1073741824, 1) . ' Go' : ($b >= 1048576 ? fmt_n($b / 1048576, 1) . ' Mo' : ($b >= 1024 ? fmt_n($b / 1024, 1) . ' Ko' : fmt_n($b) . ' o'));
+}
+
 function badge(string $status): string
 {
     $map = ['success' => 'ok', 'running' => 'info', 'queued' => 'info', 'failed' => 'ko', 'aborted' => 'warn', 'auto' => 'warn', 'manual' => 'info'];
