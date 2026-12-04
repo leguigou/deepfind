@@ -311,7 +311,7 @@ fs.mkdirSync(OUT, { recursive: true });
   check('menu : « Moteur de recherche » dans Paramètres', await page.locator('.side a[href$="/admin/search-engine"]').count() === 1);
   await page.goto(BASE + '/admin/search-engine');
   // Moteur de recherche : champ vide, touche Entrée, autocomplétion d'origine, photo au survol, résultats
-  check('moteur de recherche : page et interrupteurs', (await page.$$('.toggle input[role=switch]')).length === 3 && await page.locator('input[name=widget_enter_action]').count() === 3
+  check('moteur de recherche : page et interrupteurs', (await page.$$('.toggle input[role=switch]')).length === 2 && await page.locator('input[name=widget_enter_action]').count() === 3
     && await page.locator('input[name=widget_focus_count]').count() === 1 && await page.locator('input[name=posts_limit]').count() === 1);
   await page.click('label.toggle:has(input[name=widget_hover_image])');
   await page.click('form.st .st-foot button.btn');
