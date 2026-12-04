@@ -379,7 +379,7 @@
           state.data = d;
           render();
           var at = new Date(d.generated_at * 1000);
-          root.querySelector('[data-updated]').textContent = 'Mis à jour à ' + pad(at.getHours()) + ':' + pad(at.getMinutes()) + ':' + pad(at.getSeconds());
+          root.querySelector('[data-updated]').textContent = 'Mis à jour à ' + pad(at.getHours()) + ':' + pad(at.getMinutes()) + ':' + pad(at.getSeconds()) + (state.live ? '' : ' · actualisation en pause');
         })
         .catch(function () { root.querySelector('[data-updated]').textContent = 'Données indisponibles : nouvel essai dans 15 s.'; })
         .then(function () { state.busy = false; });
@@ -388,6 +388,9 @@
       clearInterval(state.timer);
       if (state.live) { state.timer = setInterval(function () { if (!document.hidden) { load(); } }, 15000); }
       root.classList.toggle('is-live', state.live);
+      // actualisation arrêtée : le dire à côté de l'heure de la dernière mise à jour
+      var up = root.querySelector('[data-updated]');
+      up.textContent = up.textContent.replace(/ · actualisation en pause$/, '') + (state.live ? '' : ' · actualisation en pause');
     }
 
     // ------------------------------------------------------------------ Filtres
