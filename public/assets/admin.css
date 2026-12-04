@@ -571,6 +571,8 @@ input.br-boost { max-width: 130px; }
 .ms-panel { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 20; padding: 10px; border-radius: 12px;
   background: var(--surface-solid); border: 1px solid var(--border); box-shadow: var(--shadow); }
 .ms-panel input.ms-search { margin: 0 0 8px; width: 100%; }
+/* liste ouverte : sa carte passe au-dessus des cartes suivantes (chaque carte floutée forme son propre plan d'affichage) */
+.card:has(.ms-panel:not([hidden])) { position: relative; z-index: 30; }
 .ms-list { max-height: 240px; overflow-y: auto; }
 .ms-item { display: flex !important; align-items: center; gap: 8px; padding: 6px 8px; margin: 0 !important; border-radius: 8px; font-weight: 400 !important; cursor: pointer; }
 .ms-item:hover { background: var(--surface-2); }
