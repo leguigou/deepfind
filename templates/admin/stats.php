@@ -19,34 +19,57 @@
   Si vous ne vendez pas ce produit, ne faites rien : le visiteur voit « Aucun résultat exact ».
   Seules les recherches <strong>sans filtre du visiteur</strong> comptent : une recherche avec « en promotion », une marque ou un prix qui ne trouve rien vient du filtre, pas d'un manque du catalogue.</p>
 <table class="table compact zero-table">
-  <thead><tr><th>Requête</th><th class="num">Recherches</th><th>Ce que le visiteur a vu</th><th>Dernière</th><th>Ajouter un synonyme (la requête trouvera aussi ces mots)</th><th></th></tr></thead>
+  <thead><tr><th>Requête</th><th class="num">Recherches</th><th>Ce que le visiteur a vu</th><th>Dernière</th><th class="zt-actions-h">Corriger</th></tr></thead>
   <tbody>
-  <?php foreach ($zero as $z): ?>
+  <?php foreach ($zero as $z):
+      $q = (string) $z['query_norm'];
+      $approx = (int) $z['approx'] ? (int) $z['approx_results'] : 0; ?>
     <tr>
-      <td><strong><?= e($z['query_norm']) ?></strong></td>
+      <td class="zt-query"><strong title="<?= e($q) ?>"><?= e($q) ?></strong></td>
       <td class="num"><?= fmt_n($z['n']) ?></td>
-      <td><?= (int) $z['approx'] ? '<span class="badge badge-warn">' . '0 résultat · ' . fmt_n($z['approx_results']) . ' approchant(s) proposé(s)</span>' : '<span class="badge badge-ko">aucun résultat</span>' ?></td>
-      <td><?= fmt_dt($z['last_at']) ?></td>
-      <td>
-        <form method="post" action="<?= e(url('/admin/synonyms/add')) ?>" class="inline-form syn-form">
-          <?= csrf_field() ?>
-          <input type="hidden" name="back" value="<?= e($back) ?>">
-          <input type="hidden" name="type" value="alias">
-          <input type="hidden" name="term" value="<?= e($z['query_norm']) ?>">
-          <input name="synonyms" required placeholder="mots qui existent dans le catalogue" aria-label="Synonymes pour <?= e($z['query_norm']) ?>">
-          <button class="btn btn-sm">Ajouter</button>
-        </form>
+      <td class="zt-seen">
+        <?php if ($approx > 0): ?>
+          <span class="badge badge-warn" title="0 résultat exact : <?= e(fmt_n($approx)) ?> produit(s) approchant(s) proposé(s) au visiteur">Approchants · <?= fmt_n($approx) ?></span>
+        <?php else: ?>
+          <span class="badge badge-ko" title="Le visiteur n'a vu aucun produit">Aucun résultat</span>
+        <?php endif; ?>
       </td>
-      <td class="actions">
-        <a class="btn btn-sm btn-light" href="<?= e(url('/admin/redirects/edit', ['term' => $z['query_norm']])) ?>">Redirection</a>
-        <a class="btn btn-sm btn-light" href="<?= e(url('/admin/custom-results/edit', ['term' => $z['query_norm']])) ?>">Résultat perso.</a>
-        <a class="btn btn-sm btn-light" href="<?= e(url('/admin/preview', ['q' => $z['query_norm']])) ?>">Aperçu</a>
+      <td class="zt-date"><?= fmt_dt($z['last_at']) ?></td>
+      <td class="actions zt-actions">
+        <button type="button" class="btn btn-sm" data-dialog-open="zt-syn" data-fill-term="<?= e($q) ?>" aria-label="Ajouter un synonyme à « <?= e($q) ?> »">+ Synonyme</button>
+        <a class="btn btn-sm btn-light" href="<?= e(url('/admin/redirects/edit', ['term' => $q])) ?>">Redirection</a>
+        <a class="btn btn-sm btn-light" href="<?= e(url('/admin/custom-results/edit', ['term' => $q])) ?>">Résultat perso.</a>
+        <a class="btn btn-sm btn-light" href="<?= e(url('/admin/preview', ['q' => $q])) ?>">Aperçu</a>
       </td>
     </tr>
   <?php endforeach; ?>
-  <?php if (!$zero): ?><tr><td colspan="6" class="muted">Aucune sur la période.</td></tr><?php endif; ?>
+  <?php if (!$zero): ?><tr><td colspan="5" class="muted">Aucune sur la période.</td></tr><?php endif; ?>
   </tbody>
 </table>
+
+<dialog class="modal zt-syn-modal" id="zt-syn" aria-labelledby="zt-syn-title">
+  <form method="post" action="<?= e(url('/admin/synonyms/add')) ?>" class="form modal-form syn-form">
+    <?= csrf_field() ?>
+    <input type="hidden" name="back" value="<?= e($back) ?>">
+    <input type="hidden" name="type" value="alias">
+    <div class="modal-head">
+      <div class="modal-title"><h2 id="zt-syn-title">Ajouter un synonyme</h2></div>
+      <button type="button" class="icon-btn modal-close" data-dialog-close aria-label="Fermer">✕</button>
+    </div>
+    <div class="modal-body">
+      <label for="zt-syn-term">Recherche du visiteur</label>
+      <input id="zt-syn-term" name="term" readonly class="zt-syn-term">
+      <label for="zt-syn-words">Mots qui existent dans le catalogue</label>
+      <input id="zt-syn-words" name="synonyms" required autofocus placeholder="ex. combinaison, combi" aria-describedby="zt-syn-help">
+      <p class="muted small" id="zt-syn-help">Séparés par des virgules. Cette recherche trouvera aussi les produits qui contiennent ces mots
+        (synonyme « sens unique » : la recherche mène aux mots, pas l'inverse). Modifiable ensuite dans Optimisations › Synonymes &amp; alias.</p>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-light" data-dialog-close>Annuler</button>
+      <button class="btn">Ajouter le synonyme</button>
+    </div>
+  </form>
+</dialog>
 
 <h2>Produits les plus cliqués</h2>
 <p class="muted">Les clics des 30 derniers jours peuvent faire remonter un produit dans les résultats : critère « Clics » dans <a href="<?= e(url('/admin/business-score')) ?>">Score métier</a>.</p>

@@ -365,11 +365,17 @@ fs.mkdirSync(OUT, { recursive: true });
 
   // Statistiques : ajout d'un synonyme depuis une requête sans résultat exact
   await page.goto(BASE + '/admin/stats');
-  const synForms = await page.$$('form.syn-form');
-  check('stats : formulaire de synonyme sur les requêtes sans résultat', synForms.length > 0);
-  if (synForms.length) {
-    await page.fill('form.syn-form >> nth=0 >> input[name=synonyms]', 'palme');
-    await page.click('form.syn-form >> nth=0 >> button');
+  const synBtns = await page.locator('.zero-table [data-dialog-open=zt-syn]').count();
+  check('stats : bouton « + Synonyme » sur les requêtes sans résultat, une ligne compacte', synBtns > 0
+    && await page.evaluate(() => [...document.querySelectorAll('.zero-table tbody tr')].every((tr) => tr.getBoundingClientRect().height < 90)));
+  if (synBtns) {
+    const synQ = (await page.getAttribute('.zero-table [data-dialog-open=zt-syn] >> nth=0', 'data-fill-term'));
+    await page.click('.zero-table [data-dialog-open=zt-syn] >> nth=0');
+    await page.waitForSelector('#zt-syn[open]');
+    check('stats : fenêtre synonyme avec la recherche du visiteur', await page.inputValue('#zt-syn input[name=term]') === synQ);
+    await page.screenshot({ path: OUT + '/stats-synonyme.png', fullPage: false });
+    await page.fill('#zt-syn input[name=synonyms]', 'palme');
+    await Promise.all([page.waitForNavigation(), page.click('#zt-syn .modal-foot button.btn:not(.btn-light)')]);
     check('stats : synonyme ajouté et retour sur les statistiques', page.url().includes('/admin/stats') && (await page.textContent('body')).includes('synonymes envoyée'));
   }
   check('stats : produits cliqués', (await page.textContent('body')).includes('Produits les plus cliqués'));
