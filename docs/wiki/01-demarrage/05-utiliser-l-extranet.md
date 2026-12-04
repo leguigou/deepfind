@@ -6,7 +6,7 @@ L'extranet s'utilise depuis `/admin`, avec le jeton `ADMIN_TOKEN`. La connexion 
 
 | Rubrique | Page | À quoi ça sert |
 | --- | --- | --- |
-|  | Tableau de bord | État du moteur, recherches et taux sans résultat sur 24 h, nombre de produits (et de produits désactivés auto), derniers imports, alertes de configuration |
+|  | Tableau de bord | État du moteur, recherches et taux sans résultat sur 24 h, nombre de produits (et de produits désactivés auto), résumé sécurité (blocages, alertes, contrôle du widget, connexions refusées), derniers imports, alertes de configuration |
 | **Analyse** | [Temps réel & charge](../analyse/temps-reel-et-charge) | Supervision en direct : visiteurs actifs, recherches par minute, temps de réponse (moyenne, 95e percentile), pages vues, erreurs, charge du processeur et mémoire ; courbes et carte heure par heure sur 5 jours |
 |  | [Parcours](../analyse/parcours) | Chronologie datée de la journée des visiteurs qui ont cherché ou cliqué sur un carrousel : pages, recherches, clics, panier, commande. Sans cookie, conservée 24 h, désactivée par défaut |
 |  | [Audience](../analyse/audience) | Statistiques quotidiennes **anonymes** : visiteurs, part qui cherche, recherches par visiteur, clics, mobile / tablette / ordinateur, évolution jour par jour, [parcours d'achat](../analyse/parcours-d-achat), export CSV |
@@ -31,11 +31,11 @@ L'extranet s'utilise depuis `/admin`, avec le jeton `ADMIN_TOKEN`. La connexion 
 |  | [Libellés produits](../recommandations/libelles-produits) | Étiquettes (« Promo », « Exclu web »…) sur l'image des produits selon des conditions : style CSS avec aperçu en direct, 9 emplacements, priorité par glisser-déposer, nombre maximum par emplacement |
 |  | [Envoi de notifications](../recommandations/notifications) | Messages envoyés aux abonnés (téléphone, ordinateur) : rédaction, destinataires, programmation, affichages et clics, voir et dupliquer un message, import d'image, liste des abonnés, groupe de test |
 |  | [Démo du widget](../affichage-du-widget/tester-sur-le-site) | Le widget sur une page de démonstration, avec le **layer de votre choix** |
-| **Sécurité** | [Robots & limites](../exploitation/anti-robots) | Limites par IP et robots refusés (réglages), IP les plus actives, requêtes répétées, alertes |
+| **Sécurité** | [Robots & limites](../exploitation/anti-robots) | Limites par IP et robots refusés (réglages), ce que voit un visiteur bloqué (message modifiable ou widget retiré), IP les plus actives, requêtes répétées, alertes |
 |  | [IP & plages bloquées](../securite-et-rgpd/securite) | Blocage d'une IP ou d'une **plage** (`203.0.113.0/24`), durée, motif ; requêtes refusées du jour ; déblocage |
 |  | [Contrôle du widget](../securite-et-rgpd/securite) | Vérifie que les appels viennent du widget (jeton signé) : désactivé, observation (comptage) ou blocage |
 |  | [Accès à l'extranet](../securite-et-rgpd/securite) | IP ou plages autorisées à ouvrir l'extranet (vide = toutes), avec garde-fou |
-|  | [Journal de sécurité](../securite-et-rgpd/securite) | Alertes par motif et blocages d'IP de la période |
+|  | [Journal de sécurité](../securite-et-rgpd/securite) | Alertes par motif (robots, connexions à l'extranet refusées) et blocages d'IP de la période |
 | **Paramètres** | [Projets](../exploitation/projets) | Production, Test… |
 |  | [Clés](integrer-le-widget) | Clés publiques et domaines autorisés |
 |  | [Intégration](../affichage-du-widget/layers-filtres-et-tris) | Layers, filtres, options de tri, code du site, favori de test |

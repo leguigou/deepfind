@@ -15,6 +15,17 @@ Tout ce qui protège DeepFind est regroupé dans le menu **Sécurité** de l'ext
 5. **Robots** reconnus par leur user-agent.
 6. **Limites de vitesse** par IP, et blocage automatique en cas de dépassements répétés.
 
+La **configuration du widget** (`/api/v1/config`, lue à chaque page du site) passe elle aussi par les contrôles 3 à 6, avec ses propres compteurs de vitesse : une IP ou une plage bloquée n'obtient plus de jeton, et un robot ne peut pas en demander sans limite (au-delà : réponse 429, le widget ne s'active pas et la recherche du site reste utilisable). Le contrôle du widget ne s'y applique pas, puisque c'est elle qui délivre le jeton.
+
+### Ce que voit un visiteur bloqué
+
+Choix dans *Sécurité › Robots & limites*, bloc **« Visiteur bloqué : que voit-il sur le site ? »** (commun à tous les projets). Il concerne les refus de sécurité : IP ou plage bloquée, robot reconnu, appel hors widget refusé.
+
+- **Afficher un message** (par défaut) : la fenêtre DeepFind s'ouvre et affiche, à la place des résultats, le texte « Trop de sollicitations depuis votre connexion : la recherche est momentanément indisponible. Réessayez un peu plus tard. » Le texte se modifie sur la même page ou dans *Paramètres › Variables* (texte du widget « Visiteur bloqué », par projet et par langue). Aucun appel n'est plus envoyé à DeepFind pendant la visite.
+- **Retirer le widget** : DeepFind se retire et la **recherche d'origine du site** fonctionne comme sans DeepFind. C'est utile si un vrai client est bloqué par erreur (adresse partagée par un opérateur mobile, plage trop large) : il garde une recherche. Le retrait dure le temps du blocage, 1 h au plus, dans l'onglet du visiteur ; DeepFind fait ensuite un nouvel essai.
+- Les ralentissements temporaires (trop de recherches en peu de temps, réponse 429) affichent toujours le texte « patientez quelques secondes », quel que soit ce choix.
+- Le visiteur est reconnu dès le chargement de la page (configuration refusée) ou en cours de visite (recherche refusée).
+
 ### Robots & limites
 
 L'ancienne page *Catalogues › Robots & blocages*. Elle affiche les limites en cours, les alertes de la période, les IP les plus actives (avec un bouton « Bloquer 24 h ») et les requêtes répétées. Le bloc **« Modifier les limites et les robots refusés »** contient les réglages qui étaient dans *Paramètres* : requêtes par minute et par heure, même requête répétée, rafale, durée du blocage automatique, user-agents refusés, IP jamais limitées (plages acceptées, ex. `203.0.113.0/24`). Détail du fonctionnement : [Anti-robots](../exploitation/anti-robots).
@@ -36,7 +47,7 @@ Vérifie que les appels viennent bien du **widget chargé sur le site**, et non 
   - **Désactivé** : aucun contrôle.
   - **Observation** (par défaut) : les appels sont **comptés** (avec jeton valable, sans jeton, jeton faux ou expiré, sans provenance), **aucun n'est refusé**.
   - **Blocage** : les appels sans jeton valable sont refusés (réponse 403 `not_widget`) et une alerte « Appel hors widget refusé » est notée dans le journal (une par IP et par minute au plus).
-- **Comment l'activer sans risque** : laisser le mode **Observation** quelques jours après la mise à jour du widget (`?v=43`), et passer en **Blocage** quand la ligne « Sans jeton » ne vient plus de vrais visiteurs (anciens widgets en cache, outils internes qui appellent l'API). Tester d'abord sur la **recette**.
+- **Comment l'activer sans risque** : laisser le mode **Observation** quelques jours après la mise à jour du widget (`?v=44`), et passer en **Blocage** quand la ligne « Sans jeton » ne vient plus de vrais visiteurs (anciens widgets en cache, outils internes qui appellent l'API). Tester d'abord sur la **recette**.
 - Si une configuration gardée en cache par le navigateur est trop ancienne, le widget relit la configuration et refait la recherche une fois : le visiteur ne voit pas d'erreur.
 - **Limites** : ce contrôle écarte les robots simples. Un robot élaboré peut imiter le widget (lire la configuration puis réutiliser le jeton) ; il reste soumis aux limites de vitesse et aux blocages d'IP. Rien n'est lu sur l'appareil du visiteur et aucun cookie n'est déposé.
 - Les compteurs (aujourd'hui, hier) sont en mémoire (APCu ou Redis) ; ils repartent de zéro si le cache est vidé.
@@ -54,7 +65,15 @@ Limite l'ouverture de l'extranet (toutes les pages, connexion et aide comprises)
 
 ### Journal de sécurité
 
-Alertes des contrôles (trop de requêtes, même requête répétée, user-agent de robot, IP d'une plage bloquée, appel hors widget refusé), filtrables par période (24 h, 7 jours, 30 jours) et par motif, et blocages d'IP de la période (manuels et automatiques, en cours ou terminés). Les IP sont masquées ; l'empreinte permet de suivre une même IP. Les alertes sont supprimées avec les journaux, après la durée de conservation.
+Alertes des contrôles (trop de requêtes, même requête répétée, user-agent de robot, IP d'une plage bloquée, appel hors widget refusé) et **connexions à l'extranet refusées** (jeton faux, connexion bloquée après 5 essais en 15 minutes, extranet ouvert depuis une IP non autorisée), filtrables par période (24 h, 7 jours, 30 jours) et par motif, et blocages d'IP de la période (manuels et automatiques, en cours ou terminés). Les IP sont masquées ; l'empreinte permet de suivre une même IP. Les alertes sont supprimées avec les journaux, après la durée de conservation.
+
+### Résumé sur le Tableau de bord
+
+Le **Tableau de bord** affiche une ligne « Sécurité » : IP et plages bloquées, alertes robots des dernières 24 h, mode du contrôle du widget avec la part d'appels sans jeton valable du jour, connexions à l'extranet refusées en 24 h. Chaque carte ouvre la page correspondante. Messages affichés en haut du tableau de bord :
+
+- **5 connexions refusées ou plus en 24 h** : avertissement (quelqu'un essaie peut-être d'entrer) ;
+- contrôle du widget en **observation**, au moins 200 appels dans la journée et 98 % ou plus avec un jeton valable : suggestion de passer en **blocage** ;
+- contrôle du widget en **blocage** avec 20 % ou plus d'appels refusés : avertissement (le site charge peut-être un widget trop ancien).
 
 ### Blocage par pays
 

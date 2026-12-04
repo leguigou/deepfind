@@ -464,11 +464,33 @@ if ($base) {
         && $BG::rangeFor('127.0.0.1') !== null && $BG::rangeFor('192.0.2.10') === null && count($BG::ranges(true)) === 2, (string) $c);
     check('plages : alerte « IP d\'une plage bloquée » (une par minute au plus)', (int) DeepFind\Db::value("SELECT COUNT(*) FROM bot_events WHERE reason = 'ip_range'") === 1
         && $get("/api/v1/search?key=$key&q=combinaison&limit=1")[0] === 403 && (int) DeepFind\Db::value("SELECT COUNT(*) FROM bot_events WHERE reason = 'ip_range'") === 1);
+    [$c, $cfgB] = $get("/api/v1/config?key=$key&lang=fr");
+    check('configuration protégée : IP bloquée => configuration minimale (message), sans jeton ni contenus',
+        $c === 200 && ($cfgB['blocked'] ?? false) === true && ($cfgB['blocked_display'] ?? '') === 'message' && ($cfgB['enabled'] ?? false) === true
+        && !isset($cfgB['vt']) && !isset($cfgB['popins']) && !isset($cfgB['carousels']) && ($cfgB['retry_after'] ?? 0) > 0, json_encode(array_keys((array) $cfgB)));
+    DeepFind\Settings::set('blocked_display', 'native');
+    [, $cfgB] = $get("/api/v1/config?key=$key&lang=fr");
+    check('configuration protégée : choix « retirer le widget » => widget non activé', ($cfgB['blocked'] ?? false) === true && ($cfgB['enabled'] ?? true) === false);
+    DeepFind\Settings::set('blocked_display', 'message');
     DeepFind\Settings::set('ip_allowlist', '127.0.0.1');
     check('plages : « IP jamais limitées » prioritaires', $get("/api/v1/search?key=$key&q=combinaison&limit=1")[0] === 200);
     DeepFind\Settings::set('ip_allowlist', '');
     $BG::saveRanges([]);
     check('plages : débloquée', $get("/api/v1/search?key=$key&q=combinaison&limit=1")[0] === 200);
+    [$c, $cfgU] = $get("/api/v1/config?key=$key&lang=fr", ['User-Agent: curl/8.4.0']);
+    check('configuration protégée : robot reconnu => configuration minimale', $c === 200 && ($cfgU['blocked'] ?? false) === true);
+    [$c, $cfgOk] = $get("/api/v1/config?key=$key&lang=fr");
+    check('configuration : visiteur normal => jeton et choix d\'affichage', $c === 200 && empty($cfgOk['blocked']) && ($cfgOk['blocked_display'] ?? '') === 'message' && isset($cfgOk['vt']));
+    // limite de vitesse propre à la configuration (compteurs « config », séparés de la recherche)
+    $guard = new DeepFind\Security\BotGuard(DeepFind\Store\Store::get());
+    DeepFind\Settings::set('rate_per_minute', '3');
+    $cfgCodes = [];
+    for ($i = 0; $i < 5; $i++) {
+        $cfgCodes[] = ($guard->check('198.51.100.33', 'Mozilla/5.0', '', 'config')['status'] ?? 200);
+    }
+    $searchAfter = $guard->check('198.51.100.33', 'Mozilla/5.0', 'x', 'search');
+    check('configuration : limite de vitesse à part (429 au-delà, recherche non comptée avec)', $cfgCodes === [200, 200, 200, 429, 429] && $searchAfter === null, json_encode($cfgCodes));
+    DeepFind\Settings::set('rate_per_minute', '1000');
 
     // ---- Sécurité : accès à l'extranet limité à certaines IP
     $AA = DeepFind\Security\AdminAccess::class;
@@ -483,6 +505,19 @@ if ($base) {
     DeepFind\Settings::set('admin_ip_allowlist', '192.0.2.0/24');
     exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(APP_ROOT . '/bin/console') . ' security:admin-access-reset 2>&1', $resetOut, $resetCode);
     check('accès extranet : remise à zéro de secours par la console', $resetCode === 0 && $get('/admin/login')[0] === 200 && $AA::entries() === [], implode(' ', $resetOut));
+    check('journal : extranet ouvert depuis une IP non autorisée noté', (int) DeepFind\Db::value("SELECT COUNT(*) FROM bot_events WHERE reason = 'admin_ip'") >= 1);
+    $_SERVER['REMOTE_ADDR'] = '198.51.100.44';
+    $_SERVER['HTTP_USER_AGENT'] = 'Mozilla/5.0 Tests';
+    $loginRes = DeepFind\Admin\Auth::attempt('jeton-faux');
+    check('journal : connexion refusée (jeton faux) notée', $loginRes === 'Jeton invalide.'
+        && (int) DeepFind\Db::value("SELECT COUNT(*) FROM bot_events WHERE reason = 'admin_login' AND ip_hash = ?", [DeepFind\Security\ClientIp::hash('198.51.100.44')]) === 1);
+    unset($_SERVER['REMOTE_ADDR'], $_SERVER['HTTP_USER_AGENT']);
+    $exp = DeepFind\Admin\ProjectsController::withoutSecrets(['sources' => [['code' => 'p', 'url' => 'https://u:p@feed.example.com/x.xml?token=abc&lang=fr',
+        'delta_url' => 'https://feed.example.com/d.xml?api_key=ZZ&monkey=2', 'auth_header' => 'Authorization: Bearer x', 'auth_user' => 'cabesto', 'auth_password' => 'enc']]]);
+    $es = $exp['sources'][0];
+    check('export : aucun identifiant d\'accès aux flux (mot de passe, en-tête, utilisateur, secrets dans l\'adresse)',
+        $es['auth_password'] === null && $es['auth_header'] === null && $es['auth_user'] === null
+        && $es['url'] === 'https://***@feed.example.com/x.xml?token=***&lang=fr' && $es['delta_url'] === 'https://feed.example.com/d.xml?api_key=***&monkey=2', json_encode($es));
     check('API : le widget ne dépend pas de l\'accès à l\'extranet', $get("/api/v1/search?key=$key&q=combinaison&limit=1")[0] === 200);
     DeepFind\Settings::set('same_query_per_minute', $secLimits[0]);
     DeepFind\Settings::set('rate_per_minute', $secLimits[1]);
@@ -2010,7 +2045,7 @@ if ($base) {
         }
     }
     $groupKeys = array_merge(...array_map('array_keys', array_values($WT::GROUPS)));
-    check('variables : textes d\'origine identiques à ceux du widget, tous présentés à l\'écran', $missing === [] && count($WT::DEFAULTS['fr']) === 45
+    check('variables : textes d\'origine identiques à ceux du widget, tous présentés à l\'écran', $missing === [] && count($WT::DEFAULTS['fr']) === 46
         && array_diff(array_keys($WT::DEFAULTS['fr']), $groupKeys) === [] && array_keys($WT::DEFAULTS['fr']) === array_keys($WT::DEFAULTS['en']), json_encode($missing));
     $WT::saveTexts('fr', ['from' => '  À partir de :  ', 'isNew' => 'Nouveau', 'clear' => '<b>Tout effacer</b>', 'inconnu' => 'x', 'filters' => '']);
     $wErr = $WT::saveCustom('fr', [['code' => '{{ livraison }}', 'value' => 'Livraison offerte', 'description' => 'Bandeau'], ['code' => 'name', 'value' => 'x'],

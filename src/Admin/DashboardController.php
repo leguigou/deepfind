@@ -59,7 +59,38 @@ final class DashboardController
             $warnings[] = $stale . ' import(s) en attente depuis plus de 5 minutes : le worker (Supervisor) ou le cron « queue:work » ne tourne pas ?';
         }
 
+        // Sécurité (menu Sécurité) : blocages en cours, alertes, contrôle du widget, connexions refusées
+        $wcMode = \DeepFind\Security\WidgetCheck::mode();
+        $wcToday = \DeepFind\Security\WidgetCheck::counters(Store::get());
+        $wcTotal = $wcToday['valid'] + $wcToday['missing'] + $wcToday['invalid'];
+        $events = [];
+        foreach (Db::all('SELECT reason, COUNT(*) AS n FROM bot_events WHERE created_at >= NOW() - INTERVAL 1 DAY GROUP BY reason') as $r) {
+            $events[$r['reason']] = (int) $r['n'];
+        }
+        $logins = ($events['admin_login'] ?? 0) + ($events['admin_login_locked'] ?? 0) + ($events['admin_ip'] ?? 0);
+        $security = [
+            'blocks' => (int) Db::value('SELECT COUNT(*) FROM ip_blocks WHERE blocked_until IS NULL OR blocked_until > NOW()'),
+            'ranges' => count(\DeepFind\Security\BotGuard::ranges()),
+            'alerts' => array_sum($events) - $logins,
+            'logins' => $logins,
+            'wcMode' => $wcMode,
+            'wcTotal' => $wcTotal,
+            'wcOutside' => $wcTotal > 0 ? round(100 * ($wcToday['missing'] + $wcToday['invalid']) / $wcTotal, 1) : null,
+        ];
+        $notes = [];
+        if ($logins >= 5) {
+            $warnings[] = $logins . ' connexion(s) à l\'extranet refusée(s) en 24 h (jeton faux ou adresse non autorisée) : voir Sécurité › Journal de sécurité.';
+        }
+        if ($wcMode === 'observe' && $wcTotal >= 200 && $security['wcOutside'] <= 2) {
+            $notes[] = 'Contrôle du widget : ' . fmt_n(100 - $security['wcOutside'], 1) . ' % des appels du jour viennent bien du widget. Si cela dure depuis quelques jours, vous pouvez passer en mode « Blocage » (Sécurité › Contrôle du widget).';
+        }
+        if ($wcMode === 'block' && $wcTotal >= 200 && $security['wcOutside'] >= 20) {
+            $warnings[] = 'Contrôle du widget en blocage : ' . fmt_n($security['wcOutside'], 1) . ' % des appels du jour sont refusés. Vérifiez que le site charge le widget à jour (?v=' . \DeepFind\Widget\WidgetConfig::WIDGET_VERSION . ').';
+        }
+
         View::render('dashboard', [
+            'security' => $security,
+            'notes' => $notes,
             'active' => 'dashboard',
             'healthy' => $healthy,
             'indexes' => $indexes,
@@ -72,8 +103,6 @@ final class DashboardController
                  FROM search_logs WHERE project_id = ? AND created_at >= NOW() - INTERVAL 1 DAY AND is_final = 1',
                 [\DeepFind\Project::id()]
             ),
-            'blocked' => (int) Db::value('SELECT COUNT(*) FROM ip_blocks WHERE blocked_until IS NULL OR blocked_until > NOW()'),
-            'botEvents' => (int) Db::value('SELECT COUNT(*) FROM bot_events WHERE created_at >= NOW() - INTERVAL 1 DAY'),
         ], 'Tableau de bord');
     }
 }

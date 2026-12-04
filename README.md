@@ -214,7 +214,7 @@ Ajoutez ensuite les lignes de `deploy/crontab` dans la crontab de `www-data` (`c
 Le code exact (avec votre clé et le bon numéro de version) est donné dans **Paramètres › Intégration › Layers › Code à ajouter sur le site**. Sur Magento, ajoutez-le avant `</body>`, par exemple dans *Contenu › Design › Configuration › HTML Head › Scripts et feuilles de style* ou dans un bloc du thème :
 
 ```html
-<script src="https://search.example.com/widget/deepfind.js?v=43" defer
+<script src="https://search.example.com/widget/deepfind.js?v=44" defer
   data-key="pk_VOTRE_CLE_PUBLIQUE"
   data-lang="fr"
   data-input="#search"
@@ -247,7 +247,7 @@ Le code exact (avec votre clé et le bon numéro de version) est donné dans **P
 | `data-currency`, `data-locale` | Format des prix (`EUR`, `fr-FR` par défaut) |
 | `data-min-chars`, `data-page-size` | Caractères avant recherche, produits chargés à la fois (sinon : réglages du layer) |
 
-> Après une mise à jour du widget, changez le numéro `?v=` (ex. `?v=42` en `?v=43`) pour forcer le rechargement par les navigateurs. Le numéro à jour est toujours celui du code donné dans **Intégration**.
+> Après une mise à jour du widget, changez le numéro `?v=` (ex. `?v=43` en `?v=44`) pour forcer le rechargement par les navigateurs. Le numéro à jour est toujours celui du code donné dans **Intégration**.
 
 ## 5. Formats des flux et mapping
 
@@ -372,7 +372,7 @@ Le résultat est enregistré dans le mapping JSON de la source, qui reste modifi
 - **Utilisateur et mot de passe** d'un flux protégé par le serveur web (.htaccess / .htpasswd, authentification Basic ou Digest). Le mot de passe est **chiffré** dans la base (clé dérivée de `APP_SECRET`), n'est jamais réaffiché (laisser le champ vide le conserve, une case permet de le supprimer) et n'est envoyé qu'au serveur du flux, jamais à un autre site en cas de redirection. Si `APP_SECRET` change, ressaisissez-le.
 - **En-têtes HTTP supplémentaires** (jeton…), un par ligne.
 - **Tester la connexion** : vérifie le flux complet et le flux delta avec les valeurs saisies, sans enregistrer ni télécharger tout le fichier (premiers Ko seulement). Résultat : code HTTP (200 = fichier trouvé ; 401 = protégé, ou identifiants refusés ; 403 = accès refusé ; 404 = adresse introuvable ; serveur injoignable), protection détectée ou non, taille, date de modification, redirection, et nature du contenu (XML, fichier .gz, ou page HTML par erreur). Fonctionne aussi pour un flux sans protection et pour un chemin local.
-- Le téléchargement JSON de la configuration (Projets) ne contient ni mot de passe ni en-têtes d'accès ; la copie entre projets les reprend avec les adresses des flux.
+- Le téléchargement JSON de la configuration (Projets) ne contient ni mot de passe, ni en-têtes d'accès, ni nom d'utilisateur, et les secrets écrits dans l'adresse des flux sont masqués (`***`) ; la copie entre projets les reprend avec les adresses des flux.
 
 ## 6. Utiliser l'extranet
 
@@ -384,7 +384,7 @@ L'extranet s'utilise depuis `/admin`, avec le jeton `ADMIN_TOKEN`. La connexion 
 
 | Rubrique | Page | À quoi ça sert |
 |---|---|---|
-| | Tableau de bord | État du moteur, recherches et taux sans résultat sur 24 h, nombre de produits (et de produits désactivés auto), derniers imports, alertes de configuration |
+| | Tableau de bord | État du moteur, recherches et taux sans résultat sur 24 h, nombre de produits (et de produits désactivés auto), résumé sécurité (blocages, alertes, contrôle du widget, connexions refusées), derniers imports, alertes de configuration |
 | **Analyse** | Temps réel & charge | Supervision en direct : visiteurs actifs, recherches par minute, temps de réponse (moyenne, 95e percentile), pages vues, erreurs, charge du processeur et mémoire ; courbes et carte heure par heure sur 5 jours (section 6, « Temps réel & charge ») |
 | | Audience | Statistiques quotidiennes **anonymes** : visiteurs, part qui cherche, recherches par visiteur, clics, mobile / tablette / ordinateur, évolution jour par jour, **parcours d'achat** (conversion des visiteurs qui cherchent, chiffre d'affaires, paniers sans commande, départs après « aucun résultat », recherches qui rapportent, produits cliqués jamais mis au panier), export CSV (voir « Audience » ci-dessous) |
 | | Parcours | Chronologie datée de la journée des visiteurs qui ont cherché ou cliqué sur un carrousel (pages, recherches, clics, panier, commande), sans cookie, conservée 24 h ; désactivée par défaut (voir « Parcours » ci-dessous) |
@@ -409,11 +409,11 @@ L'extranet s'utilise depuis `/admin`, avec le jeton `ADMIN_TOKEN`. La connexion 
 | | Envoi de notifications | Messages envoyés aux abonnés aux notifications (téléphone, ordinateur) : rédaction (image importée ou par adresse), destinataires, programmation, affichages et clics, voir un message envoyé, dupliquer (voir « Notifications » ci-dessous) |
 | | Campagnes | Produits à pousser sur une période : clics, affichages, paniers, commandes, chiffre d'affaires par produit et par emplacement, comparés à la période précédente |
 | | Démo du widget | Le widget sur une page de démonstration, avec le **layer de votre choix** |
-| **Sécurité** | Robots & limites | Limites par IP et robots refusés (réglages), IP les plus actives, requêtes répétées, alertes (section 9) |
+| **Sécurité** | Robots & limites | Limites par IP et robots refusés (réglages), ce que voit un visiteur bloqué (message modifiable ou widget retiré), IP les plus actives, requêtes répétées, alertes (section 9) |
 | | IP & plages bloquées | Blocage d'une IP ou d'une **plage** (`203.0.113.0/24`), durée, motif, requêtes refusées du jour, déblocage (section 9) |
 | | Contrôle du widget | Vérifie que les appels viennent du widget (jeton signé) : désactivé, observation (comptage, par défaut) ou blocage (section 9) |
 | | Accès à l'extranet | IP ou plages autorisées à ouvrir l'extranet (vide = toutes), avec garde-fou (section 9) |
-| | Journal de sécurité | Alertes par motif et blocages d'IP de la période |
+| | Journal de sécurité | Alertes par motif (robots, connexions à l'extranet refusées) et blocages d'IP de la période |
 | **Paramètres** | Projets | Production, Test… (voir plus bas) |
 | | Clés | Clés publiques et domaines autorisés |
 | | Intégration | Layers, filtres, options de tri, code du site, favori de test (section 7) |
@@ -506,7 +506,7 @@ Le **sélecteur en haut du menu** choisit le projet actif. Un badge en haut à d
 
 **Ce qui n'est jamais copié** : statistiques, journaux, clics, historique des imports, clés publiques, produits indexés. Les layers, filtres et tris ne font pas encore partie de la copie.
 
-**Sauvegardes** (**Projets**, partie droite) : une sauvegarde est créée automatiquement avant chaque copie, et vous pouvez en créer une à la main. **« Restaurer »** remet la configuration telle qu'elle était (après avoir sauvegardé l'état actuel). **« Télécharger la configuration (JSON) »** permet de l'archiver.
+**Sauvegardes** (**Projets**, partie droite) : une sauvegarde est créée automatiquement avant chaque copie, et vous pouvez en créer une à la main. **« Restaurer »** remet la configuration telle qu'elle était (après avoir sauvegardé l'état actuel). **« Télécharger la configuration (JSON) »** permet de l'archiver. Le fichier téléchargé ne contient **aucun identifiant d'accès aux flux** : ni mot de passe, ni en-têtes de jeton, ni nom d'utilisateur, et les secrets écrits dans l'adresse d'un flux (`https://utilisateur:motdepasse@…`, `?token=…`, `?key=…`) sont remplacés par `***`. Les sauvegardes restent sur le serveur, complètes.
 
 **Charge sur le serveur** : un projet de test qui indexe tout le catalogue double à peu près la mémoire utilisée par Meilisearch, et ses imports consomment du processeur sur la même machine. Planifiez-les hors des heures de pointe, ou gardez dans Test un flux réduit.
 
@@ -885,6 +885,9 @@ Menu **Sécurité** de l'extranet, commun à tous les projets. DeepFind ne prot�
 - Les IP de vos bureaux ou d'un outil de supervision peuvent être exemptées : *Sécurité › Robots & limites* › « IP jamais limitées ».
 - Un déblocage fait directement en base de données n'est pris en compte qu'au bout de 60 secondes (cache). Le bouton « Débloquer » de l'extranet agit immédiatement.
 - **Accès à l'extranet** (*Sécurité › Accès à l'extranet*) : liste d'IP ou de plages autorisées (vide = aucune restriction). Enregistrement refusé si votre adresse actuelle n'y est pas. Secours : `php bin/console security:admin-access-reset` ou `ADMIN_IP_BYPASS=1` dans `.env`.
+- La **configuration du widget** passe aussi par les blocages, les robots et une limite de vitesse à part : une IP bloquée n'obtient plus de jeton.
+- **Visiteur bloqué** (*Sécurité › Robots & limites*) : message modifiable à la place des résultats (par défaut, texte « blocked » du widget) ou widget retiré au profit de la recherche du site (1 h au plus, puis nouvel essai).
+- **Connexions à l'extranet refusées** (jeton faux, trop d'essais, IP non autorisée) notées dans le *Journal de sécurité* ; résumé sécurité sur le **Tableau de bord**.
 - Le blocage par pays n'est pas encore disponible (voir l'aide, *Sécurité*).
 
 ## 10. Journaux de recherche et RGPD
@@ -968,7 +971,7 @@ Il vérifie (environ 90 contrôles) la connexion, toutes les pages, les thèmes,
 
 | Symptôme | Piste |
 |---|---|
-| Le widget n'affiche rien | Console du navigateur : `invalid_key` (clé), `origin_not_allowed` (ajoutez le domaine dans la clé), `bad_user_agent` / `ip_blocked` (Sécurité › Robots & limites, IP & plages bloquées), `not_widget` (Sécurité › Contrôle du widget en mode blocage : widget trop ancien, mettre à jour `?v=`), `project_disabled` (Projets) |
+| Le widget n'affiche rien | Console du navigateur : `invalid_key` (clé), `origin_not_allowed` (ajoutez le domaine dans la clé), `bad_user_agent` / `ip_blocked` (Sécurité › Robots & limites, IP & plages bloquées), `not_widget` (Sécurité › Contrôle du widget en mode blocage : widget trop ancien, mettre à jour `?v=`), `project_disabled` (Projets). Message « Trop de sollicitations depuis votre connexion » : visiteur bloqué par la sécurité (Sécurité › IP & plages bloquées, Journal de sécurité) |
 | `engine_unavailable` (503) | `systemctl status meilisearch`, `curl 127.0.0.1:7700/health`, `MEILI_MASTER_KEY` identique des deux côtés |
 | Un réglage d'affichage n'apparaît pas sur le site | Délai de 5 minutes au plus ; vérifiez aussi le numéro `?v=` du script (section 4) |
 | Import « Bloqué » | Le flux contient beaucoup moins de produits vendables qu'avant (seuil en Paramètres). Vérifiez le flux, ou augmentez temporairement le seuil |

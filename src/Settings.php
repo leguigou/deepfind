@@ -26,6 +26,8 @@ final class Settings
         'ip_block_ranges' => '[]',
         'widget_check' => 'observe',
         'admin_ip_allowlist' => '',
+        // visiteur bloqué par la sécurité : message (texte « blocked » du widget, modifiable) ou native (widget retiré, recherche du site)
+        'blocked_display' => 'message',
         // Classement métier (biz_score, recalculé à chaque import)
         'w_stock' => '30',
         'w_margin' => '20',

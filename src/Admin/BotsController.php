@@ -40,6 +40,10 @@ final class BotsController
             'repeated' => $repeated,
             'activeBlocks' => (int) Db::value('SELECT COUNT(*) FROM ip_blocks WHERE blocked_until IS NULL OR blocked_until > NOW()') + count(BotGuard::ranges()),
             'groups' => SettingsController::ROBOT_GROUP,
+            'blockedDisplay' => Settings::get('blocked_display') === 'native' ? 'native' : 'message',
+            'blockedText' => \DeepFind\Widget\WidgetTexts::overrides(Auth::lang())['blocked'] ?? '',
+            'blockedDefault' => \DeepFind\Widget\WidgetTexts::defaults(Auth::lang())['blocked'],
+            'lang' => Auth::lang(),
             'values' => Settings::all(),
             'eventStats' => Db::all('SELECT reason, COUNT(*) AS n, COUNT(DISTINCT ip_hash) AS ips FROM bot_events WHERE created_at >= ? GROUP BY reason', [$since]),
             'thresholds' => [
@@ -50,6 +54,22 @@ final class BotsController
                 'Durée de blocage (min)' => Settings::int('block_minutes'),
             ],
         ], 'Robots & limites');
+    }
+
+    /** Visiteur bloqué : message (texte du widget, propre au projet et à la langue) ou widget retiré (commun à tous les projets). */
+    public function display(): void
+    {
+        $mode = ($_POST['blocked_display'] ?? '') === 'native' ? 'native' : 'message';
+        Settings::set('blocked_display', $mode);
+        if (array_key_exists('blocked_text', $_POST)) {
+            $lang = Auth::lang();
+            $text = trim(preg_replace('/\s+/u', ' ', (string) $_POST['blocked_text']) ?? '');
+            \DeepFind\Widget\WidgetTexts::saveTexts($lang, ['blocked' => mb_substr($text, 0, 300)] + \DeepFind\Widget\WidgetTexts::overrides($lang));
+        }
+        Auth::flash('ok', $mode === 'native'
+            ? 'Visiteur bloqué : le widget se retire et la recherche du site est utilisée.'
+            : 'Visiteur bloqué : le message est affiché à la place des résultats.');
+        App::back('/admin/bots');
     }
 
     public function settings(): void

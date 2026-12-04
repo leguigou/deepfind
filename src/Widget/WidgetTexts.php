@@ -32,6 +32,7 @@ final class WidgetTexts
             'carousel' => 'Sélection de produits', 'prev' => 'Produits précédents', 'next' => 'Produits suivants', 'seeMore' => 'Voir tout',
             'freeShippingLeft' => 'Plus que %s pour profiter de la livraison offerte', 'freeShippingDone' => 'La livraison vous est offerte !',
             'pushError' => 'Inscription impossible pour le moment, réessayez plus tard.',
+            'blocked' => 'Trop de sollicitations depuis votre connexion : la recherche est momentanément indisponible. Réessayez un peu plus tard.',
         ],
         'en' => [
             'products' => 'Products', 'brands' => 'Brands', 'posts' => 'Blog posts', 'filters' => 'Filters', 'inStock' => 'In stock', 'onSale' => 'On sale',
@@ -46,6 +47,7 @@ final class WidgetTexts
             'carousel' => 'Product selection', 'prev' => 'Previous products', 'next' => 'Next products', 'seeMore' => 'See all',
             'freeShippingLeft' => 'Only %s away from free delivery', 'freeShippingDone' => 'You get free delivery!',
             'pushError' => 'Sign-up failed, please try again later.',
+            'blocked' => 'Too many requests from your connection: search is temporarily unavailable. Please try again later.',
         ],
     ];
 
@@ -65,6 +67,7 @@ final class WidgetTexts
             'approx' => 'Aucun résultat exact (%s = la recherche)', 'approxTitle' => 'Titre des produits approchants',
             'results' => 'Après le nombre de résultats', 'loading' => 'Chargement de la suite',
             'busy' => 'Trop de recherches en peu de temps', 'error' => 'Recherche indisponible',
+            'blocked' => 'Visiteur bloqué par la sécurité (choix « Afficher un message » dans Sécurité › Robots & limites)',
             'goTo' => 'Lien vers une page (redirection proposée)',
         ],
         'Filtres et tri' => [

@@ -23,6 +23,9 @@ final class SecurityController
         'user_agent' => 'User-agent de robot',
         'ip_range' => 'IP d\'une plage bloquée',
         'not_widget' => 'Appel hors widget refusé',
+        'admin_login' => 'Connexion à l\'extranet refusée (jeton faux)',
+        'admin_login_locked' => 'Connexion bloquée (trop de tentatives)',
+        'admin_ip' => 'Extranet ouvert depuis une IP non autorisée',
     ];
 
     public function ips(): void

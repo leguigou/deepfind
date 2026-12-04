@@ -76,10 +76,13 @@ final class Auth
         $store = Store::get();
         $tries = (int) ($store->get($key) ?? 0);
         if ($tries >= self::MAX_ATTEMPTS) {
+            (new \DeepFind\Security\BotGuard($store))->note($ip, (string) ($_SERVER['HTTP_USER_AGENT'] ?? ''), 'admin_login_locked');
             return 'Trop de tentatives. Réessayez dans 15 minutes.';
         }
         if (!hash_equals($expected, trim($token))) {
             $store->incr($key, self::WINDOW + 60);
+            // Journal de sécurité : connexion refusée (une ligne par IP et par minute au plus)
+            (new \DeepFind\Security\BotGuard($store))->note($ip, (string) ($_SERVER['HTTP_USER_AGENT'] ?? ''), 'admin_login');
             usleep(300_000);
             return 'Jeton invalide.';
         }

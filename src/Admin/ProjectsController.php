@@ -228,11 +228,34 @@ final class ProjectsController
         header('Content-Type: application/json; charset=utf-8');
         header('Content-Disposition: attachment; filename="deepfind-config-' . Project::current()['code'] . '-' . date('Ymd-His') . '.json"');
         $data = ConfigTransfer::export(Project::id());
-        // fichier destiné à sortir du serveur : jamais de secret d'accès aux flux (mot de passe, en-têtes de jeton)
+        echo json_encode(self::withoutSecrets($data), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
+
+    /**
+     * Fichier destiné à sortir du serveur : aucun identifiant d'accès aux flux (mot de passe, en-têtes de jeton, utilisateur),
+     * ni secret écrit dans l'adresse du flux (https://utilisateur:motdepasse@…, ?token=…, ?key=…), remplacé par « *** ».
+     */
+    public static function withoutSecrets(array $data): array
+    {
         foreach ($data['sources'] ?? [] as $i => $s) {
             $data['sources'][$i]['auth_password'] = null;
             $data['sources'][$i]['auth_header'] = null;
+            $data['sources'][$i]['auth_user'] = null;
+            foreach (['url', 'delta_url'] as $f) {
+                if (isset($s[$f]) && is_string($s[$f])) {
+                    $data['sources'][$i][$f] = self::maskUrl($s[$f]);
+                }
+            }
         }
-        echo json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        return $data;
+    }
+
+    public static function maskUrl(string $url): string
+    {
+        // identifiants dans l'adresse : https://user:pass@hote/… => https://***@hote/…
+        $url = (string) preg_replace('~^([a-z][a-z0-9+.-]*://)[^/@?#\s]+@~i', '$1***@', $url);
+        // paramètres sensibles : token, key, apikey, api_key, access_token, password, pass, pwd, secret, signature, sig, auth
+        return (string) preg_replace_callback('~([?&])((?:[a-z0-9_-]*_)?(?:token|key|apikey|password|passwd|pass|pwd|secret|signature|sig|auth))=([^&#]*)~i',
+            static fn (array $m): string => $m[1] . $m[2] . '=***', $url);
     }
 }

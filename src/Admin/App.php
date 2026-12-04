@@ -154,6 +154,7 @@ final class App
         'POST /admin/bots/block' => [BotsController::class, 'block'],
         'POST /admin/bots/unblock' => [BotsController::class, 'unblock'],
         'POST /admin/bots/settings' => [BotsController::class, 'settings'],
+        'POST /admin/bots/display' => [BotsController::class, 'display'],
         'GET /admin/security/ips' => [SecurityController::class, 'ips'],
         'POST /admin/security/ranges/delete' => [SecurityController::class, 'deleteRange'],
         'GET /admin/security/widget' => [SecurityController::class, 'widget'],
@@ -187,6 +188,8 @@ final class App
         // Sécurité › Accès à l'extranet : IP autorisées (aucune restriction si la liste est vide)
         $clientIp = \DeepFind\Security\ClientIp::resolve($_SERVER);
         if (!\DeepFind\Security\AdminAccess::allowed($clientIp)) {
+            // Journal de sécurité (une ligne par IP et par minute au plus)
+            (new \DeepFind\Security\BotGuard(\DeepFind\Store\Store::get()))->note($clientIp, (string) ($_SERVER['HTTP_USER_AGENT'] ?? ''), 'admin_ip');
             http_response_code(403);
             header('Content-Type: text/html; charset=utf-8');
             echo '<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Accès refusé</title>'

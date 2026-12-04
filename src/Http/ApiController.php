@@ -401,8 +401,32 @@ final class ApiController
         if ($key === null) {
             return;
         }
+        // Protection de la configuration : IP et plages bloquées, robots, limite de vitesse (compteurs à part, « config »)
+        $preview = substr((string) ($_GET['preview'] ?? ''), 0, 80);
+        $deny = (new BotGuard(Store::get()))->check(ClientIp::resolve($_SERVER), (string) ($_SERVER['HTTP_USER_AGENT'] ?? ''), '', 'config');
+        if ($deny !== null && $deny['status'] === 429) {
+            Response::json(['error' => $deny['reason']], 429, ['Retry-After' => (string) $deny['retry_after'], 'Cache-Control' => 'no-store'] + $cors);
+            return;
+        }
+        if ($deny !== null) {
+            // Visiteur bloqué : configuration minimale, sans jeton ni contenus. Selon Sécurité › Robots & limites, le widget
+            // affiche le message « blocked » (modifiable) à la place des résultats, ou ne s'active pas (recherche du site).
+            $display = self::blockedDisplay();
+            Response::json([
+                'enabled' => \DeepFind\Project::isActive() && $display === 'message',
+                'blocked' => true,
+                'blocked_display' => $display,
+                'retry_after' => (int) $deny['retry_after'],
+                'enter_submit' => Settings::int('widget_enter_submit') === 1,
+                'block_native' => Settings::int('widget_block_native') === 1,
+            ] + \DeepFind\Widget\WidgetTexts::forWidget($lang) + \DeepFind\Widget\WidgetConfig::forWidget($lang, ''),
+                200, $cors + ['Cache-Control' => 'no-store']);
+            return;
+        }
         Response::json([
             'enabled' => \DeepFind\Project::isActive(),
+            // visiteur bloqué plus tard (recherche refusée) : message ou widget retiré
+            'blocked_display' => self::blockedDisplay(),
             // jeton du widget : renvoyé dans chaque appel (Sécurité › Contrôle du widget)
             'vt' => \DeepFind\Security\WidgetCheck::issue((string) $key['public_key']),
             'enter_submit' => Settings::int('widget_enter_submit') === 1,
@@ -433,7 +457,7 @@ final class ApiController
             // ciblage selon la provenance : le widget envoie la provenance d'arrivée ; segment = provenance du visiteur (canal, UTM)
             'segments' => $needSeg = \DeepFind\Project::isActive() && \DeepFind\Rules\Carousels::needsSegments($lang),
             'segment' => $needSeg ? \DeepFind\Rules\Segments::describe(\DeepFind\Rules\Segments::forRequest($_GET, ClientIp::resolve($_SERVER), (string) ($_SERVER['HTTP_USER_AGENT'] ?? ''))) : null,
-        ] + \DeepFind\Widget\WidgetConfig::forWidget($lang, $preview = substr((string) ($_GET['preview'] ?? ''), 0, 80)),
+        ] + \DeepFind\Widget\WidgetConfig::forWidget($lang, $preview),
             200, $cors + ['Cache-Control' => $preview !== '' ? 'no-store' : 'private, max-age=60']);
     }
 
@@ -485,6 +509,12 @@ final class ApiController
             return [null, []];
         }
         return [$key, $cors];
+    }
+
+    /** Sécurité › Robots & limites : message (défaut) ou native (widget retiré) pour un visiteur bloqué. */
+    private static function blockedDisplay(): string
+    {
+        return Settings::get('blocked_display') === 'native' ? 'native' : 'message';
     }
 
     private static function sid(mixed $v): string

@@ -567,6 +567,86 @@ fs.mkdirSync(OUT, { recursive: true });
   await page.click('[data-widget-check] button.btn');
   check('contrôle du widget : retour en observation', (await page.textContent('body')).includes('en observation'));
 
+  // Visiteur bloqué : message modifiable (défaut), puis widget retiré ; la configuration du widget est elle aussi refusée
+  await page.goto(BASE + '/admin/bots');
+  await page.fill('#visiteur-bloque input[name=blocked_text]', 'Recherche indisponible depuis votre connexion (test).');
+  await page.check('#visiteur-bloque input[name=blocked_display][value=message]');
+  await page.click('#visiteur-bloque button.btn');
+  check('visiteur bloqué : message enregistré', (await page.textContent('body')).includes('le message est affiché')
+    && (await page.inputValue('#visiteur-bloque input[name=blocked_text]')) === 'Recherche indisponible depuis votre connexion (test).');
+  await page.locator('#visiteur-bloque').screenshot({ path: OUT + '/securite-visiteur-bloque.png' });
+  await page.goto(BASE + '/admin/security/ips');
+  await page.fill('#bloquer input[name=ip]', '127.0.0.0/8');
+  await page.click('#bloquer button.btn');
+  check('visiteur bloqué : plage de test bloquée, extranet toujours ouvert', (await page.textContent('[data-ranges]')).includes('127.0.0.0/8')
+    && (await page.textContent('body')).includes('Votre propre adresse IP fait partie de cette plage'));
+  // configuration gardée 60 s par le navigateur : cache vidé pour voir tout de suite le visiteur bloqué
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Network.clearBrowserCache');
+  await page.goto(BASE + '/admin/demo');
+  await page.evaluate(() => { try { sessionStorage.clear(); } catch (e) { /* */ } });
+  await page.goto(BASE + '/admin/demo');
+  await page.fill('#search', 'palme');
+  let blkMsg = '';
+  try { await page.waitForFunction(() => { const n = document.querySelector('.df-notice'); return n && !n.hidden && n.textContent.length > 0; }, null, { timeout: 5000 }); blkMsg = await page.textContent('.df-notice'); } catch (e) { blkMsg = 'aucun message'; }
+  check('visiteur bloqué : message personnalisé à la place des résultats', blkMsg.includes('(test)') && await page.locator('.df-card').count() === 0, blkMsg);
+  await page.screenshot({ path: OUT + '/widget-visiteur-bloque-message.png', fullPage: false });
+  await page.goto(BASE + '/admin/bots');
+  await page.check('#visiteur-bloque input[name=blocked_display][value=native]');
+  await page.click('#visiteur-bloque button.btn');
+  check('visiteur bloqué : choix « retirer le widget » enregistré', (await page.textContent('body')).includes('le widget se retire'));
+  await cdp.send('Network.clearBrowserCache');
+  await page.goto(BASE + '/admin/demo');
+  await page.evaluate(() => { try { sessionStorage.clear(); } catch (e) { /* */ } });
+  await page.goto(BASE + '/admin/demo');
+  await page.waitForTimeout(800);
+  check('visiteur bloqué : widget retiré (recherche du site)', await page.evaluate(() => !!window.DeepFind && window.DeepFind.isActive() === false
+    && Object.keys(sessionStorage).some((k) => k.indexOf('df_off_') === 0)));
+  // bloqué en pleine visite (widget déjà actif, recherche refusée) : le widget se retire aussi
+  await page.goto(BASE + '/admin/security/ips');
+  await page.click('[data-ranges] form[action$="/admin/security/ranges/delete"] button');
+  await cdp.send('Network.clearBrowserCache');
+  await page.goto(BASE + '/admin/demo');
+  await page.evaluate(() => { try { sessionStorage.clear(); } catch (e) { /* */ } });
+  await page.goto(BASE + '/admin/demo');
+  await page.waitForFunction(() => window.DeepFind && window.DeepFind.isActive(), null, { timeout: 5000 }).catch(() => {});
+  const adminTab = await page.context().newPage();
+  await adminTab.goto(BASE + '/admin/security/ips');
+  await adminTab.fill('#bloquer input[name=ip]', '127.0.0.0/8');
+  await adminTab.click('#bloquer button.btn');
+  await adminTab.close();
+  const errsBefore = errors.length;
+  await page.fill('#search', 'masque');
+  await page.waitForFunction(() => window.DeepFind && !window.DeepFind.isActive(), null, { timeout: 5000 }).catch(() => {});
+  const midRetired = await page.evaluate(() => !window.DeepFind.isActive() && !document.querySelector('.df-card')
+    && Object.keys(sessionStorage).some((k) => k.indexOf('df_off_') === 0));
+  // le refus 403 de la recherche apparaît dans la console du navigateur : attendu ici
+  errors.splice(errsBefore, errors.length - errsBefore, ...errors.slice(errsBefore).filter((x) => !/status of 403/.test(x)));
+  check('visiteur bloqué en cours de visite : widget retiré à la recherche suivante', midRetired);
+  // remise en état : plage débloquée, message par défaut, onglet sans mémoire du retrait
+  await page.goto(BASE + '/admin/security/ips');
+  await page.click('[data-ranges] form[action$="/admin/security/ranges/delete"] button');
+  await page.goto(BASE + '/admin/bots');
+  await page.check('#visiteur-bloque input[name=blocked_display][value=message]');
+  await page.fill('#visiteur-bloque input[name=blocked_text]', '');
+  await page.click('#visiteur-bloque button.btn');
+  check('visiteur bloqué : retour au message par défaut', (await page.inputValue('#visiteur-bloque input[name=blocked_text]')) === '');
+  await cdp.send('Network.clearBrowserCache');
+  await page.goto(BASE + '/admin/demo');
+  await page.evaluate(() => { try { sessionStorage.clear(); } catch (e) { /* */ } });
+  await page.goto(BASE + '/admin/demo');
+  await page.fill('#search', 'palme');
+  let backOk = true;
+  try { await page.waitForSelector('.df-card', { timeout: 5000 }); } catch (e) { backOk = false; }
+  check('visiteur débloqué : recherche du widget de nouveau active', backOk);
+  // Tableau de bord : résumé sécurité, connexions refusées notées dans le journal
+  await page.goto(BASE + '/admin');
+  check('tableau de bord : résumé sécurité (4 cartes)', await page.locator('[data-dash-security] .card').count() === 4
+    && (await page.textContent('[data-dash-security]')).includes('Connexions refusées'));
+  await page.screenshot({ path: OUT + '/tableau-de-bord-securite.png', fullPage: true });
+  await page.goto(BASE + '/admin/security/journal?days=1&reason=admin_login');
+  check('journal : connexion refusée (jeton faux du début des tests) notée', (await page.textContent('[data-journal]')).includes('Connexion à l\'extranet refusée'));
+
   // Intégration › Filtres : valeurs masquées (ex. catégorie « Destockage ») : absentes du filtre, produits toujours là
   const catOf = async () => page.evaluate(() => {
     const sec = Array.prototype.find.call(document.querySelectorAll('.df-side .df-sec'), (x) => /Catégories/.test(x.querySelector('.df-sec-head') ? x.querySelector('.df-sec-head').textContent : ''));

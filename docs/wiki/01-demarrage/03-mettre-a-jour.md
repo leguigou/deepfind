@@ -41,14 +41,15 @@ Le serveur renvoie **toujours le dernier fichier** du widget, quel que soit le n
 | 41 | Filtres : petit espace entre les valeurs (deux valeurs cochées ne se collent plus) ; feuille de style `?v=35` |
 | 42 | Libellés produits sur l'image des cartes (recherche et carrousels) ; feuille de style `?v=37` |
 | 43 | Jeton du widget renvoyé dans chaque appel (Sécurité › Contrôle du widget) ; configuration relue et nouvel essai si le jeton est refusé |
+| 44 | Visiteur bloqué : message modifiable à la place des résultats, ou widget retiré au profit de la recherche du site (Sécurité › Robots & limites) |
 
 ## Nouveautés récentes (extranet)
 
-À installer avec `php bin/console install` (nouvelles colonnes et tables), puis widget `?v=43`.
+À installer avec `php bin/console install` (nouvelles colonnes et tables), puis widget `?v=44`.
 
 | Où | Nouveauté |
 |---|---|
-| Sécurité (nouveau menu) | **Robots & limites** (déplacé depuis Catalogues, réglages des limites sur la même page), **IP & plages bloquées** (plages comme `203.0.113.0/24`), **Contrôle du widget** (jeton signé, mode observation par défaut), **Accès à l'extranet** (IP autorisées, désactivé par défaut), **Journal de sécurité** ([Sécurité](../securite-et-rgpd/securite)) |
+| Sécurité (nouveau menu) | **Robots & limites** (déplacé depuis Catalogues, réglages des limites sur la même page), **IP & plages bloquées** (plages comme `203.0.113.0/24`), **Contrôle du widget** (jeton signé, mode observation par défaut), **Accès à l'extranet** (IP autorisées, désactivé par défaut), **Journal de sécurité** (dont connexions à l'extranet refusées) ; **visiteur bloqué** : message modifiable ou widget retiré ; configuration du widget protégée ; résumé sécurité sur le **Tableau de bord** ([Sécurité](../securite-et-rgpd/securite)) |
 | Recommandations › Libellés produits | Nouvelle page : étiquettes sur l'image des produits selon des conditions, style CSS avec **aperçu en direct**, **9 emplacements**, **priorité** par glisser-déposer, nombre maximum **par emplacement**, période facultative ([Libellés produits](../recommandations/libelles-produits)) |
 | Recommandations › Campagnes | Produits choisis **par règles** (comme les boosts) ; **mise en avant pendant la campagne** dans la recherche et les carrousels ; résultats et formulaire sur deux pages, bouton « Modifier » ([Campagnes](../recommandations/campagnes)) |
 | Recommandations › Envoi de notifications | **Groupe de test**, liste des abonnés, **Voir** et **Dupliquer** un message, **Importer une image** ([Notifications](../recommandations/notifications)) |
@@ -62,4 +63,4 @@ Le serveur renvoie **toujours le dernier fichier** du widget, quel que soit le n
 | Catalogues › Flux & mapping | **Exclure des produits de l'import** selon des conditions (ex. attribut « Exclu produit ») ([Mapping](../catalogue/mapping)) |
 | Optimisations › Règles de boost | Produit affiché sous chaque SKU, **fiche complète** au clic ([Règles de boost](../recherche-et-pertinence/regles-de-boost)) |
 | Paramètres › Intégration › Filtres | **Valeurs masquées** (ex. catégories « Destockage, Soldes »), en **tags** avec bouton « + » et aperçu des valeurs concernées ([Layers, filtres et tris](../affichage-du-widget/layers-filtres-et-tris)) |
-| Widget (v39 à v43) | Articles de blog sous les premiers produits sur mobile ; croix des notifications centrée ; espace entre les valeurs des filtres ; libellés produits ; jeton du widget |
+| Widget (v39 à v44) | Articles de blog sous les premiers produits sur mobile ; croix des notifications centrée ; espace entre les valeurs des filtres ; libellés produits ; jeton du widget ; visiteur bloqué |

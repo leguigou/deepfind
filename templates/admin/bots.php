@@ -11,6 +11,19 @@
   <?php $action = '/admin/bots/settings'; include __DIR__ . '/_settings_form.php'; ?>
 </details>
 
+<form method="post" action="<?= e(url('/admin/bots/display')) ?>" class="card form" id="visiteur-bloque">
+  <?= csrf_field() ?>
+  <h3>Visiteur bloqué : que voit-il sur le site ?</h3>
+  <p class="muted small">IP ou plage bloquée, robot reconnu, appel hors widget refusé. Les ralentissements temporaires (trop de recherches en peu de temps) affichent toujours le texte « patientez ».</p>
+  <label class="radio-line"><input type="radio" name="blocked_display" value="message" <?= $blockedDisplay === 'message' ? 'checked' : '' ?>> <strong>Afficher un message</strong> (par défaut)
+    <br><small class="muted">La fenêtre DeepFind s'ouvre et affiche le message ci-dessous à la place des résultats.</small></label>
+  <label class="radio-line"><input type="radio" name="blocked_display" value="native" <?= $blockedDisplay === 'native' ? 'checked' : '' ?>> <strong>Retirer le widget</strong>
+    <br><small class="muted">DeepFind se retire : la recherche d'origine du site fonctionne comme sans DeepFind, jusqu'à la fin du blocage (1 h au plus, puis nouvel essai).</small></label>
+  <label>Message (<?= e(strtoupper($lang)) ?>, projet en cours) <input name="blocked_text" maxlength="300" value="<?= e($blockedText) ?>" placeholder="<?= e($blockedDefault) ?>"></label>
+  <p class="muted small">Vide = texte par défaut : « <?= e($blockedDefault) ?> ». Aussi modifiable dans <a href="<?= e(url('/admin/variables')) ?>">Paramètres › Variables</a> (textes du widget).</p>
+  <button class="btn">Enregistrer</button>
+</form>
+
 <div class="card">
   <h3>Alertes sur la période</h3>
   <table class="table compact"><thead><tr><th>Motif</th><th class="num">Alertes</th><th class="num">IP distinctes</th></tr></thead><tbody>
