@@ -83,7 +83,7 @@
     <p class="muted small">Une sauvegarde est créée automatiquement avant chaque copie vers ce projet. Restaurer remet la configuration (pertinence, synonymes, règles, redirections, boosts, mapping et planification des flux) telle qu'elle était.</p>
     <form method="post" action="<?= e(url('/admin/projects/snapshot')) ?>" class="inline-form">
       <?= csrf_field() ?><input name="label" placeholder="Nom de la sauvegarde (facultatif)"><button class="btn btn-sm btn-light">Sauvegarder maintenant</button>
-      <a class="btn btn-sm btn-light" href="<?= e(url('/admin/projects/export')) ?>">Télécharger la configuration (JSON)</a>
+      <a class="btn btn-sm btn-light" href="<?= e(url('/admin/projects/export')) ?>" title="Sans aucun identifiant d'accès aux flux (mots de passe, jetons, utilisateurs masqués)">Télécharger la configuration (JSON)</a>
     </form>
     <table class="table compact">
       <tbody>

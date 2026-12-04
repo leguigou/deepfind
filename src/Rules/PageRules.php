@@ -9,7 +9,7 @@ use DeepFind\Store\Store;
 use DeepFind\Text;
 
 /**
- * Règles selon la page (Recommandations › Règles).
+ * Filtres par page (Recommandations › Filtres par page).
  * D'après l'adresse de la page où se trouve le visiteur (ex. contient « /nautisme/ »), sans terme de recherche ni période :
  *   - only      : n'afficher que les produits qui remplissent les conditions (filtre imposé) ;
  *   - prefilter : même filtre, mais le visiteur peut le retirer (bandeau « libellé ✕ » dans le widget) ;
@@ -175,7 +175,7 @@ final class PageRules
         $errors = [];
         $name = mb_substr(trim((string) ($in['name'] ?? '')), 0, 190, 'UTF-8');
         if ($name === '') {
-            $errors[] = 'Le nom de la règle est obligatoire.';
+            $errors[] = 'Le nom du filtre est obligatoire.';
         }
         $urls = self::sanitizeUrls((array) ($in['urls'] ?? []));
         if ($urls === []) {

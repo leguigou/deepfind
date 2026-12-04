@@ -139,7 +139,7 @@
     search.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); clearTimeout(timer); runSearch(); } if (ev.key === 'Escape') { results.hidden = true; } });
     document.addEventListener('click', function (ev) { if (!ev.target.closest('.ca-picker')) { results.hidden = true; } });
 
-    // ---------------------------------------------------------------- Conditions (même éditeur que les règles selon la page)
+    // ---------------------------------------------------------------- Conditions (même éditeur que les filtres par page)
     var root = form.querySelector('[data-rule-root]');
     var conds = form.querySelector('[data-conds]');
     form.querySelector('input[name=pr_match][value=' + (c.match_all === false ? 'any' : 'all') + ']').checked = true;

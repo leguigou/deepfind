@@ -8,13 +8,13 @@ use DeepFind\Rules\BoostRules;
 use DeepFind\Rules\CustomResults;
 use DeepFind\Rules\PageRules;
 
-/** Recommandations › Règles : résultats selon la page du site (adresse), sans terme de recherche ni période. */
+/** Recommandations › Filtres par page : résultats selon la page du site (adresse), sans terme de recherche ni période. */
 final class PageRulesController
 {
     public function index(): void
     {
         $lang = Auth::lang();
-        View::render('page_rules', ['active' => 'page_rules', 'lang' => $lang, 'list' => PageRules::all($lang)], 'Règles selon la page');
+        View::render('page_rules', ['active' => 'page_rules', 'lang' => $lang, 'list' => PageRules::all($lang)], 'Filtres par page');
     }
 
     public function edit(): void
@@ -23,7 +23,7 @@ final class PageRulesController
         $id = (int) ($_GET['id'] ?? 0);
         $rule = $id > 0 ? PageRules::find($id, $lang) : null;
         if ($id > 0 && $rule === null) {
-            Auth::flash('error', 'Règle introuvable.');
+            Auth::flash('error', 'Filtre introuvable.');
             App::back('/admin/page-rules');
             return;
         }
@@ -34,7 +34,7 @@ final class PageRulesController
             $fields[] = ['code' => $code, 'label' => $label, 'type' => $type, 'static' => BoostRules::STATIC_VALUES[$code] ?? null];
         }
         View::render('page_rule_edit', ['active' => 'page_rules', 'rule' => $rule, 'fields' => $fields],
-            $rule['id'] ? 'Règle « ' . $rule['name'] . ' »' : 'Nouvelle règle');
+            $rule['id'] ? 'Filtre « ' . $rule['name'] . ' »' : 'Nouveau filtre par page');
     }
 
     public function save(): void
@@ -49,7 +49,7 @@ final class PageRulesController
             return;
         }
         $id = PageRules::save($lang, $rule, $id > 0 ? $id : null);
-        Auth::flash('ok', sprintf('Règle « %s » enregistrée%s.', $rule['name'], $rule['active'] ? ' (effet immédiat)' : ', inactive'));
+        Auth::flash('ok', sprintf('Filtre « %s » enregistré%s.', $rule['name'], $rule['active'] ? ' (effet immédiat)' : ', inactif'));
         App::back('/admin/page-rules/edit', ['id' => $id]);
     }
 
@@ -66,14 +66,14 @@ final class PageRulesController
     public function reorder(): void
     {
         PageRules::reorder(Auth::lang(), array_map('intval', explode(',', (string) ($_POST['ids'] ?? ''))));
-        Auth::flash('ok', 'Ordre des règles enregistré : la première règle de la liste qui correspond à la page s\'applique.');
+        Auth::flash('ok', 'Ordre des filtres enregistré : le premier filtre de la liste qui correspond à la page s\'applique.');
         App::back('/admin/page-rules');
     }
 
     public function delete(): void
     {
         PageRules::delete((int) ($_POST['id'] ?? 0), Auth::lang());
-        Auth::flash('ok', 'Règle supprimée.');
+        Auth::flash('ok', 'Filtre supprimé.');
         App::back('/admin/page-rules');
     }
 }

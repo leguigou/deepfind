@@ -214,7 +214,7 @@ Ajoutez ensuite les lignes de `deploy/crontab` dans la crontab de `www-data` (`c
 Le code exact (avec votre clé et le bon numéro de version) est donné dans **Paramètres › Intégration › Layers › Code à ajouter sur le site**. Sur Magento, ajoutez-le avant `</body>`, par exemple dans *Contenu › Design › Configuration › HTML Head › Scripts et feuilles de style* ou dans un bloc du thème :
 
 ```html
-<script src="https://search.example.com/widget/deepfind.js?v=42" defer
+<script src="https://search.example.com/widget/deepfind.js?v=44" defer
   data-key="pk_VOTRE_CLE_PUBLIQUE"
   data-lang="fr"
   data-input="#search"
@@ -247,7 +247,7 @@ Le code exact (avec votre clé et le bon numéro de version) est donné dans **P
 | `data-currency`, `data-locale` | Format des prix (`EUR`, `fr-FR` par défaut) |
 | `data-min-chars`, `data-page-size` | Caractères avant recherche, produits chargés à la fois (sinon : réglages du layer) |
 
-> Après une mise à jour du widget, changez le numéro `?v=` (ex. `?v=41` en `?v=42`) pour forcer le rechargement par les navigateurs. Le numéro à jour est toujours celui du code donné dans **Intégration**.
+> Après une mise à jour du widget, changez le numéro `?v=` (ex. `?v=43` en `?v=44`) pour forcer le rechargement par les navigateurs. Le numéro à jour est toujours celui du code donné dans **Intégration**.
 
 ## 5. Formats des flux et mapping
 
@@ -372,7 +372,7 @@ Le résultat est enregistré dans le mapping JSON de la source, qui reste modifi
 - **Utilisateur et mot de passe** d'un flux protégé par le serveur web (.htaccess / .htpasswd, authentification Basic ou Digest). Le mot de passe est **chiffré** dans la base (clé dérivée de `APP_SECRET`), n'est jamais réaffiché (laisser le champ vide le conserve, une case permet de le supprimer) et n'est envoyé qu'au serveur du flux, jamais à un autre site en cas de redirection. Si `APP_SECRET` change, ressaisissez-le.
 - **En-têtes HTTP supplémentaires** (jeton…), un par ligne.
 - **Tester la connexion** : vérifie le flux complet et le flux delta avec les valeurs saisies, sans enregistrer ni télécharger tout le fichier (premiers Ko seulement). Résultat : code HTTP (200 = fichier trouvé ; 401 = protégé, ou identifiants refusés ; 403 = accès refusé ; 404 = adresse introuvable ; serveur injoignable), protection détectée ou non, taille, date de modification, redirection, et nature du contenu (XML, fichier .gz, ou page HTML par erreur). Fonctionne aussi pour un flux sans protection et pour un chemin local.
-- Le téléchargement JSON de la configuration (Projets) ne contient ni mot de passe ni en-têtes d'accès ; la copie entre projets les reprend avec les adresses des flux.
+- Le téléchargement JSON de la configuration (Projets) ne contient ni mot de passe, ni en-têtes d'accès, ni nom d'utilisateur, et les secrets écrits dans l'adresse des flux sont masqués (`***`) ; la copie entre projets les reprend avec les adresses des flux.
 
 ## 6. Utiliser l'extranet
 
@@ -384,7 +384,7 @@ L'extranet s'utilise depuis `/admin`, avec le jeton `ADMIN_TOKEN`. La connexion 
 
 | Rubrique | Page | À quoi ça sert |
 |---|---|---|
-| | Tableau de bord | État du moteur, recherches et taux sans résultat sur 24 h, nombre de produits (et de produits désactivés auto), derniers imports, alertes de configuration |
+| | Tableau de bord | État du moteur, recherches et taux sans résultat sur 24 h, nombre de produits (et de produits désactivés auto), résumé sécurité (blocages, alertes, contrôle du widget, connexions refusées), derniers imports, alertes de configuration |
 | **Analyse** | Temps réel & charge | Supervision en direct : visiteurs actifs, recherches par minute, temps de réponse (moyenne, 95e percentile), pages vues, erreurs, charge du processeur et mémoire ; courbes et carte heure par heure sur 5 jours (section 6, « Temps réel & charge ») |
 | | Audience | Statistiques quotidiennes **anonymes** : visiteurs, part qui cherche, recherches par visiteur, clics, mobile / tablette / ordinateur, évolution jour par jour, **parcours d'achat** (conversion des visiteurs qui cherchent, chiffre d'affaires, paniers sans commande, départs après « aucun résultat », recherches qui rapportent, produits cliqués jamais mis au panier), export CSV (voir « Audience » ci-dessous) |
 | | Parcours | Chronologie datée de la journée des visiteurs qui ont cherché ou cliqué sur un carrousel (pages, recherches, clics, panier, commande), sans cookie, conservée 24 h ; désactivée par défaut (voir « Parcours » ci-dessous) |
@@ -395,14 +395,13 @@ L'extranet s'utilise depuis `/admin`, avec le jeton `ADMIN_TOKEN`. La connexion 
 | | Produits désactivés | Produits retirés des recherches avec le bouton « Désactiver » de l'aperçu interne, avec filtre, « Activer » et « Tout réactiver » |
 | | Articles de blog | Articles importés depuis le flux du blog : image, titre, catégories, date, lien ; recherche comme sur le site, filtre par catégorie |
 | | Aperçu interne | Résultats avec **marge, score métier, ventes, règles appliquées**, boost rapide, épinglage, désactivation |
-| | Robots & blocages | IP les plus actives, requêtes répétées, alertes, blocage et déblocage |
 | **Optimisations** | Pertinence de la recherche | Correspondance des mots, importance des champs, bonus « mot au début du nom » (section 8) |
 | | Score métier | Poids des critères, importance face à la pertinence, ruptures en fin de liste, recalcul des scores (section 8) |
 | | Règles de boost | Coefficients appliqués aux produits qui remplissent des conditions (section 8) |
 | | Synonymes & alias | Une ligne = des mots qui donnent les mêmes résultats, séparés par des virgules (ex. `ecoflow, ecoflau, ecauflo`) ; option « sens unique » (le 1er mot mène aux suivants) ; recherche et modification dans le tableau ; import CSV (`samples/synonymes.csv`). Les produits qui contiennent le mot tapé sortent en premier, ceux trouvés grâce au synonyme ensuite ; l'Aperçu interne indique les synonymes appliqués et s'ils sont actifs dans le moteur ; chaque mot est aussi envoyé sans accent |
 | | Redirections | Envoyer certaines recherches vers une page (section 8) |
 | **Recommandations** | Résultats personnalisés | Produits affichés en premier, seuls ou exclus pour certaines recherches (section 8) |
-| | Règles | Résultats selon la **page du site** (adresse), sans mot-clé : uniquement certains produits, filtre pré-coché retirable, ou exclusion (section 8) |
+| | Filtres par page | Résultats selon la **page du site** (adresse), sans mot-clé : uniquement certains produits, filtre pré-coché retirable, ou exclusion (section 8) |
 | | Bannières | Image ou code HTML en haut des résultats (section 8) |
 | | Popins | Fenêtre affichée sur les pages du site choisies (accueil, adresses), selon la provenance du visiteur, avec période, délai, fréquence et statistiques (section 8) |
 | | Carrousels | Bandeaux de produits qui défilent, insérés dans un bloc des pages choisies : produits manuels, automatiques, similaires, personnalisés, tendances, achetés ensemble, aussi regardés, page panier (livraison offerte), ciblage selon la provenance, apprentissage par les clics (section 8) |
@@ -410,13 +409,18 @@ L'extranet s'utilise depuis `/admin`, avec le jeton `ADMIN_TOKEN`. La connexion 
 | | Envoi de notifications | Messages envoyés aux abonnés aux notifications (téléphone, ordinateur) : rédaction (image importée ou par adresse), destinataires, programmation, affichages et clics, voir un message envoyé, dupliquer (voir « Notifications » ci-dessous) |
 | | Campagnes | Produits à pousser sur une période : clics, affichages, paniers, commandes, chiffre d'affaires par produit et par emplacement, comparés à la période précédente |
 | | Démo du widget | Le widget sur une page de démonstration, avec le **layer de votre choix** |
+| **Sécurité** | Robots & limites | Limites par IP et robots refusés (réglages), ce que voit un visiteur bloqué (message modifiable ou widget retiré), IP les plus actives, requêtes répétées, alertes (section 9) |
+| | IP & plages bloquées | Blocage d'une IP ou d'une **plage** (`203.0.113.0/24`), durée, motif, requêtes refusées du jour, déblocage (section 9) |
+| | Contrôle du widget | Vérifie que les appels viennent du widget (jeton signé) : désactivé, observation (comptage, par défaut) ou blocage (section 9) |
+| | Accès à l'extranet | IP ou plages autorisées à ouvrir l'extranet (vide = toutes), avec garde-fou (section 9) |
+| | Journal de sécurité | Alertes par motif (robots, connexions à l'extranet refusées) et blocages d'IP de la période |
 | **Paramètres** | Projets | Production, Test… (voir plus bas) |
 | | Clés | Clés publiques et domaines autorisés |
 | | Intégration | Layers, filtres, options de tri, code du site, favori de test (section 7) |
 | | Notifications | Invitation à recevoir les notifications : forme (bandeau, popin, cloche, bloc), appareils, exclusion des iPhone, contenu, style, installation du sw.js |
 | | Variables | Variables système (lecture seule), textes du widget modifiables par langue, variables personnalisées `{{code}}` (section 6, « Variables ») |
 | | Cache | État et purge des caches |
-| | Paramètres | Seuils anti-robots, recherche, widget sur le site (dont le seuil de livraison offerte), journaux, sécurité des imports |
+| | Paramètres | Recherche, widget sur le site (dont le seuil de livraison offerte), journaux, sécurité des imports |
 | **Aide** | | Documentation complète (wiki), s'ouvre dans un nouvel onglet : rubriques à gauche ; à droite, toutes les pages de la rubrique à la suite, la page lue étant surlignée à gauche pendant le défilement ; recherche. Adresse `/admin/wiki` (raccourci `/wiki`), connexion à l'extranet requise. Contenu : fichiers Markdown de `docs/wiki/` (voir « Contribuer à l'aide » sur sa page d'accueil) |
 
 ### Aperçu interne
@@ -502,7 +506,7 @@ Le **sélecteur en haut du menu** choisit le projet actif. Un badge en haut à d
 
 **Ce qui n'est jamais copié** : statistiques, journaux, clics, historique des imports, clés publiques, produits indexés. Les layers, filtres et tris ne font pas encore partie de la copie.
 
-**Sauvegardes** (**Projets**, partie droite) : une sauvegarde est créée automatiquement avant chaque copie, et vous pouvez en créer une à la main. **« Restaurer »** remet la configuration telle qu'elle était (après avoir sauvegardé l'état actuel). **« Télécharger la configuration (JSON) »** permet de l'archiver.
+**Sauvegardes** (**Projets**, partie droite) : une sauvegarde est créée automatiquement avant chaque copie, et vous pouvez en créer une à la main. **« Restaurer »** remet la configuration telle qu'elle était (après avoir sauvegardé l'état actuel). **« Télécharger la configuration (JSON) »** permet de l'archiver. Le fichier téléchargé ne contient **aucun identifiant d'accès aux flux** : ni mot de passe, ni en-têtes de jeton, ni nom d'utilisateur, et les secrets écrits dans l'adresse d'un flux (`https://utilisateur:motdepasse@…`, `?token=…`, `?key=…`) sont remplacés par `***`. Les sauvegardes restent sur le serveur, complètes.
 
 **Charge sur le serveur** : un projet de test qui indexe tout le catalogue double à peu près la mémoire utilisée par Meilisearch, et ses imports consomment du processeur sur la même machine. Planifiez-les hors des heures de pointe, ou gardez dans Test un flux réduit.
 
@@ -753,24 +757,27 @@ Pour des termes de recherche (correspondance exacte ou large), en continu ou sur
 
 « Épingler » dans l'aperçu interne crée ou complète un résultat « Recherche « … » ». L'ordre imposé ne vaut qu'en tri « pertinence ». Import CSV des anciennes règles (`samples/boosts.csv`).
 
-### Règles selon la page
+### Filtres par page
 
-**Recommandations › Règles** adapte les résultats à la **page du site** où se trouve le visiteur, sans mot-clé ni période. Exemple : sur les pages dont l'adresse contient `/nautisme/`, ne proposer que la catégorie Nautisme.
+**Recommandations › Filtres par page** adapte les résultats à la **page du site** où se trouve le visiteur, sans mot-clé ni période. Exemple : sur les pages dont l'adresse contient `/nautisme/`, ne proposer que la catégorie Nautisme.
 
-Une règle comprend :
-1. **Pages concernées** : une ou plusieurs adresses (chemin sans le nom de domaine, majuscules ignorées) qui **contiennent**, **commencent par**, **finissent par** ou **sont exactement** un texte ; il suffit qu'une adresse corresponde. Une adresse complète collée (`https://www.example.com/fr/nautisme.html`) est réduite à son chemin.
+> 💡 Filtrer ou réordonner ? Un **filtre par page** garde ou retire des produits. Pour seulement faire passer des produits **devant** sur certaines pages, en gardant les autres résultats à la suite, utilisez une [règle de boost](#règles-de-boost) avec **Pages du site**.
+
+Un filtre comprend :
+1. **Pages concernées** : une ou plusieurs adresses (chemin sans le nom de domaine, majuscules ignorées) qui **contiennent**, **commencent par**, **finissent par** ou **sont exactement** un texte ; il suffit qu'une adresse corresponde. Une adresse complète collée (`https://www.example.com/fr/nautisme.html`) est réduite à son chemin. L'adresse est obligatoire (*commence par* `/` : toutes les pages).
 2. **Action**, au choix :
-   - **Filtre pré-coché** : seuls ces produits sortent au départ, avec un bandeau « Résultats limités à **Nautisme ✕** » ; un clic sur ✕ élargit à tout le catalogue (« Revenir à Nautisme » le remet). Le texte du bandeau se règle dans la règle ;
+   - **Filtre pré-coché** : seuls ces produits sortent au départ, avec un bandeau « Résultats limités à **Nautisme ✕** » ; un clic sur ✕ élargit à tout le catalogue (« Revenir à Nautisme » le remet). Le texte du bandeau se règle dans le filtre ;
    - **Afficher uniquement** ces produits (filtre imposé, non retirable) ;
    - **Exclure** ces produits.
 3. **Produits concernés** : conditions comme pour les résultats personnalisés (marque, catégorie, type, SKU, attributs : *est* / *n'est pas* / *contient* / *ne contient pas* ; disponibilité, promotion, nouveauté ; prix ou marge supérieur / inférieur à), toutes ou au moins une.
    - **contient** (plusieurs textes possibles, il suffit d'un) : toutes les valeurs du catalogue qui contiennent le texte, sans majuscules ni accents. Ex. Catégorie *contient* « alimentation » couvre « Alimentation », « Alimentation chien »… **ne contient pas** : aucune de ces valeurs. DeepFind recherche ces valeurs dans le catalogue (jusqu'à 100 par texte, les plus fréquentes en premier) et les recalcule après chaque import. Si aucune valeur ne contient le texte, *contient* n'affiche aucun produit.
 
 **Fonctionnement**
-- Un interrupteur active ou désactive chaque règle. **Seule la première règle active de la liste dont une adresse correspond s'applique** : l'ordre se change par glisser-déposer (enregistré au lâcher).
-- La règle devient un filtre du moteur : nombre de résultats, pagination et filtres du widget (marques, catégories…) restent justes. Elle s'ajoute aux autres réglages (résultats personnalisés, boosts, filtres choisis par le visiteur). Les articles de blog ne sont pas concernés.
+- Un interrupteur active ou désactive chaque filtre. **Seul le premier filtre actif de la liste dont une adresse correspond s'applique** : l'ordre se change par glisser-déposer (enregistré au lâcher).
+- Le filtre devient un filtre du moteur : nombre de résultats, pagination et filtres du widget (marques, catégories…) restent justes. Il s'ajoute aux autres réglages (résultats personnalisés, boosts, filtres choisis par le visiteur). Les articles de blog ne sont pas concernés.
+- Avec **Afficher uniquement**, une règle de boost sur les mêmes pages n'a plus d'effet visible sur les produits retirés.
 - Rien ne change tant que le visiteur n'a rien tapé.
-- **Vérifier une règle** : **Aperçu interne**, champ « Page du site » (ex. `/fr/nautisme/kayak.html`) : la règle appliquée est indiquée au-dessus des résultats.
+- **Vérifier un filtre** : **Aperçu interne**, champ « Page du site » (ex. `/fr/nautisme/kayak.html`) : le filtre appliqué est indiqué au-dessus des résultats.
 - Nécessite le widget `?v=23` ou plus récent : il envoie le chemin de la page (sans paramètres) avec chaque recherche.
 
 ### Redirections
@@ -805,7 +812,7 @@ Dans la fiche d'une popin ou d'un carrousel, **« Aperçu ordinateur / mobile »
 
 Une popin comprend :
 - **Statut** et **Durée** : en continu ou sur une période (dates de début et de fin incluses).
-- **Pages concernées** : **toutes les pages**, ou seulement **la page d'accueil** (« / » ou la racine d'une langue, ex. `/fr`) et/ou des **adresses**, avec les mêmes comparaisons que les règles selon la page (*contient*, *commence par*, *finit par*, *est exactement*). Ex. contient `/nautisme/` pour une catégorie et ses produits.
+- **Pages concernées** : **toutes les pages**, ou seulement **la page d'accueil** (« / » ou la racine d'une langue, ex. `/fr`) et/ou des **adresses**, avec les mêmes comparaisons que les filtres par page (*contient*, *commence par*, *finit par*, *est exactement*). Ex. contient `/nautisme/` pour une catégorie et ses produits.
   **Pages exclues** (facultatif) : jamais de popin sur ces pages, même si elles correspondent. Conseillé : contient `/checkout` (panier, paiement), contient `/customer/` (compte client).
 - **Affichage** : appareils (tous, ordinateur ou mobile, d'après la largeur de l'écran : mobile jusqu'à 900 px), position (au centre avec fond assombri, en bas à droite ou à gauche), **délai avant l'affichage** en secondes à partir de l'ouverture de la page (0 à 600), largeur maximale, **hauteur minimale** (0 = selon le contenu ; le contenu est alors centré verticalement ; jamais plus haute que l'écran). La croix de fermeture est placée au-dessus de la popin, à l'extérieur, à droite. Si la fenêtre de recherche est ouverte au bout du délai, la popin attend qu'elle se referme.
 - **Fréquence** : **une seule fois par visite** (même si le visiteur ne la ferme pas), **à chaque page concernée** tant qu'il ne l'a pas fermée, ou **toujours** : à chaque page concernée, même s'il l'a fermée (rien n'est mémorisé ; à réserver aux messages importants, car elle revient à chaque page). Une fois **fermée ou cliquée**, elle ne lui est plus proposée pendant **N jours** (0 = jusqu'à la fin de sa visite). Après un changement de contenu, cochez « reproposer aux visiteurs qui l'ont déjà fermée ».
@@ -833,7 +840,7 @@ Un carrousel comprend :
 3. **Titre** (avec, au besoin, des **classes CSS** du thème, ex. `text-2xl font-bold` : elles remplacent alors le style du titre DeepFind) et lien **« Voir tout »** (facultatifs).
 4. **Produits** :
    - **Produits épinglés en tête** : recherchés par nom, SKU ou marque, rangés par glisser-déposer ;
-   - **Source** : *Sélection manuelle* (uniquement les produits épinglés), *Automatique* (conditions comme les règles selon la page : marque, catégorie, type, prix, promotion, nouveauté… + tri), *Produits similaires* (sur une fiche produit : même catégorie la plus précise et/ou même marque que le produit de la page), *Personnalisé* (« Vus récemment » ou « Vous aimerez aussi », d'après l'historique du visiteur) ; *Tendances* (produits dont l'intérêt monte sur 7 jours), *Souvent achetés ensemble* et *Les visiteurs ont aussi regardé* (avec le produit de la page ou ceux du panier), *Page panier* (compléments du panier, avec le message « Plus que X € pour la livraison offerte ») ;
+   - **Source** : *Sélection manuelle* (uniquement les produits épinglés), *Automatique* (conditions comme les filtres par page : marque, catégorie, type, prix, promotion, nouveauté… + tri), *Produits similaires* (sur une fiche produit : même catégorie la plus précise et/ou même marque que le produit de la page), *Personnalisé* (« Vus récemment » ou « Vous aimerez aussi », d'après l'historique du visiteur) ; *Tendances* (produits dont l'intérêt monte sur 7 jours), *Souvent achetés ensemble* et *Les visiteurs ont aussi regardé* (avec le produit de la page ou ceux du panier), *Page panier* (compléments du panier, avec le message « Plus que X € pour la livraison offerte ») ;
    - **Tri** : score métier (ventes, clics, stock, marge, nouveauté), meilleures ventes 30 j, plus cliqués dans la recherche 30 j, nouveautés, plus grosses remises, mieux notés, prix ;
    - **Apprentissage** (facultatif) : les produits sont reclassés selon leur **taux de clic dans ce carrousel** (30 jours, taux lissé : un produit encore peu montré garde le taux moyen et sa chance, un produit souvent montré et peu cliqué descend) ;
    - **Adapter les produits selon la page** (facultatif) : un seul carrousel pour toutes les catégories. Chaque ligne associe une **adresse** (contient, commence par, finit par, est exactement) à des **conditions en plus** : ex. adresse contient `/peche` → Catégorie contient « Pêche ». Sur une page qui correspond, seuls les produits qui remplissent aussi ces conditions sont proposés (même tri, même affichage, sources « similaires » et « personnalisé » comprises) ; la **première** ligne qui correspond s'applique ; ailleurs, rien ne change. Les produits épinglés restent en tête. Si aucun produit ne correspond, le carrousel n'est pas affiché sur cette page. Pour **ne pas afficher** le carrousel dans certaines catégories : *Pages exclues* (section 1) ;
@@ -857,21 +864,31 @@ Délai de prise en compte : quelques minutes (configuration du widget gardée en
 
 **Ordre de classement :** le nombre de mots trouvés passe en premier ; les résultats personnalisés passent avant le reste. Vérifiez l'effet de vos réglages dans l'**aperçu interne**.
 
-## 9. Anti-robots
+## 9. Anti-robots et sécurité
+
+Menu **Sécurité** de l'extranet, commun à tous les projets. DeepFind ne protège que ses propres appels (recherche, carrousels, statistiques), pas les pages du site.
 
 À chaque appel de l'API publique :
 
-1. **IP bloquée** (manuellement ou automatiquement) → réponse 403.
-2. **User-agent de robot ou vide** (curl, python, scrapy, navigateur « headless »…) → réponse 403. La liste se modifie dans Paramètres.
-3. **Seuils par IP** : 90 requêtes par minute, 1 500 par heure, et 15 fois la même requête par minute (valeurs par défaut) → réponse 429. Le widget affiche alors « patientez ».
-4. **Blocage automatique** : 3 minutes en dépassement sur une heure, ou une rafale supérieure à 5 fois la limite par minute → blocage pendant 60 minutes.
+1. **Clé et provenance** : clé active, domaine du site autorisé pour la clé → sinon 401 / 403.
+2. **Contrôle du widget** (*Sécurité › Contrôle du widget*) : la configuration (`/api/v1/config`) renvoie un jeton signé `vt` (HMAC avec `APP_SECRET`, valable 24 h) que le widget renvoie dans chaque appel. Mode **observation** par défaut (appels comptés en mémoire, aucun refus) ; mode **blocage** : appel sans jeton valable → 403 `not_widget`.
+3. **IP jamais limitées** : dispensées des contrôles suivants (plages acceptées).
+4. **Plage d'IP bloquée** (*Sécurité › IP & plages bloquées*, ex. `203.0.113.0/24`, paramètre commun `ip_block_ranges`, contrôlé sans lecture en base) ou **IP bloquée** (manuellement ou automatiquement) → réponse 403.
+5. **User-agent de robot ou vide** (curl, python, scrapy, navigateur « headless »…) → réponse 403. La liste se modifie dans *Sécurité › Robots & limites*.
+6. **Seuils par IP** : 90 requêtes par minute, 1 500 par heure, et 15 fois la même requête par minute (valeurs par défaut) → réponse 429. Le widget affiche alors « patientez ».
+7. **Blocage automatique** : 3 minutes en dépassement sur une heure, ou une rafale supérieure à 5 fois la limite par minute → blocage pendant 60 minutes.
 
 **Fonctionnement :**
-- Les compteurs sont en mémoire (APCu ou Redis) : un robot ne provoque **aucune écriture en base** au-delà d'une alerte par minute.
+- Les compteurs sont en mémoire (APCu ou Redis) : un robot ne provoque **aucune écriture en base** au-delà d'une alerte par minute (*Sécurité › Journal de sécurité*).
 - La saisie normale d'un visiteur (une requête toutes les ~180 ms de frappe) reste très en dessous des seuils.
 - Si un proxy, un CDN ou un équilibreur de charge est placé devant Apache, renseignez `TRUSTED_PROXIES`. Sinon, tous les visiteurs auront la même IP.
-- Les IP de vos bureaux ou d'un outil de supervision peuvent être exemptées : Paramètres › « IP jamais limitées ».
+- Les IP de vos bureaux ou d'un outil de supervision peuvent être exemptées : *Sécurité › Robots & limites* › « IP jamais limitées ».
 - Un déblocage fait directement en base de données n'est pris en compte qu'au bout de 60 secondes (cache). Le bouton « Débloquer » de l'extranet agit immédiatement.
+- **Accès à l'extranet** (*Sécurité › Accès à l'extranet*) : liste d'IP ou de plages autorisées (vide = aucune restriction). Enregistrement refusé si votre adresse actuelle n'y est pas. Secours : `php bin/console security:admin-access-reset` ou `ADMIN_IP_BYPASS=1` dans `.env`.
+- La **configuration du widget** passe aussi par les blocages, les robots et une limite de vitesse à part : une IP bloquée n'obtient plus de jeton.
+- **Visiteur bloqué** (*Sécurité › Robots & limites*) : message modifiable à la place des résultats (par défaut, texte « blocked » du widget) ou widget retiré au profit de la recherche du site (1 h au plus, puis nouvel essai).
+- **Connexions à l'extranet refusées** (jeton faux, trop d'essais, IP non autorisée) notées dans le *Journal de sécurité* ; résumé sécurité sur le **Tableau de bord**.
+- Le blocage par pays n'est pas encore disponible (voir l'aide, *Sécurité*).
 
 ## 10. Journaux de recherche et RGPD
 
@@ -904,6 +921,7 @@ php bin/console help
 | `rules:sync` | Renvoie les synonymes au moteur |
 | `rules:import --lang=fr --synonyms=… --rules=… --redirects=… [--replace]` | Import CSV en ligne de commande |
 | `logs:purge` | Purge des journaux |
+| `security:admin-access-reset` | Secours : supprime la restriction d'IP de l'extranet (Sécurité › Accès à l'extranet) |
 
 ## 12. Tests
 
@@ -953,7 +971,7 @@ Il vérifie (environ 90 contrôles) la connexion, toutes les pages, les thèmes,
 
 | Symptôme | Piste |
 |---|---|
-| Le widget n'affiche rien | Console du navigateur : `invalid_key` (clé), `origin_not_allowed` (ajoutez le domaine dans la clé), `bad_user_agent` / `ip_blocked` (Robots & blocages), `project_disabled` (Projets) |
+| Le widget n'affiche rien | Console du navigateur : `invalid_key` (clé), `origin_not_allowed` (ajoutez le domaine dans la clé), `bad_user_agent` / `ip_blocked` (Sécurité › Robots & limites, IP & plages bloquées), `not_widget` (Sécurité › Contrôle du widget en mode blocage : widget trop ancien, mettre à jour `?v=`), `project_disabled` (Projets). Message « Trop de sollicitations depuis votre connexion » : visiteur bloqué par la sécurité (Sécurité › IP & plages bloquées, Journal de sécurité) |
 | `engine_unavailable` (503) | `systemctl status meilisearch`, `curl 127.0.0.1:7700/health`, `MEILI_MASTER_KEY` identique des deux côtés |
 | Un réglage d'affichage n'apparaît pas sur le site | Délai de 5 minutes au plus ; vérifiez aussi le numéro `?v=` du script (section 4) |
 | Import « Bloqué » | Le flux contient beaucoup moins de produits vendables qu'avant (seuil en Paramètres). Vérifiez le flux, ou augmentez temporairement le seuil |
@@ -970,6 +988,6 @@ Il vérifie (environ 90 contrôles) la connexion, toutes les pages, les thèmes,
 - **Flux delta** : met à jour prix, stock, champs simples et suppressions. Les nouveaux produits, catégories et attributs arrivent à l'import complet ; la réactivation d'un produit désactivé auto aussi.
 - **Recherche** : pas de recherche sémantique ou IA, pas de suggestions de requêtes.
 - **Statistiques** : recherches, clics et audience (visiteurs, appareils) ; pas encore de suivi des ventes (ajouts au panier, commandes) ni d'envoi d'événements à Google Analytics.
-- **Copie entre projets** : n'inclut pas encore les layers, filtres, tris ni les règles selon la page. Les popins et les carrousels sont copiés, sans leurs statistiques.
+- **Copie entre projets** : n'inclut pas encore les layers, filtres, tris ni les filtres par page. Les popins et les carrousels sont copiés, sans leurs statistiques.
 - **Tests** : faits sous PHP 8.3 avec un **faux** Meilisearch. Il faut valider sous PHP 8.5 et le vrai Meilisearch sur le serveur de recette.
 - **Module Magento** : aucun module n'est fourni pour générer le flux. Utilisez une extension de flux du marché ou un développement interne qui produit le format décrit ci-dessus.

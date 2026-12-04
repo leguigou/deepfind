@@ -35,7 +35,7 @@ DeepFind remplace la recherche d'origine du site Magento par une recherche insta
 | `src/Http/ApiController.php` | API publique appelée par le widget |
 | `src/Search/` | Recherche : validation des paramètres, appel à Meilisearch, pertinence, filtres |
 | `src/Import/` | Lecture des flux XML, mapping, construction des produits, imports complet / delta |
-| `src/Rules/` | Règles : synonymes, boosts, résultats personnalisés, redirections, bannières, règles selon la page, popins, carrousels |
+| `src/Rules/` | Règles : synonymes, boosts, résultats personnalisés, redirections, bannières, filtres par page, popins, carrousels |
 | `src/Logging/` | Journal des recherches, audience, supervision (temps réel) |
 | `src/Widget/` | Réglages d'affichage du widget (layers, filtres, tris), textes et variables |
 | `src/Admin/`, `templates/admin/`, `public/assets/` | Extranet : contrôleurs, gabarits, scripts et styles |

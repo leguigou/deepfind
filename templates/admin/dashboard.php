@@ -1,13 +1,27 @@
 <?php foreach ($warnings as $w): ?>
   <div class="flash flash-warn"><?= e($w) ?></div>
 <?php endforeach; ?>
+<?php foreach ($notes as $n): ?>
+  <div class="flash flash-info"><?= e($n) ?></div>
+<?php endforeach; ?>
 
 <div class="cards">
   <div class="card kpi"><div class="kpi-label">Moteur Meilisearch</div><div class="kpi-value"><?= $healthy ? '<span class="dot ok"></span> Disponible' : '<span class="dot ko"></span> Injoignable' ?></div></div>
   <div class="card kpi"><div class="kpi-label">Recherches (24 h)</div><div class="kpi-value"><?= fmt_n($kpi['searches'] ?? 0) ?></div></div>
   <div class="card kpi"><div class="kpi-label">Sans résultat (24 h)</div><div class="kpi-value"><?= ($kpi['searches'] ?? 0) > 0 ? fmt_n(100 * $kpi['zero'] / $kpi['searches'], 1) . ' %' : '—' ?></div></div>
   <div class="card kpi"><div class="kpi-label">Temps de réponse moyen</div><div class="kpi-value"><?= fmt_n($kpi['took'] ?? 0) ?> ms</div></div>
-  <div class="card kpi"><div class="kpi-label">IP bloquées</div><div class="kpi-value"><?= fmt_n($blocked) ?></div><div class="muted"><?= fmt_n($botEvents) ?> alerte(s) robots / 24 h</div></div>
+</div>
+
+<?php $wcLabels = ['off' => 'Désactivé', 'observe' => 'Observation', 'block' => 'Blocage']; ?>
+<h2>Sécurité</h2>
+<div class="cards" data-dash-security>
+  <a class="card kpi" href="<?= e(url('/admin/security/ips')) ?>"><div class="kpi-label">IP &amp; plages bloquées</div><div class="kpi-value"><?= fmt_n($security['blocks'] + $security['ranges']) ?></div>
+    <div class="muted"><?= fmt_n($security['blocks']) ?> IP · <?= fmt_n($security['ranges']) ?> plage(s)</div></a>
+  <a class="card kpi" href="<?= e(url('/admin/security/journal', ['days' => 1])) ?>"><div class="kpi-label">Alertes robots (24 h)</div><div class="kpi-value"><?= fmt_n($security['alerts']) ?></div></a>
+  <a class="card kpi" href="<?= e(url('/admin/security/widget')) ?>"><div class="kpi-label">Contrôle du widget</div><div class="kpi-value"><?= e($wcLabels[$security['wcMode']] ?? $security['wcMode']) ?></div>
+    <div class="muted"><?= $security['wcOutside'] === null ? 'Pas d\'appel compté aujourd\'hui' : fmt_n($security['wcOutside'], 1) . ' % d\'appels sans jeton valable aujourd\'hui' ?></div></a>
+  <a class="card kpi" href="<?= e(url('/admin/security/journal', ['days' => 1, 'reason' => 'admin_login'])) ?>"><div class="kpi-label">Connexions refusées (24 h)</div><div class="kpi-value<?= $security['logins'] >= 5 ? ' ko' : '' ?>"><?= fmt_n($security['logins']) ?></div>
+    <div class="muted">Extranet : jeton faux ou IP non autorisée</div></a>
 </div>
 
 <h2>Index</h2>

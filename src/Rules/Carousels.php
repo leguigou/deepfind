@@ -17,7 +17,7 @@ use DeepFind\Text;
  *   - emplacement : sélecteur CSS (#id, .classe…) + position (dans le bloc au début / à la fin, avant, après, à la place) ;
  *   - produits : épinglés en tête (ordre imposé), puis selon la source :
  *       manual   : seulement les produits épinglés ;
- *       auto     : conditions (comme les règles selon la page) + tri ;
+ *       auto     : conditions (comme les filtres par page) + tri ;
  *       similar  : même catégorie et/ou marque que le produit de la page (retrouvé par son adresse ou son SKU) ;
  *       personal : vus récemment / « vous aimerez aussi », d'après l'historique gardé dans le navigateur du visiteur
  *                  (envoyé sans identifiant, jamais enregistré ; seulement si le visiteur a donné son consentement) ;

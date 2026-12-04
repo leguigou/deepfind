@@ -32,11 +32,11 @@ final class SearchRequest
     public ?float $marginMin = null;
     public string $sort = 'relevance';
     public bool $withPosts = true;
-    /** Chemin de la page où se trouve le visiteur (règles selon la page), ex. « /fr/nautisme/kayak.html ». */
+    /** Chemin de la page où se trouve le visiteur (filtres par page), ex. « /fr/nautisme/kayak.html ». */
     public string $page = '';
     /** Le visiteur a retiré le filtre pré-coché de la règle de page (bandeau « ✕ » du widget). */
     public bool $pageRuleOff = false;
-    /** Règle selon la page qui s'applique (résolue par l'appelant avec PageRules::match), ou null. */
+    /** Filtre par page qui s'applique (résolue par l'appelant avec PageRules::match), ou null. */
     public ?array $pageRule = null;
 
     public static function fromArray(array $p, bool $internal = false): self

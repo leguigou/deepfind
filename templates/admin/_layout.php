@@ -16,7 +16,6 @@ $navGroups = [
         'disabled' => ['/admin/disabled', 'Produits désactivés', 'archive'],
         'posts' => ['/admin/posts', 'Articles de blog', 'news'],
         'preview' => ['/admin/preview', 'Aperçu interne', 'eye'],
-        'bots' => ['/admin/bots', 'Robots & blocages', 'robot-face'],
     ]],
     'optimisation' => ['Optimisations', 'adjustments', [
         'relevance' => ['/admin/relevance', 'Pertinence de la recherche', 'layers'],
@@ -27,7 +26,7 @@ $navGroups = [
     ]],
     'merchandising' => ['Recommandations', 'storefront', [
         'custom_results' => ['/admin/custom-results', 'Résultats personnalisés', 'bars'],
-        'page_rules' => ['/admin/page-rules', 'Règles', 'world'],
+        'page_rules' => ['/admin/page-rules', 'Filtres par page', 'world'],
         'banners' => ['/admin/banners', 'Bannières', 'speakerphone'],
         'popins' => ['/admin/popins', 'Popins', 'app-window'],
         'carousels' => ['/admin/carousels', 'Carrousels', 'carousel'],
@@ -35,6 +34,13 @@ $navGroups = [
         'labels' => ['/admin/labels', 'Libellés produits', 'label'],
         'push' => ['/admin/push', 'Envoi de notifications', 'bell'],
         'demo' => ['/admin/demo', 'Démo du widget', 'external-link'],
+    ]],
+    'securite' => ['Sécurité', 'shield', [
+        'bots' => ['/admin/bots', 'Robots & limites', 'robot-face'],
+        'ip_blocks' => ['/admin/security/ips', 'IP & plages bloquées', 'ban'],
+        'widget_check' => ['/admin/security/widget', 'Contrôle du widget', 'shield-check'],
+        'admin_access' => ['/admin/security/access', 'Accès à l\'extranet', 'lock'],
+        'security_log' => ['/admin/security/journal', 'Journal de sécurité', 'list-details'],
     ]],
     'administration' => ['Paramètres', 'settings', [
         'projects' => ['/admin/projects', 'Projets', 'folder'],

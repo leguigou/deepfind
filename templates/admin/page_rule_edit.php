@@ -2,7 +2,7 @@
 /** @var array $rule @var array $fields */
 use DeepFind\Rules\PageRules;
 ?>
-<p><a href="<?= e(url('/admin/page-rules')) ?>" class="cr-back">‹ Retour aux règles</a></p>
+<p><a href="<?= e(url('/admin/page-rules')) ?>" class="cr-back">‹ Retour aux filtres par page</a></p>
 
 <form method="post" action="<?= e(url('/admin/page-rules/save')) ?>" class="form pr-form" data-pr-form
       data-rule="<?= e(\DeepFind\Text::json($rule)) ?>" data-fields="<?= e(\DeepFind\Text::json($fields)) ?>"
@@ -16,13 +16,13 @@ use DeepFind\Rules\PageRules;
   <div class="card cr-card">
     <div class="cr-row">
       <strong>Statut</strong>
-      <label class="toggle"><input type="checkbox" role="switch" data-f="active" aria-label="Règle active"><span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span></label>
+      <label class="toggle"><input type="checkbox" role="switch" data-f="active" aria-label="Filtre actif"><span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span></label>
     </div>
 
     <div class="cr-section">
       <strong>1. Pages concernées</strong>
       <p class="muted small">Adresse de la page où se trouve le visiteur, sans le nom de domaine (ex. <code>/fr/nautisme/kayak.html</code>). Majuscules ignorées.
-        La règle s'applique si <strong>au moins une</strong> de ces conditions est remplie.</p>
+        Le filtre s'applique si <strong>au moins une</strong> de ces conditions est remplie.</p>
       <div class="pr-urls" data-urls></div>
       <button type="button" class="btn btn-light btn-sm" data-add-url>+ Ajouter une adresse</button>
     </div>
@@ -33,7 +33,7 @@ use DeepFind\Rules\PageRules;
         <label class="check"><input type="radio" name="pr_action" value="<?= e($v) ?>"><span><?= e($label) ?></span></label>
       <?php endforeach; ?>
       <label class="pr-label" data-label-row>Texte du bandeau dans le widget
-        <input data-f="label" maxlength="100" placeholder="ex. Nautisme (vide : nom de la règle)">
+        <input data-f="label" maxlength="100" placeholder="ex. Nautisme (vide : nom du filtre)">
         <small class="muted">Affiché sous la forme « Résultats limités à <strong>Nautisme ✕</strong> » ; un clic sur ✕ élargit la recherche à tout le catalogue.</small></label>
     </div>
 
@@ -47,7 +47,7 @@ use DeepFind\Rules\PageRules;
   </div>
 
   <div class="cr-foot">
-    <?php if ($rule['id']): ?><button class="btn btn-danger cr-delete-btn" form="cr-delete-form" data-confirm="Supprimer la règle « <?= e($rule['name']) ?> » ?"><?= admin_icon('trash') ?> Supprimer cette règle</button><?php endif; ?>
+    <?php if ($rule['id']): ?><button class="btn btn-danger cr-delete-btn" form="cr-delete-form" data-confirm="Supprimer le filtre « <?= e($rule['name']) ?> » ?"><?= admin_icon('trash') ?> Supprimer ce filtre</button><?php endif; ?>
     <a class="btn btn-light" href="<?= e(url('/admin/page-rules')) ?>">Annuler</a>
     <button class="btn">Enregistrer</button>
   </div>

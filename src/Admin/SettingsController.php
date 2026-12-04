@@ -9,8 +9,12 @@ use DeepFind\Store\Store;
 
 final class SettingsController
 {
+    /** Réglages anti-robots : affichés dans Sécurité › Robots & limites */
+    public const ROBOT_GROUP = [
+        'Limites et robots (commun à tous les projets)' => ['rate_per_minute', 'rate_per_hour', 'same_query_per_minute', 'burst_multiplier', 'violations_before_block', 'block_minutes', 'block_bad_user_agents', 'bad_user_agents', 'ip_allowlist'],
+    ];
+
     public const GROUPS = [
-        'Anti-robots (commun à tous les projets)' => ['rate_per_minute', 'rate_per_hour', 'same_query_per_minute', 'burst_multiplier', 'violations_before_block', 'block_minutes', 'block_bad_user_agents', 'bad_user_agents', 'ip_allowlist'],
         'Recherche' => ['posts_limit', 'max_limit', 'cache_ttl', 'facet_values_limit'],
         'Widget sur le site' => ['widget_enter_submit', 'widget_block_native', 'widget_hover_image', 'free_shipping_threshold'],
         'Journaux & import' => ['log_searches', 'max_drop_percent', 'log_retention_days'],
@@ -23,7 +27,15 @@ final class SettingsController
 
     public function save(): void
     {
-        foreach (self::GROUPS as $names) {
+        self::saveGroups(self::GROUPS);
+        Auth::flash('ok', 'Paramètres enregistrés (pris en compte immédiatement).');
+        App::back('/admin/settings');
+    }
+
+    /** @param array<string, list<string>> $groups */
+    public static function saveGroups(array $groups): void
+    {
+        foreach ($groups as $names) {
             foreach ($names as $name) {
                 if (!array_key_exists($name, $_POST)) {
                     continue;
@@ -31,7 +43,9 @@ final class SettingsController
                 $v = trim((string) $_POST[$name]);
                 if (in_array($name, Settings::BOOLEANS, true)) {
                     $v = $v === '1' ? '1' : '0';
-                } elseif (!in_array($name, ['bad_user_agents', 'ip_allowlist'], true)) {
+                } elseif ($name === 'ip_allowlist') {
+                    $v = implode(', ', array_filter(array_map('trim', preg_split('/[\s,;]+/', $v) ?: [])));
+                } elseif ($name !== 'bad_user_agents') {
                     $v = (string) max(0, (float) str_replace(',', '.', $v));
                 }
                 if ($name === 'bad_user_agents' && $v !== '' && @preg_match('~' . str_replace('~', '\~', $v) . '~i', '') === false) {
@@ -41,7 +55,5 @@ final class SettingsController
                 Settings::set($name, $v);
             }
         }
-        Auth::flash('ok', 'Paramètres enregistrés (pris en compte immédiatement).');
-        App::back('/admin/settings');
     }
 }

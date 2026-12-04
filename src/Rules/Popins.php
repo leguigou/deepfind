@@ -11,7 +11,7 @@ use DeepFind\Text;
 
 /**
  * Popins (Recommandations › Popins) : fenêtre affichée par le widget sur les pages du site.
- *   - pages : toutes, ou au choix (page d'accueil et/ou adresses, mêmes comparaisons que les règles selon la page),
+ *   - pages : toutes, ou au choix (page d'accueil et/ou adresses, mêmes comparaisons que les filtres par page),
  *     avec des adresses exclues (ex. panier, paiement) ;
  *   - période (en continu ou dates), appareil (tous / ordinateur / mobile), délai avant affichage ;
  *   - fréquence : au plus une fois par visite, ou à chaque page tant qu'elle n'est pas fermée ;

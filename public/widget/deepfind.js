@@ -79,7 +79,8 @@
       pageAll: 'Résultats de tout le catalogue.', pageBack: 'Revenir à « %s »', popin: 'Message',
       carousel: 'Sélection de produits', prev: 'Produits précédents', next: 'Produits suivants', seeMore: 'Voir tout',
       freeShippingLeft: 'Plus que %s pour profiter de la livraison offerte', freeShippingDone: 'La livraison vous est offerte !',
-      pushError: 'Inscription impossible pour le moment, réessayez plus tard.' },
+      pushError: 'Inscription impossible pour le moment, réessayez plus tard.',
+      blocked: 'Trop de sollicitations depuis votre connexion : la recherche est momentanément indisponible. Réessayez un peu plus tard.' },
     en: { products: 'Products', brands: 'Brands', posts: 'Blog posts', filters: 'Filters', inStock: 'In stock', onSale: 'On sale',
       seeAll: 'See all', sort: 'Sort', relevance: 'Relevance', priceAsc: 'Price: low to high', priceDesc: 'Price: high to low', newest: 'Newest',
       none: 'No results for', tryOther: 'Check the spelling or try a more general term.', from: 'from', outOfStock: 'Out of stock',
@@ -91,7 +92,8 @@
       pageAll: 'Results from the whole catalogue.', pageBack: 'Back to “%s”', popin: 'Message',
       carousel: 'Product selection', prev: 'Previous products', next: 'Next products', seeMore: 'See all',
       freeShippingLeft: 'Only %s away from free delivery', freeShippingDone: 'You get free delivery!',
-      pushError: 'Sign-up failed, please try again later.' }
+      pushError: 'Sign-up failed, please try again later.',
+      blocked: 'Too many requests from your connection: search is temporarily unavailable. Please try again later.' }
   };
   var t = T[cfg.lang] || T.fr;
   // Paramètres › Variables : textes modifiés pour la langue, variables personnalisées {{code}} (texte brut)
@@ -219,7 +221,7 @@
   head.appendChild(tools);
   var notice = el('div', 'df-notice');
   notice.hidden = true;
-  // Filtre pré-coché d'une règle selon la page (extranet › Recommandations › Règles) : le visiteur peut le retirer
+  // Filtre pré-coché d'un filtre par page (extranet › Recommandations › Filtres par page) : le visiteur peut le retirer
   var pageBar = el('div', 'df-pagefilter');
   pageBar.hidden = true;
   var grid = el('div', 'df-grid');
@@ -264,16 +266,44 @@
 
   function resetFilters() { state.filters = {}; state.priceMin = ''; state.priceMax = ''; state.priceBounds = null; }
 
+  var vtRetried = false;
+  // Visiteur bloqué par la sécurité de DeepFind (Sécurité › Robots & limites) : message « blocked » à la place des résultats,
+  // ou widget retiré (la recherche d'origine du site reprend la main, mémorisé le temps du blocage dans cet onglet)
+  var blockedMsg = false;
+  var retired = false;
+  var offKey = 'df_off_' + cfg.key;
+  function showBlocked() {
+    render({ total: 0, products: [], posts: [], facets: [] }, false);
+    empty.hidden = true;
+    title.textContent = '';
+    showNotice(t.blocked, null);
+  }
+  function retire(retry) {
+    retired = true;
+    try { close(); } catch (e) { /* fenêtre pas encore créée */ }
+    try { window.sessionStorage.setItem(offKey, String(Date.now() + Math.min(3600, Math.max(300, retry || 0)) * 1000)); } catch (e) { /* stockage indisponible */ }
+    console.info('[DeepFind] recherche DeepFind indisponible pour cette connexion : la recherche du site est utilisée');
+  }
+  function retiredNow() {
+    try { return parseInt(window.sessionStorage.getItem(offKey) || '0', 10) > Date.now(); } catch (e) { return false; }
+  }
+  function onBlocked(retry) {
+    if (cfg.blockedDisplay === 'native') { retire(retry); return; }
+    blockedMsg = true;
+    showBlocked();
+  }
   function buildUrl(offset) {
     var p = new URLSearchParams();
     p.set('key', cfg.key);
+    // jeton délivré avec la configuration : prouve que l'appel vient du widget (Sécurité › Contrôle du widget)
+    if (cfg.vt) { p.set('vt', cfg.vt); }
     p.set('lang', cfg.lang);
     p.set('q', state.q);
     p.set('offset', String(offset));
     p.set('limit', String(mobile.matches && cfg.pageSizeMobile ? cfg.pageSizeMobile : cfg.pageSize));
     p.set('sid', sid);
     if (device) { p.set('d', device); }
-    // page où se trouve le visiteur (chemin seul, sans paramètres) : règles selon la page
+    // page où se trouve le visiteur (chemin seul, sans paramètres) : filtres par page
     p.set('page', location.pathname || '/');
     if (state.pageOff) { p.set('pr', '0'); }
     if (noAudience) { p.set('na', '1'); }
@@ -293,7 +323,8 @@
   }
 
   function search(append) {
-    if (state.q.length < cfg.minChars) { return; }
+    if (state.q.length < cfg.minChars || retired) { return; }
+    if (blockedMsg) { if (!append) { showBlocked(); } return; }
     if (!append) { searchedSinceOpen = true; clickedSinceSearch = false; }
     var offset = append ? state.offset : 0;
     var url = buildUrl(offset);
@@ -306,6 +337,27 @@
     var p = cached ? Promise.resolve(cached) : fetch(url, { credentials: 'omit', signal: controller ? controller.signal : undefined, headers: { Accept: 'application/json' } })
       .then(function (r) {
         if (r.status === 429) { throw { busy: true }; }
+        if (r.status === 403) {
+          return r.json().catch(function () { return {}; }).then(function (j) {
+            var reason = (j && j.error) || '';
+            var retry = parseInt(r.headers.get('Retry-After') || '0', 10);
+            if (reason === 'not_widget' && !vtRetried) {
+              // jeton du widget absent ou expiré (configuration en cache trop ancienne) : configuration relue, puis un seul nouvel essai
+              vtRetried = true;
+              return fetchCfg().then(function () {
+                if (blockedMsg || retired) { throw { blocked: true, retry: retry }; }
+                return fetch(buildUrl(offset), { credentials: 'omit', headers: { Accept: 'application/json' } });
+              }).then(function (r2) {
+                if (r2.status === 403) { throw { blocked: true, retry: parseInt(r2.headers.get('Retry-After') || '0', 10) }; }
+                if (!r2.ok) { throw { status: r2.status }; }
+                return r2.json();
+              });
+            }
+            // refus de sécurité (IP ou plage bloquée, robot, appel hors widget)
+            if (reason === 'ip_blocked' || reason === 'bad_user_agent' || reason === 'not_widget') { throw { blocked: true, retry: retry }; }
+            throw { status: 403 };
+          });
+        }
         if (!r.ok) { throw { status: r.status }; }
         return r.json();
       });
@@ -318,6 +370,7 @@
     }).catch(function (err) {
       if (err && err.name === 'AbortError') { return; }
       if (id !== state.reqId) { return; }
+      if (err && err.blocked) { onBlocked(err.retry); return; }
       showNotice(err && err.busy ? t.busy : t.error, null);
     }).then(function () {
       if (id === state.reqId) { state.loading = false; loader.hidden = true; }
@@ -882,7 +935,7 @@
     if (type === 'product') { historyAdd(id); }
     clickedSinceSearch = true;
     try {
-      var body = new URLSearchParams({ key: cfg.key, lang: cfg.lang, q: state.q, doc_type: type, doc_id: id, position: String(position), sid: sid, d: device });
+      var body = new URLSearchParams({ key: cfg.key, vt: cfg.vt || '', lang: cfg.lang, q: state.q, doc_type: type, doc_id: id, position: String(position), sid: sid, d: device });
       if (name) { body.set('n', String(name).slice(0, 200)); } // nom du produit (parcours)
       if (noAudience) { body.set('na', '1'); }
       if (cr) { body.set('cr', String(cr)); } // produit mis en avant par un résultat personnalisé
@@ -1140,7 +1193,7 @@
     input.__df = true;
     input.setAttribute('autocomplete', 'off');
     if (!cfg.blockNative) {
-      Object.keys(handlers).forEach(function (type) { input.addEventListener(type, handlers[type]); });
+      Object.keys(handlers).forEach(function (type) { input.addEventListener(type, function (ev) { if (!retired) { handlers[type](ev); } }); });
     }
   }
 
@@ -1173,7 +1226,7 @@
     types.forEach(function (type) {
       window.addEventListener(type, function (ev) {
         var target = ev.target;
-        if (!target || !target.__df) { return; }
+        if (!target || !target.__df || retired) { return; } // widget retiré : les scripts du site reprennent la main
         if (handlers[type]) { handlers[type](ev); }
         if (type === 'input' || type === 'change' || type === 'paste' || type === 'cut') { setTimeout(function () { syncButtons(target); }, 0); }
         ev.stopImmediatePropagation();
@@ -1184,7 +1237,7 @@
       var form = ev.target;
       var input = null;
       Array.prototype.forEach.call((form && form.elements) || [], function (e) { if (e.__df && !input) { input = e; } });
-      if (!input) { return; }
+      if (!input || retired) { return; }
       ev.stopImmediatePropagation();
       if (!input.value.trim() || goToResults(input)) { ev.preventDefault(); } // champ vide : rien, comme sur le site
     }, true);
@@ -1362,7 +1415,7 @@
   function pushEvent(e) {
     if (noAudience) { return; }
     try {
-      var body = new URLSearchParams({ key: cfg.key, lang: cfg.lang, e: e });
+      var body = new URLSearchParams({ key: cfg.key, vt: cfg.vt || '', lang: cfg.lang, e: e });
       if (!(navigator.sendBeacon && navigator.sendBeacon(cfg.api + '/push/event', body))) {
         fetch(cfg.api + '/push/event', { method: 'POST', body: body, keepalive: true, credentials: 'omit' }).catch(function () { /* facultatif */ });
       }
@@ -1386,7 +1439,7 @@
   }
   function pushSave(sub) {
     var j = sub.toJSON ? sub.toJSON() : {};
-    var body = new URLSearchParams({ key: cfg.key, lang: cfg.lang, endpoint: j.endpoint || sub.endpoint, p256dh: (j.keys || {}).p256dh || '', auth: (j.keys || {}).auth || '', d: device });
+    var body = new URLSearchParams({ key: cfg.key, vt: cfg.vt || '', lang: cfg.lang, endpoint: j.endpoint || sub.endpoint, p256dh: (j.keys || {}).p256dh || '', auth: (j.keys || {}).auth || '', d: device });
     addSource(body, true);
     // l'abonnement n'est compté que si DeepFind l'a bien enregistré (sinon : message dans l'invitation, détail dans la console)
     return fetch(cfg.api + '/push/subscribe', { method: 'POST', body: body, credentials: 'omit' }).then(function (r) {
@@ -1429,7 +1482,7 @@
       return reg ? reg.pushManager.getSubscription() : null;
     }).then(function (sub) {
       if (!sub) { return; }
-      var body = new URLSearchParams({ key: cfg.key, lang: cfg.lang, endpoint: sub.endpoint });
+      var body = new URLSearchParams({ key: cfg.key, vt: cfg.vt || '', lang: cfg.lang, endpoint: sub.endpoint });
       return sub.unsubscribe().then(function () { return fetch(cfg.api + '/push/unsubscribe', { method: 'POST', body: body, credentials: 'omit' }); });
     }).catch(function () { /* déjà désabonné */ });
   }
@@ -1590,7 +1643,7 @@
   var popinDone = false; // une popin déjà affichée sur cette page
   var pageReady = false;
   var POPIN_KEY = 'df-popin:' + cfg.key + ':' + cfg.lang + ':';
-  // Chemin de la page comme côté serveur (règles selon la page) : décodé, en minuscules
+  // Chemin de la page comme côté serveur (filtres par page) : décodé, en minuscules
   function currentPath() {
     var path = location.pathname || '/';
     try { path = decodeURIComponent(path); } catch (e) { /* encodage invalide : chemin brut */ }
@@ -1643,7 +1696,7 @@
   function popinEvent(p, e) {
     if (noAudience) { return; } // page Démo ou aperçu : non compté
     try {
-      var body = new URLSearchParams({ key: cfg.key, lang: cfg.lang, id: String(p.id), e: e, d: device });
+      var body = new URLSearchParams({ key: cfg.key, vt: cfg.vt || '', lang: cfg.lang, id: String(p.id), e: e, d: device });
       if (!(navigator.sendBeacon && navigator.sendBeacon(cfg.api + '/popin', body))) {
         fetch(cfg.api + '/popin', { method: 'POST', body: body, keepalive: true, credentials: 'omit' }).catch(function () { /* sans importance */ });
       }
@@ -1783,7 +1836,7 @@
   function carouselEvent(c, e, ids, name) {
     if (noAudience || !ids.length) { return; }
     try {
-      var body = new URLSearchParams({ key: cfg.key, lang: cfg.lang, id: String(c.id), e: e, d: device });
+      var body = new URLSearchParams({ key: cfg.key, vt: cfg.vt || '', lang: cfg.lang, id: String(c.id), e: e, d: device });
       if (name) { body.set('n', String(name).slice(0, 200)); }
       ids.forEach(function (id) { body.append('p[]', String(id)); });
       if (!(navigator.sendBeacon && navigator.sendBeacon(cfg.api + '/carousel', body))) {
@@ -1794,7 +1847,7 @@
   function startCarousels() {
     if (!carouselsWanted || carouselsLoaded || !pageReady || demo) { return; }
     carouselsLoaded = true;
-    var p = new URLSearchParams({ key: cfg.key, lang: cfg.lang, page: location.pathname || '/' });
+    var p = new URLSearchParams({ key: cfg.key, vt: cfg.vt || '', lang: cfg.lang, page: location.pathname || '/' });
     var sku = pageSku();
     if (sku) { p.set('sku', sku); }
     // historique envoyé seulement avec le consentement (vide : sert à reconnaître le produit de la page pour l'historique)
@@ -2083,12 +2136,16 @@
         carousels: c.carousels === true, personal: typeof c.personal === 'string' ? c.personal : 'consent',
         journey: c.journey === true, events: c.events === true, commerce: c.commerce || false,
         segments: c.segments === true, segment: c.segment || null, cart_context: c.cart_context === true, push: c.push || false, labels: c.labels || false,
-        texts: c.texts || null, vars: c.vars || null, t: Date.now() }));
+        texts: c.texts || null, vars: c.vars || null, vt: typeof c.vt === 'string' ? c.vt : '', blocked_display: c.blocked_display === 'native' ? 'native' : 'message', t: Date.now() }));
     } catch (e) { /* stockage indisponible */ }
   }
   var TYPES = { below: 1, fullscreen: 1, floating: 1, embedded: 1 };
   function applyCfg(c) {
     if (!c) { return; }
+    if (typeof c.vt === 'string' && c.vt) { cfg.vt = c.vt; }
+    if (c.blocked_display) { cfg.blockedDisplay = c.blocked_display === 'native' ? 'native' : 'message'; }
+    // visiteur bloqué dès le chargement : configuration minimale du serveur
+    if (c.blocked) { if (cfg.blockedDisplay === 'native') { retire(c.retry_after); } else { blockedMsg = true; } }
     applyTexts(c);
     if (cfg.enter === null && c.enter_submit !== undefined) { enterSubmit = c.enter_submit !== false; }
     // photo au survol : réglage de l'extranet (Paramètres › Widget sur le site), appliqué aux cartes affichées ensuite
@@ -2150,7 +2207,12 @@
       + (sp.toString() ? '&' + sp.toString() : ''),
       { credentials: 'omit', headers: { Accept: 'application/json' } })
       .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)); })
-      .then(function (c) { writeCfg(c); applyCfg(c); return c; });
+      .then(function (c) {
+        // configuration de visiteur bloqué : jamais gardée (le déblocage doit être vu tout de suite), l'ancienne est oubliée
+        if (c.blocked) { try { window.sessionStorage.removeItem(cfgKey); } catch (e) { /* stockage indisponible */ } } else { writeCfg(c); }
+        applyCfg(c);
+        return c;
+      });
   }
   // ------------------------------------------------------------------ Provenance du visiteur (ciblage des popins et carrousels)
   // Lue sur la page d'ARRIVÉE uniquement (paramètres utm_*, clic publicitaire, site d'origine) ; rien n'est stocké sur l'appareil :
@@ -2228,7 +2290,7 @@
     if (noAudience || !trackCfg.events && e !== 'cart' && e !== 'order') { return; }
     if ((e === 'cart' || e === 'order') && !trackCfg.commerce) { return; }
     try {
-      var body = new URLSearchParams({ key: cfg.key, lang: cfg.lang, e: e, d: device });
+      var body = new URLSearchParams({ key: cfg.key, vt: cfg.vt || '', lang: cfg.lang, e: e, d: device });
       Object.keys(data || {}).forEach(function (k) {
         var v = data[k];
         if (v === undefined || v === null || v === '') { return; }
@@ -2331,7 +2393,7 @@
     return true;
   }
   function sendVisit(c) {
-    if (visitSent || noAudience || !c || !c.enabled) { return; }
+    if (visitSent || noAudience || !c || !c.enabled || c.blocked) { return; }
     // page mesurée par l'audience, ou (parcours activés) toute page : le serveur ne garde que les visiteurs qui cherchent
     var counted = !!(c.audience && audiencePage(c.audience));
     var src = landingSource();
@@ -2340,7 +2402,7 @@
     visitSent = true;
     try {
       var path = location.pathname || '/';
-      var body = new URLSearchParams({ key: cfg.key, lang: cfg.lang, d: device, p: path, a: counted ? '1' : '0' });
+      var body = new URLSearchParams({ key: cfg.key, vt: cfg.vt || '', lang: cfg.lang, d: device, p: path, a: counted ? '1' : '0' });
       if (c.journey && !PRIVATE_PATH.test(path)) { body.set('t', String(document.title || '').slice(0, 200)); }
       if (c.segments === true) { addSource(body); }
       var psku = pageSku();
@@ -2360,7 +2422,7 @@
   window.DeepFind = {
     config: cfg,
     preview: preview,
-    isActive: function () { return started; },
+    isActive: function () { return started && !retired; },
     open: function (q) { if (!started) { return; } if (q) { state.q = q; resetFilters(); } open(); search(false); },
     close: close,
     // consentement du visiteur aux carrousels personnalisés (à appeler par le bandeau cookies du site) ; false efface l'historique
@@ -2403,6 +2465,11 @@
     return;
   }
 
+  // widget retiré pour cette connexion (visiteur bloqué, choix « recherche du site ») : rien n'est chargé jusqu'à la fin du blocage
+  if (!preview && retiredNow()) {
+    console.info('[DeepFind] recherche DeepFind indisponible pour cette connexion : la recherche du site est utilisée');
+    return;
+  }
   var known = readCfg();
   if (known) {
     applyCfg(known);
@@ -2417,7 +2484,7 @@
         else { previewBadge('Lien de test DeepFind expiré ou non valable pour ce site : recréez le favori dans l\'extranet. Affichage actuel du site.', true); }
       }
       sendVisit(c);
-      if (c.enabled) { activate(); } else { console.info('[DeepFind] projet désactivé : la recherche du site reste inchangée'); }
+      if (c.enabled) { activate(); } else if (!c.blocked) { console.info('[DeepFind] projet désactivé : la recherche du site reste inchangée'); }
     }).catch(function () {
       if (preview) { previewBadge('Aperçu DeepFind impossible : API injoignable, ou ce domaine n\'est pas autorisé pour la clé choisie.', true); }
       console.warn('[DeepFind] API injoignable : la recherche du site reste inchangée');

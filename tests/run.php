@@ -136,7 +136,8 @@ foreach ([...$wkNodes, DeepFind\Wiki\Wiki::find('/admin/wiki')] as $wn) {
     }
 }
 // L'aide suit le code : chaque menu de l'extranet y est décrit, la version du widget figure dans le tableau des versions
-preg_match_all("~=> \\['/admin[^']*', '([^']+)'~", (string) file_get_contents(APP_ROOT . '/templates/admin/_layout.php'), $wkMenu);
+preg_match_all("~=> \\['/admin[^']*', '((?:[^'\\\\]|\\\\.)+)'~", (string) file_get_contents(APP_ROOT . '/templates/admin/_layout.php'), $wkMenu);
+$wkMenu[1] = array_map('stripslashes', $wkMenu[1]); // « Accès à l\'extranet »
 $wkMenuPage = (string) file_get_contents(APP_ROOT . '/docs/wiki/01-demarrage/05-utiliser-l-extranet.md');
 $wkMissing = array_values(array_filter($wkMenu[1], static fn ($l) => !str_contains($wkMenuPage, $l)));
 check('wiki : chaque menu de l\'extranet est décrit dans « Utiliser l\'extranet »', count($wkMenu[1]) > 20 && $wkMissing === [], implode(', ', $wkMissing));
@@ -417,6 +418,109 @@ if ($base) {
     $RD::delete($rdId, 'fr');
     [, $d] = $get("/api/v1/search?key=$key&q=nageoire");
     check('API : synonymes', $d['total'] > 0);
+
+    // ---- Sécurité : contrôle du widget (jeton signé délivré par la configuration)
+    $secLimits = [DeepFind\Settings::get('same_query_per_minute'), DeepFind\Settings::get('rate_per_minute')];
+    DeepFind\Settings::set('same_query_per_minute', '500'); // requêtes répétées ci-dessous : pas de refus anti-robots
+    DeepFind\Settings::set('rate_per_minute', '1000');
+    $WC = DeepFind\Security\WidgetCheck::class;
+    $t0 = 1_800_000_000;
+    $vt = $WC::issue($key, $t0);
+    check('contrôle du widget : jeton valable / absent / faux / expiré / autre clé',
+        $WC::verify($key, $vt, $t0 + 60) === 'valid' && $WC::verify($key, '', $t0) === 'missing'
+        && $WC::verify($key, substr($vt, 0, -1) . (str_ends_with($vt, 'a') ? 'b' : 'a'), $t0) === 'invalid'
+        && $WC::verify($key, $vt, $t0 + $WC::TTL + 1) === 'invalid' && $WC::verify($key, $vt, $t0 - 3600) === 'invalid'
+        && $WC::verify('autre-cle', $vt, $t0) === 'invalid' && $WC::verify($key, 'abc.def', $t0) === 'invalid');
+    [$c, $cfgW] = $get("/api/v1/config?key=$key&lang=fr");
+    $vtLive = (string) ($cfgW['vt'] ?? '');
+    check('contrôle du widget : jeton dans la configuration', $c === 200 && $WC::verify($key, $vtLive) === 'valid');
+    check('contrôle du widget : observation par défaut (appel sans jeton accepté)', $WC::mode() === 'observe' && $get("/api/v1/search?key=$key&q=combinaison&limit=1")[0] === 200);
+    DeepFind\Settings::set('widget_check', 'block');
+    [$c1, $d1] = $get("/api/v1/search?key=$key&q=combinaison&limit=1");
+    [$c2] = $get("/api/v1/search?key=$key&q=combinaison&limit=1&vt=" . rawurlencode($vtLive));
+    [$c3] = $get("/api/v1/search?key=$key&q=combinaison&limit=1&vt=" . rawurlencode(substr($vtLive, 0, -2) . 'zz'));
+    [$c4] = $get("/api/v1/config?key=$key&lang=fr");
+    [$c5] = $get("/api/v1/carousels?key=$key&lang=fr&page=/");
+    check('contrôle du widget (blocage) : sans jeton 403 not_widget, avec jeton 200, jeton faux 403, configuration toujours servie',
+        $c1 === 403 && ($d1['error'] ?? '') === 'not_widget' && $c2 === 200 && $c3 === 403 && $c4 === 200 && $c5 === 403, "$c1 $c2 $c3 $c4 $c5");
+    check('contrôle du widget (blocage) : alerte notée dans le journal de sécurité',
+        (int) DeepFind\Db::value("SELECT COUNT(*) FROM bot_events WHERE reason = 'not_widget'") >= 1);
+    DeepFind\Settings::set('widget_check', 'observe');
+    check('contrôle du widget : retour en observation', $get("/api/v1/search?key=$key&q=combinaison&limit=1")[0] === 200);
+    check('contrôle du widget : le widget renvoie le jeton dans chaque appel',
+        substr_count((string) file_get_contents(APP_ROOT . '/public/widget/deepfind.js'), "vt: cfg.vt || ''") >= 9
+        && str_contains((string) file_get_contents(APP_ROOT . '/public/widget/deepfind.js'), "p.set('vt', cfg.vt)"));
+
+    // ---- Sécurité : plages d'IP bloquées
+    $BG = DeepFind\Security\BotGuard::class;
+    check('plages : écriture normalisée et tailles refusées',
+        $BG::normalizeCidr('203.0.113.57/24') === '203.0.113.0/24' && $BG::normalizeCidr('10.1.2.3/8') === '10.0.0.0/8'
+        && $BG::normalizeCidr('2001:db8:abcd::1/32') === '2001:db8::/32' && $BG::normalizeCidr('203.0.113.0/7') === null
+        && $BG::normalizeCidr('203.0.113.0/33') === null && $BG::normalizeCidr('203.0.113.0') === null && $BG::normalizeCidr('abc/24') === null
+        && $BG::normalizeCidr('2001:db8::/8') === null);
+    $BG::saveRanges([['cidr' => '127.0.0.0/8', 'reason' => 'test', 'until' => 0, 'created_at' => time()], ['cidr' => '192.0.2.0/24', 'reason' => 'expirée', 'until' => time() - 10, 'created_at' => time() - 100]]);
+    [$c, $d] = $get("/api/v1/search?key=$key&q=combinaison&limit=1");
+    check('plages : IP d\'une plage bloquée refusée (403), plage expirée ignorée', $c === 403 && ($d['error'] ?? '') === 'ip_blocked'
+        && $BG::rangeFor('127.0.0.1') !== null && $BG::rangeFor('192.0.2.10') === null && count($BG::ranges(true)) === 2, (string) $c);
+    check('plages : alerte « IP d\'une plage bloquée » (une par minute au plus)', (int) DeepFind\Db::value("SELECT COUNT(*) FROM bot_events WHERE reason = 'ip_range'") === 1
+        && $get("/api/v1/search?key=$key&q=combinaison&limit=1")[0] === 403 && (int) DeepFind\Db::value("SELECT COUNT(*) FROM bot_events WHERE reason = 'ip_range'") === 1);
+    [$c, $cfgB] = $get("/api/v1/config?key=$key&lang=fr");
+    check('configuration protégée : IP bloquée => configuration minimale (message), sans jeton ni contenus',
+        $c === 200 && ($cfgB['blocked'] ?? false) === true && ($cfgB['blocked_display'] ?? '') === 'message' && ($cfgB['enabled'] ?? false) === true
+        && !isset($cfgB['vt']) && !isset($cfgB['popins']) && !isset($cfgB['carousels']) && ($cfgB['retry_after'] ?? 0) > 0, json_encode(array_keys((array) $cfgB)));
+    DeepFind\Settings::set('blocked_display', 'native');
+    [, $cfgB] = $get("/api/v1/config?key=$key&lang=fr");
+    check('configuration protégée : choix « retirer le widget » => widget non activé', ($cfgB['blocked'] ?? false) === true && ($cfgB['enabled'] ?? true) === false);
+    DeepFind\Settings::set('blocked_display', 'message');
+    DeepFind\Settings::set('ip_allowlist', '127.0.0.1');
+    check('plages : « IP jamais limitées » prioritaires', $get("/api/v1/search?key=$key&q=combinaison&limit=1")[0] === 200);
+    DeepFind\Settings::set('ip_allowlist', '');
+    $BG::saveRanges([]);
+    check('plages : débloquée', $get("/api/v1/search?key=$key&q=combinaison&limit=1")[0] === 200);
+    [$c, $cfgU] = $get("/api/v1/config?key=$key&lang=fr", ['User-Agent: curl/8.4.0']);
+    check('configuration protégée : robot reconnu => configuration minimale', $c === 200 && ($cfgU['blocked'] ?? false) === true);
+    [$c, $cfgOk] = $get("/api/v1/config?key=$key&lang=fr");
+    check('configuration : visiteur normal => jeton et choix d\'affichage', $c === 200 && empty($cfgOk['blocked']) && ($cfgOk['blocked_display'] ?? '') === 'message' && isset($cfgOk['vt']));
+    // limite de vitesse propre à la configuration (compteurs « config », séparés de la recherche)
+    $guard = new DeepFind\Security\BotGuard(DeepFind\Store\Store::get());
+    DeepFind\Settings::set('rate_per_minute', '3');
+    $cfgCodes = [];
+    for ($i = 0; $i < 5; $i++) {
+        $cfgCodes[] = ($guard->check('198.51.100.33', 'Mozilla/5.0', '', 'config')['status'] ?? 200);
+    }
+    $searchAfter = $guard->check('198.51.100.33', 'Mozilla/5.0', 'x', 'search');
+    check('configuration : limite de vitesse à part (429 au-delà, recherche non comptée avec)', $cfgCodes === [200, 200, 200, 429, 429] && $searchAfter === null, json_encode($cfgCodes));
+    DeepFind\Settings::set('rate_per_minute', '1000');
+
+    // ---- Sécurité : accès à l'extranet limité à certaines IP
+    $AA = DeepFind\Security\AdminAccess::class;
+    [$aOk, $aBad] = $AA::parse("203.0.113.0/24  # siège\n198.51.100.7, 10.0.0.1/8\n\n# commentaire seul\nn'importe quoi\n203.0.113.9/40");
+    check('accès extranet : lecture de la liste (commentaires, virgules, plages normalisées, erreurs)',
+        $aOk === ['203.0.113.0/24', '198.51.100.7', '10.0.0.0/8'] && $aBad === ["n'importe quoi", '203.0.113.9/40'], json_encode([$aOk, $aBad]));
+    DeepFind\Settings::set('admin_ip_allowlist', "192.0.2.0/24 # siège");
+    [$c, $body] = $get('/admin/login');
+    check('accès extranet : adresse hors liste refusée (403, message clair)', $c === 403 && str_contains((string) $body, 'Accès à l\'extranet refusé') && str_contains((string) $body, '127.0.0.1'), (string) $c);
+    DeepFind\Settings::set('admin_ip_allowlist', "192.0.2.0/24\n127.0.0.0/8 # tests");
+    check('accès extranet : adresse dans une plage autorisée', $get('/admin/login')[0] === 200 && $AA::allowed('127.0.0.1') && !$AA::allowed('198.51.100.1'));
+    DeepFind\Settings::set('admin_ip_allowlist', '192.0.2.0/24');
+    exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(APP_ROOT . '/bin/console') . ' security:admin-access-reset 2>&1', $resetOut, $resetCode);
+    check('accès extranet : remise à zéro de secours par la console', $resetCode === 0 && $get('/admin/login')[0] === 200 && $AA::entries() === [], implode(' ', $resetOut));
+    check('journal : extranet ouvert depuis une IP non autorisée noté', (int) DeepFind\Db::value("SELECT COUNT(*) FROM bot_events WHERE reason = 'admin_ip'") >= 1);
+    $_SERVER['REMOTE_ADDR'] = '198.51.100.44';
+    $_SERVER['HTTP_USER_AGENT'] = 'Mozilla/5.0 Tests';
+    $loginRes = DeepFind\Admin\Auth::attempt('jeton-faux');
+    check('journal : connexion refusée (jeton faux) notée', $loginRes === 'Jeton invalide.'
+        && (int) DeepFind\Db::value("SELECT COUNT(*) FROM bot_events WHERE reason = 'admin_login' AND ip_hash = ?", [DeepFind\Security\ClientIp::hash('198.51.100.44')]) === 1);
+    unset($_SERVER['REMOTE_ADDR'], $_SERVER['HTTP_USER_AGENT']);
+    $exp = DeepFind\Admin\ProjectsController::withoutSecrets(['sources' => [['code' => 'p', 'url' => 'https://u:p@feed.example.com/x.xml?token=abc&lang=fr',
+        'delta_url' => 'https://feed.example.com/d.xml?api_key=ZZ&monkey=2', 'auth_header' => 'Authorization: Bearer x', 'auth_user' => 'cabesto', 'auth_password' => 'enc']]]);
+    $es = $exp['sources'][0];
+    check('export : aucun identifiant d\'accès aux flux (mot de passe, en-tête, utilisateur, secrets dans l\'adresse)',
+        $es['auth_password'] === null && $es['auth_header'] === null && $es['auth_user'] === null
+        && $es['url'] === 'https://***@feed.example.com/x.xml?token=***&lang=fr' && $es['delta_url'] === 'https://feed.example.com/d.xml?api_key=***&monkey=2', json_encode($es));
+    check('API : le widget ne dépend pas de l\'accès à l\'extranet', $get("/api/v1/search?key=$key&q=combinaison&limit=1")[0] === 200);
+    DeepFind\Settings::set('same_query_per_minute', $secLimits[0]);
+    DeepFind\Settings::set('rate_per_minute', $secLimits[1]);
     // Modification d'un synonyme (fenêtre « Modifier » de la page Synonymes & alias)
     DeepFind\Rules\RulesRepository::addSynonym('fr', 'equivalent', 'ecoflau', 'ecoflo');
     $synId = (int) DeepFind\Db::value('SELECT id FROM synonyms WHERE term = ? AND project_id = ?', ['ecoflau', DeepFind\Project::id()]);
@@ -1484,40 +1588,40 @@ if ($base) {
     @unlink($dl);
     proc_terminate($feedSrv);
 
-    // ------------------------------------------------ Règles selon la page (Recommandations › Règles)
+    // ------------------------------------------------ Filtres par page (Recommandations › Filtres par page)
     $PR = DeepFind\Rules\PageRules::class;
-    check('règles de page : adresse normalisée (domaine, paramètres, majuscules, encodage)',
+    check('filtres par page : adresse normalisée (domaine, paramètres, majuscules, encodage)',
         $PR::normalizePath('https://www.example.com/FR/Nautisme/Kayak.html?x=1#y') === '/fr/nautisme/kayak.html'
         && $PR::normalizePath('fr/plong%C3%A9e') === '/fr/plongée');
-    check('règles de page : comparaisons d\'adresse', $PR::urlMatches(['match' => 'contains', 'text' => '/nautisme/'], '/fr/nautisme/kayak.html')
+    check('filtres par page : comparaisons d\'adresse', $PR::urlMatches(['match' => 'contains', 'text' => '/nautisme/'], '/fr/nautisme/kayak.html')
         && $PR::urlMatches(['match' => 'starts', 'text' => '/fr/NAUT'], '/fr/nautisme') && $PR::urlMatches(['match' => 'ends', 'text' => '.html'], '/a/b.html')
         && $PR::urlMatches(['match' => 'equals', 'text' => '/fr/nautisme/'], '/fr/nautisme') && !$PR::urlMatches(['match' => 'equals', 'text' => '/fr/nautisme'], '/fr/nautisme/kayak')
         && !$PR::urlMatches(['match' => 'contains', 'text' => ''], '/x'));
     [$prBad, $prErr] = $PR::sanitize(['name' => '', 'urls' => [['match' => 'contains', 'text' => '  ']], 'conditions' => []], 'fr');
-    check('règles de page : nom, adresse et condition obligatoires', $prBad === null && count($prErr) === 3, json_encode($prErr));
+    check('filtres par page : nom, adresse et condition obligatoires', $prBad === null && count($prErr) === 3, json_encode($prErr));
     [$prOk] = $PR::sanitize(['name' => 'C4', 'active' => true, 'action' => 'prefilter', 'label' => 'Marque C4', 'match' => 'all',
         'urls' => [['match' => 'contains', 'text' => '/c4/'], ['match' => 'contains', 'text' => 'https://www.example.com/fr/marque-c4.html']],
         'conditions' => [['field' => 'brand', 'op' => 'in', 'values' => ['C4']]]], 'fr');
-    check('règles de page : adresse complète réduite au chemin', $prOk !== null && $prOk['urls'][1]['text'] === '/fr/marque-c4.html', json_encode($prOk));
+    check('filtres par page : adresse complète réduite au chemin', $prOk !== null && $prOk['urls'][1]['text'] === '/fr/marque-c4.html', json_encode($prOk));
     DeepFind\Db::exec('DELETE FROM page_rules');
     DeepFind\Settings::set('same_query_per_minute', '500'); // même recherche répétée : pas de refus anti-robots ici
     $idC4 = $PR::save('fr', $prOk, null);
     $idAll = $PR::save('fr', ['name' => 'Tout sauf C4', 'active' => true, 'action' => 'exclude', 'label' => '', 'match_all' => true,
         'urls' => [['match' => 'starts', 'text' => '/']], 'conditions' => [['field' => 'brand', 'op' => 'in', 'values' => ['C4']]]], null);
-    check('règles de page : la 1re règle de la liste qui correspond s\'applique', ($PR::match('fr', '/fr/c4/palmes.html')['id'] ?? 0) === $idC4
+    check('filtres par page : la 1re règle de la liste qui correspond s\'applique', ($PR::match('fr', '/fr/c4/palmes.html')['id'] ?? 0) === $idC4
         && ($PR::match('fr', '/fr/autre.html')['id'] ?? 0) === $idAll && $PR::match('fr', '') === null);
     [, $dAll] = $get("/api/v1/search?key=$key&q=palme&limit=48&posts=0");
     [, $dPre] = $get("/api/v1/search?key=$key&q=palme&limit=48&posts=0&page=" . rawurlencode('/fr/c4/palmes.html'));
     $brandsPre = array_values(array_unique(array_column($dPre['products'] ?? [], 'brand')));
-    check('règles de page : filtre pré-coché (seule la marque C4, bandeau envoyé au widget)', $brandsPre === ['C4'] && $dPre['total'] < $dAll['total']
+    check('filtres par page : filtre pré-coché (seule la marque C4, bandeau envoyé au widget)', $brandsPre === ['C4'] && $dPre['total'] < $dAll['total']
         && ($dPre['page_filter']['label'] ?? '') === 'Marque C4' && ($dPre['page_filter']['off'] ?? true) === false
         && !array_key_exists('page_filter', $dAll) || $dAll['page_filter'] === null, json_encode([$brandsPre, $dPre['total'] ?? null, $dAll['total'] ?? null, $dPre['page_filter'] ?? null]));
     $brandFacet = array_values(array_filter($dPre['facets'] ?? [], static fn ($f) => $f['code'] === 'brand'))[0]['values'] ?? [];
-    check('règles de page : filtres du widget limités aux produits de la règle', array_column($brandFacet, 'value') === ['C4'], json_encode(array_column($dPre['facets'] ?? [], 'code')) . json_encode(array_column($dAll['facets'] ?? [], 'code')));
+    check('filtres par page : filtres du widget limités aux produits de la règle', array_column($brandFacet, 'value') === ['C4'], json_encode(array_column($dPre['facets'] ?? [], 'code')) . json_encode(array_column($dAll['facets'] ?? [], 'code')));
     [, $dOff] = $get("/api/v1/search?key=$key&q=palme&limit=48&posts=0&pr=0&page=" . rawurlencode('/fr/c4/palmes.html'));
-    check('règles de page : filtre pré-coché retiré par le visiteur = tout le catalogue', $dOff['total'] === $dAll['total'] && ($dOff['page_filter']['off'] ?? false) === true);
+    check('filtres par page : filtre pré-coché retiré par le visiteur = tout le catalogue', $dOff['total'] === $dAll['total'] && ($dOff['page_filter']['off'] ?? false) === true);
     [, $dEx] = $get("/api/v1/search?key=$key&q=palme&limit=48&posts=0&page=" . rawurlencode('/fr/autre.html'));
-    check('règles de page : exclusion (aucun produit C4)', !in_array('C4', array_column($dEx['products'] ?? [], 'brand'), true) && $dEx['total'] > 0
+    check('filtres par page : exclusion (aucun produit C4)', !in_array('C4', array_column($dEx['products'] ?? [], 'brand'), true) && $dEx['total'] > 0
         && $dEx['total'] === $dAll['total'] - $dPre['total'] && ($dEx['page_filter'] ?? null) === null, json_encode([$dEx['total'] ?? null]));
     $PR::reorder('fr', [$idAll, $idC4]);
     $PR::setActive($idAll, 'fr', false);
@@ -1525,14 +1629,14 @@ if ($base) {
     $onlyRule['action'] = 'only';
     $PR::save('fr', $onlyRule, $idC4);
     [, $dOnly] = $get("/api/v1/search?key=$key&q=palme&limit=48&posts=0&pr=0&page=" . rawurlencode('/fr/c4/palmes.html'));
-    check('règles de page : « uniquement » ne peut pas être retiré ; règle inactive ignorée ; ordre modifiable',
+    check('filtres par page : « uniquement » ne peut pas être retiré ; règle inactive ignorée ; ordre modifiable',
         array_values(array_unique(array_column($dOnly['products'] ?? [], 'brand'))) === ['C4'] && ($dOnly['page_filter'] ?? null) === null
         && $PR::match('fr', '/fr/autre.html') === null && array_column($PR::all('fr'), 'id') === [$idAll, $idC4]);
     // « contient » / « ne contient pas » : valeurs du catalogue qui contiennent le texte (même au milieu d'un mot, sans accents)
     [$prC] = $PR::sanitize(['name' => 'Cressi', 'active' => true, 'action' => 'only', 'match' => 'all', 'urls' => [['match' => 'contains', 'text' => '/contient/']],
         'conditions' => [['field' => 'brand', 'op' => 'contains', 'values' => ['RÉSS']]]], 'fr');
     [$crC] = $CR::sanitizeRules([['match' => 'all', 'conditions' => [['field' => 'brand', 'op' => 'contains', 'values' => ['ress']], ['field' => 'in_stock', 'op' => 'contains', 'values' => ['1']]]]], 'fr', true);
-    check('règles de page : « contient » enregistré (champ oui/non : « est »), refusé hors règles de page',
+    check('filtres par page : « contient » enregistré (champ oui/non : « est »), refusé hors règles de page',
         $prC !== null && $prC['conditions'] === [['field' => 'brand', 'op' => 'contains', 'values' => ['RÉSS']]]
         && $crC[0]['conditions'][1]['op'] === 'in' && $CR::sanitizeRules([['match' => 'all', 'conditions' => [['field' => 'brand', 'op' => 'contains', 'values' => ['x']]]]], 'fr')[0][0]['conditions'][0]['op'] === 'in');
     $idCont = $PR::save('fr', $prC, null);
@@ -1547,7 +1651,7 @@ if ($base) {
     $noneRule['conditions'][0] = ['field' => 'brand', 'op' => 'contains', 'values' => ['zzzz']];
     $PR::save('fr', $noneRule, $idCont);
     [, $dNone] = $get("/api/v1/search?key=$key&q=palme&limit=48&posts=0&page=" . rawurlencode('/fr/contient/x.html'));
-    check('règles de page : contient / ne contient pas / aucun texte trouvé', $brandsCont === ['CRESSI'] && ($dNot['total'] ?? 0) > 0
+    check('filtres par page : contient / ne contient pas / aucun texte trouvé', $brandsCont === ['CRESSI'] && ($dNot['total'] ?? 0) > 0
         && !in_array('CRESSI', array_column($dNot['products'] ?? [], 'brand'), true) && ($dNone['total'] ?? -1) === 0,
         json_encode([$brandsCont, $dNot['total'] ?? null, $dNone['total'] ?? null]));
     DeepFind\Db::exec('DELETE FROM page_rules');
@@ -1941,7 +2045,7 @@ if ($base) {
         }
     }
     $groupKeys = array_merge(...array_map('array_keys', array_values($WT::GROUPS)));
-    check('variables : textes d\'origine identiques à ceux du widget, tous présentés à l\'écran', $missing === [] && count($WT::DEFAULTS['fr']) === 45
+    check('variables : textes d\'origine identiques à ceux du widget, tous présentés à l\'écran', $missing === [] && count($WT::DEFAULTS['fr']) === 46
         && array_diff(array_keys($WT::DEFAULTS['fr']), $groupKeys) === [] && array_keys($WT::DEFAULTS['fr']) === array_keys($WT::DEFAULTS['en']), json_encode($missing));
     $WT::saveTexts('fr', ['from' => '  À partir de :  ', 'isNew' => 'Nouveau', 'clear' => '<b>Tout effacer</b>', 'inconnu' => 'x', 'filters' => '']);
     $wErr = $WT::saveCustom('fr', [['code' => '{{ livraison }}', 'value' => 'Livraison offerte', 'description' => 'Bandeau'], ['code' => 'name', 'value' => 'x'],
