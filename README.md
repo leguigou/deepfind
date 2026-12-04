@@ -554,7 +554,7 @@ Les valeurs sont envoyées au widget avec sa configuration (visibles sur le site
 Un bloc par thème, une ligne par réglage (valeur par défaut rappelée) :
 - **Anti-robots** (commun à tous les projets) : seuils par IP, blocage automatique, user-agents refusés, IP jamais limitées (section 9).
 - **Recherche** : articles de blog affichés, produits max. par page, cache des réponses, valeurs max. par filtre.
-- **Moteur de recherche** (page à part, Paramètres › Moteur de recherche) : **clic dans le champ vide** (recherches populaires automatiques ou choisies, et/ou N premiers produits classés comme une recherche — score métier, règles de boost — ou selon un tri choisi, avant toute saisie ; API `GET /api/v1/suggest`, widget `?v=46`), **touche Entrée** (voir ci-dessous), réglages des résultats, blocage de l'autocomplétion d'origine du site, changement de photo au survol d'un produit (deuxième image, activé par défaut).
+- **Moteur de recherche** (page à part, Paramètres › Moteur de recherche) : **clic dans le champ vide** (recherches populaires automatiques ou choisies, et/ou N premiers produits classés comme une recherche — score métier, règles de boost — ou selon un tri choisi, limités par des conditions comme les carrousels, avant toute saisie ; API `GET /api/v1/suggest`, widget `?v=46`), **touche Entrée** (voir ci-dessous), réglages des résultats, blocage de l'autocomplétion d'origine du site, changement de photo au survol d'un produit (deuxième image, activé par défaut).
 - **Touche Entrée**, trois choix :
   1. **Ouvrir la page de résultats du site** (par défaut) : la recherche du site s'affiche (ou la page `data-results-url`).
   2. **Rester dans la fenêtre DeepFind** : les résultats s'affichent tout de suite dans le layer en cours.

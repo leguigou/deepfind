@@ -91,6 +91,11 @@ final class Settings
         'widget_focus_count' => '0',
         'widget_focus_sort' => 'relevance',
         'widget_focus_in_stock' => '1',
+        // conditions sur les produits proposés ({match_all, conditions}, comme les carrousels) ; critères des recherches automatiques
+        'widget_focus_rule' => '',
+        'widget_focus_queries_days' => '30',
+        'widget_focus_queries_min' => '3',
+        'widget_focus_queries_exclude' => '',
         // Notifications (Paramètres › Notifications) : invitation à s'abonner et réglages de l'envoi
         'push_enabled' => '0',
         'push_form' => 'banner_bottom',

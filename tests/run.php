@@ -2072,6 +2072,13 @@ if ($base) {
     $sgSorted = $sgPrices;
     sort($sgSorted);
     check('champ vide : tri au choix (prix croissant)', count($sgPrices) === 8 && $sgPrices === $sgSorted, json_encode($sgPrices));
+    // conditions sur les produits (comme les carrousels) : uniquement la marque choisie
+    $sgBrand = (string) ($sgD['products'][0]['brand'] ?? '');
+    DeepFind\Settings::set('widget_focus_rule', DeepFind\Text::json(['match_all' => true, 'conditions' => [['field' => 'brand', 'op' => 'in', 'values' => [$sgBrand]]]]));
+    $sgRuled = $SG::products('fr');
+    check('champ vide : conditions sur les produits (marque choisie seulement)', $sgBrand !== '' && $sgRuled !== []
+        && array_filter($sgRuled, static fn ($p) => ($p['brand'] ?? '') !== $sgBrand) === [], json_encode([$sgBrand, array_column($sgRuled, 'brand')]));
+    DeepFind\Settings::set('widget_focus_rule', '');
     // recherches les plus fréquentes : au moins 3 visiteurs, résultats exacts, jamais une donnée personnelle
     $sgLog = static function (string $q, string $norm, int $visitors, int $results = 5, int $approx = 0): void {
         for ($i = 0; $i < $visitors; $i++) {
@@ -2087,6 +2094,15 @@ if ($base) {
     check('champ vide : recherches fréquentes (3 visiteurs au moins, avec résultats exacts, sans e-mail), écrites en minuscules',
         in_array('tuba zz', $sgPop, true) && !in_array('jean@exemple.fr', $sgPop, true) && !in_array('rare zz', $sgPop, true) && !in_array('approche zz', $sgPop, true),
         json_encode($sgPop));
+    // critères : 2 visiteurs suffisent, mots exclus (sans accent ni majuscule)
+    DeepFind\Settings::set('widget_focus_queries_min', '2');
+    DeepFind\Settings::set('widget_focus_queries_exclude', "TUBÂ\nautre");
+    $sgPop2 = $SG::popular('fr', 12);
+    DeepFind\Settings::set('widget_focus_queries_min', '1');
+    check('champ vide : critères des recherches (visiteurs minimum, mots exclus, jamais moins de 2 visiteurs)', in_array('rare zz', $sgPop2, true)
+        && !in_array('tuba zz', $sgPop2, true) && $SG::queryMinVisitors() === 2, json_encode($sgPop2));
+    DeepFind\Settings::set('widget_focus_queries_min', '3');
+    DeepFind\Settings::set('widget_focus_queries_exclude', '');
     DeepFind\Db::exec("DELETE FROM search_logs WHERE ip_hash LIKE 'sg%' AND query_norm IN ('tuba zz', 'jean@exemple.fr', 'rare zz', 'approche zz')");
     DeepFind\Settings::set('widget_focus_queries', 'off');
     DeepFind\Settings::set('widget_focus_queries_list', '');

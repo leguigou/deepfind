@@ -1798,6 +1798,13 @@ dialog.ci-modal { width: min(1040px, calc(100vw - 32px)); height: calc(100vh - 4
 .st-fq-list { display: grid; gap: 6px; }
 .st-focus:not(:has(input[name=widget_focus_queries][value=list]:checked)) .st-fq-list { display: none; }
 .st-focus:has(input[name=widget_focus_queries][value=off]:checked) .st-fq-count { display: none; }
+.st-focus:not(:has(input[name=widget_focus_queries][value=auto]:checked)) .st-fq-auto { display: none; }
+.st-fq-auto { display: grid; gap: 8px; }
+.st-fq-auto textarea { margin: 0; }
+.st-fp-rule { display: grid; gap: 6px; padding-top: 10px; border-top: 1px solid var(--border); }
+.st-fp-rule .check { margin: 0; }
+.st-fp-rule .br-add-cond { justify-self: start; }
+.st-fp-off { color: var(--warn, #b45309); font-weight: 600; }
 .st-see-all { display: grid; gap: 6px; padding-top: 6px; }
 .st-see-all .radio-line { display: flex; gap: 10px; margin: 0 !important; font-weight: 400; }
 .st-enter-url label { font-weight: 600; margin: 0; }
