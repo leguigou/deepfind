@@ -53,6 +53,8 @@ final class App
         'POST /admin/projects/import' => [ProjectsController::class, 'import'],
         'GET /admin/cache' => [CacheController::class, 'index'],
         'POST /admin/cache/purge' => [CacheController::class, 'purge'],
+        'GET /admin/search-engine' => [SettingsController::class, 'engine'],
+        'POST /admin/search-engine/save' => [SettingsController::class, 'engineSave'],
         'GET /admin/data' => [DataController::class, 'index'],
         'POST /admin/data/purge' => [DataController::class, 'purge'],
         'POST /admin/data/retention' => [DataController::class, 'retention'],

@@ -1140,17 +1140,14 @@
   }
 
   // ------------------------------------------------------------------ Clic dans le champ vide (Paramètres › Widget sur le site)
-  // Recherches populaires (cliquables) et produits d'un carrousel choisi dans l'extranet ; demandés une fois par page
+  // Recherches populaires (cliquables) et premiers produits du moteur (mêmes règles qu'une recherche) ; demandés une fois par page
   var zeroCfg = false;
   var zeroData = null;
   var zeroLoading = null;
-  var zeroViewed = false;
   function loadZero() {
     if (zeroData) { return Promise.resolve(zeroData); }
     if (zeroLoading) { return zeroLoading; }
     var p = new URLSearchParams({ key: cfg.key, vt: cfg.vt || '', lang: cfg.lang });
-    // historique envoyé seulement avec le consentement (carrousel personnalisé)
-    if (consentOk() && !preview) { p.set('h', historyGet().map(function (h) { return h.id; }).join(',')); }
     zeroLoading = fetch(cfg.api + '/suggest?' + p.toString(), { credentials: 'omit', headers: { Accept: 'application/json' } })
       .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)); })
       .then(function (d) { zeroData = d; return d; })
@@ -1192,20 +1189,14 @@
     }
     zeroBox.hidden = !queries.length;
     var products = d.products || [];
-    title.textContent = products.length ? (withVars(d.title) || t.suggestions) : '';
+    title.textContent = products.length ? t.suggestions : '';
     head.hidden = !products.length;
     grid.textContent = '';
-    var c = { id: d.carousel_id || 0 };
+    // clic sur un produit proposé : pas de recherche à journaliser ; produit gardé dans l'historique du visiteur
     products.forEach(function (p, i) {
-      grid.appendChild(card(p, i + 1, function () {
-        historyAdd(p.id);
-        clickedSinceSearch = true;
-        if (c.id) { carouselEvent(c, 'c', [p.id], p.name); }
-      }));
+      grid.appendChild(card(p, i + 1, function () { historyAdd(p.id); clickedSinceSearch = true; }));
     });
     main.scrollTop = 0;
-    // vues du carrousel source : une fois par page
-    if (products.length && c.id && !zeroViewed) { zeroViewed = true; carouselEvent(c, 'v', products.map(function (p) { return p.id; })); }
   }
   function leaveZero() {
     if (!layer.classList.contains('df-zero-on')) { return; }

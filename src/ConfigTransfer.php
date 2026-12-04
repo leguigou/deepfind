@@ -22,7 +22,7 @@ final class ConfigTransfer
     ];
 
     /** Paramètres de recherche et d'import */
-    public const SEARCH_SETTINGS = ['posts_limit', 'max_limit', 'cache_ttl', 'facet_values_limit', 'log_searches', 'max_drop_percent', 'widget_enter_submit', 'widget_enter_action', 'widget_enter_where', 'widget_see_all', 'widget_block_native', 'widget_focus_queries', 'widget_focus_queries_count', 'widget_focus_queries_list'];
+    public const SEARCH_SETTINGS = ['posts_limit', 'max_limit', 'cache_ttl', 'facet_values_limit', 'log_searches', 'max_drop_percent', 'widget_enter_submit', 'widget_enter_action', 'widget_enter_where', 'widget_see_all', 'widget_block_native', 'widget_focus_queries', 'widget_focus_queries_count', 'widget_focus_queries_list', 'widget_focus_count', 'widget_focus_sort', 'widget_focus_in_stock'];
 
     public const SECTIONS = [
         'relevance' => 'Pertinence & score métier (ordre des champs, correspondance, poids, bonus début du nom…)',

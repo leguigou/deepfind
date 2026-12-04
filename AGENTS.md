@@ -74,7 +74,7 @@ src/Logging/Metrics.php        supervision : compteurs par minute dans le KvStor
 src/Logging/SearchLogger.php   journal des recherches (is_final via sid), clics, purge
 src/Http/ApiController.php     /api/v1/config (projet actif ? + layer actif, filtres, tris, popins), /api/v1/search, /api/v1/click,
                                /api/v1/visit, /api/v1/popin, /api/v1/carousels, /api/v1/carousel, /api/v1/suggest, /api/v1/health
-src/Widget/Suggest.php         clic dans le champ vide : recherches populaires (auto / liste) et produits d'un carrousel choisi (même inactif)
+src/Widget/Suggest.php         clic dans le champ vide : recherches populaires (auto / liste) et N premiers produits du moteur (recherche vide, mêmes règles, tri au choix)
 src/Admin/DataController.php   Paramètres › Données enregistrées : volume, place en base (information_schema), purge par catégorie, OPTIMIZE
 src/Widget/WidgetConfig.php    page Intégration : layers (table layers, un seul actif : below | fullscreen | floating | embedded),
                                filtres (ordre, nom, visibilité : widget_filters_<lang>) et tris (widget_sorts_<lang>) envoyés au widget

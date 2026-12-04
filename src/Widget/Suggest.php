@@ -6,23 +6,34 @@ namespace DeepFind\Widget;
 
 use DeepFind\Db;
 use DeepFind\Logging\Journeys;
-use DeepFind\Rules\Carousels;
-use DeepFind\Rules\Labels;
+use DeepFind\Meili\MeiliClient;
+use DeepFind\Search\SearchRequest;
+use DeepFind\Search\SearchService;
 use DeepFind\Settings;
 use DeepFind\Store\Store;
 
 /**
- * Clic dans le champ de recherche vide : recherches populaires (automatiques ou liste choisie) et produits d'un carrousel
- * (ses sources : sélection manuelle, tendances, meilleures ventes, campagne, historique du visiteur…).
- * Le carrousel peut rester désactivé : il sert alors seulement de source.
+ * Clic dans le champ de recherche vide (Paramètres › Moteur de recherche) : recherches populaires (automatiques ou liste choisie)
+ * et les N premiers produits du catalogue, classés par le moteur avec les mêmes règles qu'une recherche
+ * (score métier, règles de boost, produits désactivés exclus), ou selon un tri choisi.
  */
 final class Suggest
 {
     public const QUERY_MODES = ['off' => 'Ne pas afficher', 'auto' => 'Les plus fréquentes (automatique)', 'list' => 'Liste choisie'];
+    /** Ordre des produits : « relevance » = ordre du moteur ; sinon tri « champ:ordre » (WidgetConfig::SORT_FIELDS). */
+    public const SORTS = [
+        'relevance' => 'Ordre du moteur (score métier et règles de boost, comme une recherche)',
+        'sales:desc' => 'Meilleures ventes (30 jours)',
+        'created:desc' => 'Nouveautés',
+        'discount:desc' => 'Plus grosses remises',
+        'rating:desc' => 'Mieux notés',
+        'price:asc' => 'Prix croissant',
+        'price:desc' => 'Prix décroissant',
+    ];
     /** Recherches automatiques : faites par au moins N visiteurs différents (évite les fautes de frappe et les recherches personnelles). */
     public const MIN_VISITORS = 3;
     public const MAX_QUERIES = 12;
-    public const MAX_PRODUCTS = 12;
+    public const MAX_PRODUCTS = 24;
 
     public static function queryMode(): string
     {
@@ -30,21 +41,25 @@ final class Suggest
         return isset(self::QUERY_MODES[$m]) ? $m : 'off';
     }
 
-    /** Carrousel source des produits (null : pas de produits). */
-    public static function carousel(string $lang): ?array
+    public static function productCount(): int
     {
-        $id = (int) Settings::get('widget_focus_products');
-        return $id > 0 ? Carousels::find($id, $lang) : null;
+        return max(0, min(self::MAX_PRODUCTS, Settings::int('widget_focus_count')));
+    }
+
+    public static function sort(): string
+    {
+        $s = Settings::get('widget_focus_sort');
+        return isset(self::SORTS[$s]) ? $s : 'relevance';
     }
 
     /** Ce que le widget doit demander au clic dans le champ vide (envoyé avec /config). @return array{queries:bool,products:bool}|false */
-    public static function widgetConfig(string $lang): array|false
+    public static function widgetConfig(): array|false
     {
         if (!\DeepFind\Project::isActive()) {
             return false;
         }
         $q = self::queryMode() !== 'off';
-        $p = self::carousel($lang) !== null;
+        $p = self::productCount() > 0;
         return $q || $p ? ['queries' => $q, 'products' => $p] : false;
     }
 
@@ -116,26 +131,34 @@ final class Suggest
     }
 
     /**
-     * Réponse de /api/v1/suggest. $history : produits vus par le visiteur (avec consentement), pour les carrousels personnalisés.
-     * @return array{queries: list<string>, products: list<array>, title: string, carousel_id: int}
+     * Les N premiers produits pour une recherche sans mot : même moteur, mêmes règles qu'une recherche (pas de journal).
+     * @return list<array> produits publics (avec leurs libellés)
      */
-    public static function forWidget(string $lang, ?array $history = null): array
+    public static function products(string $lang): array
     {
-        $c = self::carousel($lang);
-        $products = [];
-        if ($c !== null) {
-            $c['max_items'] = min(self::MAX_PRODUCTS, max(1, (int) $c['max_items']));
-            $hist = Carousels::personalAllowed() && $history !== null ? Carousels::cleanIds($history) : null;
-            $products = Carousels::products($lang, $c, null, $hist, true, null);
-            if ($products !== []) {
-                $products = Labels::attach($lang, [$products])[0];
-            }
+        $n = self::productCount();
+        if ($n === 0) {
+            return [];
         }
-        return [
-            'queries' => self::queries($lang),
-            'products' => $products,
-            'title' => $c !== null ? (string) $c['title'] : '',
-            'carousel_id' => $c !== null ? (int) $c['id'] : 0,
-        ];
+        $stock = Settings::int('widget_focus_in_stock') === 1;
+        $store = Store::get();
+        $key = 'suggestp:' . \DeepFind\Project::id() . ':' . $lang . ':' . $n . ':' . self::sort() . ':' . (int) $stock . ':' . \DeepFind\CacheVersion::get()
+            . ':' . \DeepFind\Rules\RulesRepository::version();
+        $cached = $store->get($key);
+        if (is_array($cached)) {
+            return $cached;
+        }
+        $req = SearchRequest::fromArray(['q' => '', 'lang' => $lang, 'limit' => $n, 'sort' => self::sort(), 'posts' => '0', 'in_stock' => $stock ? '1' : '']);
+        $req->limit = $n; // indépendant de « Produits max. par page »
+        $data = (new SearchService(MeiliClient::search()))->search($req);
+        $list = array_slice(array_values((array) ($data['products'] ?? [])), 0, $n);
+        $store->set($key, $list, 300);
+        return $list;
+    }
+
+    /** Réponse de /api/v1/suggest. @return array{queries: list<string>, products: list<array>} */
+    public static function forWidget(string $lang): array
+    {
+        return ['queries' => self::queries($lang), 'products' => self::products($lang)];
     }
 }

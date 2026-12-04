@@ -33,7 +33,7 @@ Seuls les SKU, le total et le seuil sont envoyés, avec la demande des carrousel
 
 ### Livraison offerte
 
-- **Seuil** : *Paramètres › Widget sur le site › Livraison offerte à partir de* (€ TTC), ou donné par le site (`freeShipping` de `DeepFind.cart`, ou attribut `data-free-shipping="50"` sur la balise du widget), qui est prioritaire.
+- **Seuil** : *Paramètres › Livraison offerte* (€ TTC), ou donné par le site (`freeShipping` de `DeepFind.cart`, ou attribut `data-free-shipping="50"` sur la balise du widget), qui est prioritaire.
 - Sur un carrousel *Page panier*, quand il manque un montant : message **« Plus que 11,10 € pour profiter de la livraison offerte »** avec une barre de progression, et les produits qui suffisent à atteindre le seuil passent en tête (dans leur ordre de pertinence). Seuil atteint : « La livraison vous est offerte ! ». Textes modifiables dans *Paramètres › Variables*.
 - Vérification : liste de contrôle de la fiche, champs *Panier de test* (SKU) et *Total du panier*.
 

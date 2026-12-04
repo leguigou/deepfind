@@ -1,6 +1,6 @@
 <?php
 /**
- * Paramètres › Widget sur le site › Touche Entrée : page de résultats du site, fenêtre DeepFind, ou autre layer
+ * Paramètres › Moteur de recherche › Touche Entrée : page de résultats du site, fenêtre DeepFind, ou autre layer
  * (sur la page en cours, ou sur la page de résultats du site). Inclus par _settings_form.php.
  */
 use DeepFind\Settings;

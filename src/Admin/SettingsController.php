@@ -15,9 +15,16 @@ final class SettingsController
     ];
 
     public const GROUPS = [
-        'Recherche' => ['posts_limit', 'max_limit', 'cache_ttl', 'facet_values_limit'],
-        'Widget sur le site' => ['widget_enter_action', 'widget_focus_queries', 'widget_block_native', 'widget_hover_image', 'free_shipping_threshold'],
+        'Livraison offerte' => ['free_shipping_threshold'],
         'Journaux & import' => ['log_searches', 'max_drop_percent', 'log_retention_days'],
+    ];
+
+    /** Paramètres › Moteur de recherche : comportement de la barre de recherche et réglages de la recherche. */
+    public const ENGINE_GROUPS = [
+        'Clic dans le champ vide' => ['widget_focus_queries'],
+        'Touche Entrée et « Tout voir »' => ['widget_enter_action'],
+        'Barre de recherche du site' => ['widget_block_native', 'widget_hover_image'],
+        'Résultats' => ['posts_limit', 'max_limit', 'facet_values_limit', 'cache_ttl'],
     ];
 
     public function index(): void
@@ -30,6 +37,18 @@ final class SettingsController
         self::saveGroups(self::GROUPS);
         Auth::flash('ok', 'Paramètres enregistrés (pris en compte immédiatement).');
         App::back('/admin/settings');
+    }
+
+    public function engine(): void
+    {
+        View::render('search_engine', ['active' => 'search_engine', 'groups' => self::ENGINE_GROUPS, 'values' => Settings::all()], 'Moteur de recherche');
+    }
+
+    public function engineSave(): void
+    {
+        self::saveGroups(self::ENGINE_GROUPS);
+        Auth::flash('ok', 'Réglages du moteur de recherche enregistrés (pris en compte immédiatement ; propositions du champ vide : 5 min au plus).');
+        App::back('/admin/search-engine');
     }
 
     /** Touche Entrée : action, layer du projet et emplacement ; widget_enter_submit tenu à jour (widgets antérieurs à la version 45). */
@@ -64,10 +83,9 @@ final class SettingsController
         Settings::set('widget_enter_submit', $action === 'results' ? '1' : '0');
     }
 
-    /** Clic dans le champ vide : recherches populaires (mode, nombre, liste) et carrousel source des produits. */
+    /** Clic dans le champ vide : recherches populaires (mode, nombre, liste) et premiers produits (nombre, ordre, en stock). */
     private static function saveFocus(string $mode): void
     {
-        $lang = Auth::lang();
         $mode = isset(\DeepFind\Widget\Suggest::QUERY_MODES[$mode]) ? $mode : 'off';
         $list = \DeepFind\Widget\Suggest::parseList((string) ($_POST['widget_focus_queries_list'] ?? ''));
         if ($mode === 'list' && $list === []) {
@@ -78,8 +96,11 @@ final class SettingsController
         Settings::set('widget_focus_queries_list', implode("\n", $list));
         $n = (int) ($_POST['widget_focus_queries_count'] ?? 6);
         Settings::set('widget_focus_queries_count', (string) max(1, min(\DeepFind\Widget\Suggest::MAX_QUERIES, $n)));
-        $cid = (int) ($_POST['widget_focus_products'] ?? 0);
-        Settings::set('widget_focus_products', (string) ($cid > 0 && \DeepFind\Rules\Carousels::find($cid, $lang) !== null ? $cid : 0));
+        $np = (int) ($_POST['widget_focus_count'] ?? 0);
+        Settings::set('widget_focus_count', (string) max(0, min(\DeepFind\Widget\Suggest::MAX_PRODUCTS, $np)));
+        $sort = (string) ($_POST['widget_focus_sort'] ?? 'relevance');
+        Settings::set('widget_focus_sort', isset(\DeepFind\Widget\Suggest::SORTS[$sort]) ? $sort : 'relevance');
+        Settings::set('widget_focus_in_stock', ($_POST['widget_focus_in_stock'] ?? '0') === '1' ? '1' : '0');
     }
 
     /** Adresse de la page de résultats : http(s) complète ou chemin du site, sans espace, guillemet ni chevron. */

@@ -84,11 +84,13 @@ final class Settings
         'widget_see_all' => 'results',
         'widget_block_native' => '1',
         'widget_hover_image' => '1',
-        // clic dans le champ de recherche vide : recherches populaires (off | auto | list) et produits d'un carrousel (identifiant, 0 = aucun)
+        // clic dans le champ de recherche vide : recherches populaires (off | auto | list) ; N premiers produits (0 = aucun), ordre, en stock
         'widget_focus_queries' => 'off',
         'widget_focus_queries_count' => '6',
         'widget_focus_queries_list' => '',
-        'widget_focus_products' => '0',
+        'widget_focus_count' => '0',
+        'widget_focus_sort' => 'relevance',
+        'widget_focus_in_stock' => '1',
         // Notifications (Paramètres › Notifications) : invitation à s'abonner et réglages de l'envoi
         'push_enabled' => '0',
         'push_form' => 'banner_bottom',

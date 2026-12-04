@@ -346,11 +346,11 @@ $types = WidgetConfig::TYPES;
       <tr><td><code>data-input</code></td><td>Sélecteur CSS du ou des champs de recherche du site (si le layer actif n'en indique pas)</td></tr>
       <tr><td><code>data-gap</code></td><td>Layer « Sous la barre » sans layer actif : écart en pixels entre la barre de recherche et la fenêtre (12 par défaut)</td></tr>
       <tr><td><code>data-position="anchor"</code> + <code>data-anchor</code></td><td>Layer « Sous la barre » : ouvrir plutôt la fenêtre sous un élément du site (ex. <code>header.page-header</code>)</td></tr>
-      <tr><td><code>data-enter</code></td><td><code>off</code> : la touche Entrée laisse seulement la fenêtre DeepFind ; <code>on</code> : elle ouvre la page de résultats. Sans attribut : réglage <a href="<?= e(url('/admin/settings')) ?>">Paramètres › Widget sur le site</a></td></tr>
+      <tr><td><code>data-enter</code></td><td><code>off</code> : la touche Entrée laisse seulement la fenêtre DeepFind ; <code>on</code> : elle ouvre la page de résultats. Sans attribut : réglage <a href="<?= e(url('/admin/search-engine')) ?>">Paramètres › Moteur de recherche</a></td></tr>
       <tr><td><code>data-results-url</code></td><td>Page « Tout voir » (la requête est ajoutée à la fin). Vide = bouton masqué</td></tr>
       <tr><td><code>data-currency</code>, <code>data-locale</code></td><td>Format des prix (EUR, fr-FR par défaut)</td></tr>
       <tr><td><code>data-min-chars</code>, <code>data-page-size</code></td><td>Caractères avant recherche (2), produits par page (20)</td></tr>
-      <tr><td><code>data-native</code></td><td>Autocomplétion d'origine du site (Magento…) : <code>keep</code> = la laisser fonctionner, <code>block</code> = la neutraliser. Sans attribut : réglage <a href="<?= e(url('/admin/settings')) ?>">Paramètres › Widget sur le site</a> (neutralisée par défaut)</td></tr>
+      <tr><td><code>data-native</code></td><td>Autocomplétion d'origine du site (Magento…) : <code>keep</code> = la laisser fonctionner, <code>block</code> = la neutraliser. Sans attribut : réglage <a href="<?= e(url('/admin/search-engine')) ?>">Paramètres › Moteur de recherche</a> (neutralisée par défaut)</td></tr>
       <tr><td><code>data-hide</code></td><td>Sélecteurs CSS supplémentaires de panneaux d'origine à masquer (ex. <code>.mon-popup-recherche</code>)</td></tr>
     </tbody>
   </table>

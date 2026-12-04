@@ -912,10 +912,7 @@ final class Carousels
      */
     public static function record(string $lang, int $id, string $event, array $productIds): bool
     {
-        // carrousel affiché sur les pages, ou source des produits proposés au clic dans le champ de recherche vide
-        $known = in_array($id, array_column(self::active($lang), 'id'), true)
-            || ($id === (int) \DeepFind\Settings::get('widget_focus_products') && self::find($id, $lang) !== null);
-        if (!in_array($event, ['v', 'p', 'c'], true) || !$known) {
+        if (!in_array($event, ['v', 'p', 'c'], true) || !in_array($id, array_column(self::active($lang), 'id'), true)) {
             return false;
         }
         $pids = self::cleanIds($productIds, $event === 'c' ? 1 : 48);

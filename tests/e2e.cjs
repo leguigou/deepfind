@@ -44,7 +44,7 @@ fs.mkdirSync(OUT, { recursive: true });
 
   const pages = ['/admin/sources', '/admin/sources/edit?id=1', '/admin/sources/test?id=1', '/admin/imports', '/admin/imports/view?id=1',
     '/admin/synonyms', '/admin/custom-results', '/admin/custom-results/edit', '/admin/page-rules', '/admin/page-rules/edit', '/admin/banners', '/admin/banners/edit', '/admin/popins', '/admin/popins/edit', '/admin/carousels', '/admin/carousels/edit', '/admin/labels', '/admin/labels/edit', '/admin/redirects', '/admin/redirects/edit', '/admin/preview?q=palme', '/admin/preview?q=palme&brand[]=C4&show_disabled=1', '/admin/disabled', '/admin/business-score', '/admin/boost-rules', '/admin/monitor', '/admin/stats', '/admin/audience', '/admin/audience?days=365', '/admin/logs', '/admin/logs?zero=1&nofilter=1&days=30', '/admin/bots', '/admin/security/ips', '/admin/security/widget', '/admin/security/access', '/admin/security/journal', '/admin/security/journal?days=30&reason=user_agent',
-    '/admin/keys', '/admin/variables', '/admin/integration', '/admin/integration?tab=filters', '/admin/integration?tab=sorts', '/admin/settings'];
+    '/admin/keys', '/admin/variables', '/admin/integration', '/admin/integration?tab=filters', '/admin/integration?tab=sorts', '/admin/settings', '/admin/search-engine'];
   for (const p of pages) {
     const resp = await page.goto(BASE + p);
     const txt = await page.textContent('body');
@@ -55,7 +55,7 @@ fs.mkdirSync(OUT, { recursive: true });
   }
   // Bouton « Enregistrer » toujours à droite de sa barre de boutons (fiches, réglages)
   const saveRight = [];
-  for (const p of ['/admin/sources/edit?id=1', '/admin/relevance', '/admin/business-score', '/admin/sources/mapping?id=1', '/admin/audience', '/admin/push/settings', '/admin/campaigns/edit', '/admin/settings']) {
+  for (const p of ['/admin/sources/edit?id=1', '/admin/relevance', '/admin/business-score', '/admin/sources/mapping?id=1', '/admin/audience', '/admin/push/settings', '/admin/campaigns/edit', '/admin/settings', '/admin/search-engine']) {
     await page.goto(BASE + p);
     const ok = await page.evaluate(() => {
       const b = Array.prototype.find.call(document.querySelectorAll('main button.btn, .main button.btn'), (x) => /^\s*Enregistrer/.test(x.textContent) && !x.classList.contains('btn-light') && x.offsetParent);
@@ -305,8 +305,14 @@ fs.mkdirSync(OUT, { recursive: true });
 
   // Paramètres : interrupteurs marche/arrêt
   await page.goto(BASE + '/admin/settings');
-  // touche Entrée, autocomplétion d'origine, photo au survol, journaux (l'anti-robots est dans Sécurité › Robots & limites)
-  check('paramètres : interrupteurs', (await page.$$('.toggle input[role=switch]')).length === 3 && await page.locator('input[name=widget_enter_action]').count() === 3 && await page.locator('input[name=rate_per_minute]').count() === 0);
+  // Paramètres : journaux, import, livraison offerte (l'anti-robots est dans Sécurité › Robots & limites, la recherche dans Moteur de recherche)
+  check('paramètres : réglages généraux seulement', (await page.$$('.toggle input[role=switch]')).length === 1 && await page.locator('input[name=widget_enter_action]').count() === 0
+    && await page.locator('input[name=rate_per_minute]').count() === 0 && await page.locator('input[name=free_shipping_threshold]').count() === 1);
+  check('menu : « Moteur de recherche » dans Paramètres', await page.locator('.side a[href$="/admin/search-engine"]').count() === 1);
+  await page.goto(BASE + '/admin/search-engine');
+  // Moteur de recherche : champ vide, touche Entrée, autocomplétion d'origine, photo au survol, résultats
+  check('moteur de recherche : page et interrupteurs', (await page.$$('.toggle input[role=switch]')).length === 3 && await page.locator('input[name=widget_enter_action]').count() === 3
+    && await page.locator('input[name=widget_focus_count]').count() === 1 && await page.locator('input[name=posts_limit]').count() === 1);
   await page.click('label.toggle:has(input[name=widget_hover_image])');
   await page.click('form.st .st-foot button.btn');
   check('interrupteur : désactivé et enregistré', (await page.isChecked('input[name=widget_hover_image][type=checkbox]')) === false);
@@ -1728,7 +1734,7 @@ fs.mkdirSync(OUT, { recursive: true });
   const enResp = await page.request.post(BASE + '/admin/integration/layer/create', { form: { _csrf: lyCsrf, name: 'Layer e2e Entrée', type: 'embedded' } });
   const enId = new URL(enResp.url()).searchParams.get('id');
   await page.request.post(BASE + '/admin/integration/layer/save', { form: { _csrf: lyCsrf, id: enId, name: 'Layer e2e Entrée', type: 'embedded', container: 'main#maincontent' } });
-  await page.goto(BASE + '/admin/settings');
+  await page.goto(BASE + '/admin/search-engine');
   check('touche Entrée : 3 choix, layer et emplacement masqués tant que « autre layer » n\'est pas choisi',
     await page.locator('input[name=widget_enter_action]').count() === 3 && !(await page.isVisible('select[name=widget_enter_layer]')));
   await page.check('input[name=widget_enter_action][value=layer]');
@@ -1767,7 +1773,7 @@ fs.mkdirSync(OUT, { recursive: true });
   check('touche Entrée : fermeture = layer habituel de retour', (await page.getAttribute('.df-overlay', 'class')) === enBefore
     && await page.locator('main#maincontent > [data-df-hidden]').count() === 0, await page.getAttribute('.df-overlay', 'class'));
   // sur la page de résultats du site : Entrée ouvre l'adresse du formulaire (#df-search=…), le layer y est lancé
-  await page.goto(BASE + '/admin/settings');
+  await page.goto(BASE + '/admin/search-engine');
   check('page de résultats : adresse masquée pour « sur la page en cours »', !(await page.isVisible('input[name=widget_results_url]')));
   await page.check('input[name=widget_enter_where][value=results]');
   await page.fill('input[name=widget_results_url]', 'javascript:alert(1)');
@@ -1791,36 +1797,35 @@ fs.mkdirSync(OUT, { recursive: true });
   check('touche Entrée : page de résultats (adresse réglée dans l\'extranet) ouverte, layer intégré lancé avec la recherche', enRes
     && page.url().includes('/admin/demo?depuis=reglage&q=masque#df-search=masque')
     && await page.inputValue('#search') === 'masque', enDiag);
-  await page.goto(BASE + '/admin/settings');
+  await page.goto(BASE + '/admin/search-engine');
   await page.check('input[name=widget_see_all][value=hidden]');
   await page.click('form.st .st-foot button.btn');
   await enDemo('/admin/demo');
   await page.fill('#search', 'palme');
   await page.waitForSelector('.df-overlay:not([hidden]) .df-card');
   check('« Tout voir » masqué si choisi', !(await page.isVisible('.df-overlay .df-see-all')));
-  await page.goto(BASE + '/admin/settings');
+  await page.goto(BASE + '/admin/search-engine');
   await page.check('input[name=widget_see_all][value=results]');
   await page.check('input[name=widget_enter_action][value=results]');
   await page.fill('input[name=widget_results_url]', '');
   await page.click('form.st .st-foot button.btn');
   check('touche Entrée : retour à « page de résultats du site »', await page.isChecked('input[name=widget_enter_action][value=results]'));
 
-  // Clic dans le champ vide : recherches choisies et produits d'un carrousel (source « automatique »)
+  // Clic dans le champ vide : recherches choisies et 8 premiers produits du moteur
   await page.check('input[name=widget_focus_queries][value=list]');
   await page.fill('textarea[name=widget_focus_queries_list]', 'palmes\nmasque');
-  const fpOpt = await page.locator('select[name=widget_focus_products] option:has-text("automatique")').first().getAttribute('value');
-  await page.selectOption('select[name=widget_focus_products]', fpOpt);
+  await page.fill('input[name=widget_focus_count]', '8');
   await page.locator('[data-st-focus]').screenshot({ path: OUT + '/parametres-champ-vide.png' });
   await page.click('form.st .st-foot button.btn');
   check('champ vide : réglages enregistrés', await page.isChecked('input[name=widget_focus_queries][value=list]')
-    && await page.inputValue('select[name=widget_focus_products]') === fpOpt);
+    && await page.inputValue('input[name=widget_focus_count]') === '8' && await page.inputValue('select[name=widget_focus_sort]') === 'relevance');
   await enDemo('/admin/demo');
   await page.click('#search');
   await page.waitForSelector('.df-overlay:not([hidden]) .df-zero-q');
   await page.waitForTimeout(300);
   const zq = await page.locator('.df-zero-q').allTextContents();
   const zc = await page.locator('.df-overlay .df-grid .df-card').count();
-  check('champ vide : recherches et produits proposés au clic, sans filtres ni tri', zq.join('|') === 'palmes|masque' && zc > 0
+  check('champ vide : recherches et produits proposés au clic, sans filtres ni tri', zq.join('|') === 'palmes|masque' && zc > 0 && zc <= 8
     && !(await page.isVisible('.df-overlay .df-side')) && !(await page.isVisible('.df-overlay .df-tools')), zq.join('|') + ' / ' + zc);
   await page.screenshot({ path: OUT + '/champ-vide.png' });
   await page.click('.df-zero-q >> nth=0');
@@ -1831,9 +1836,9 @@ fs.mkdirSync(OUT, { recursive: true });
   await page.waitForSelector('.df-overlay:not([hidden]) .df-layer.df-zero-on .df-zero-q');
   check('champ vidé : les propositions reviennent', (await page.locator('.df-zero-q').count()) === 2);
   await page.keyboard.press('Escape');
-  await page.goto(BASE + '/admin/settings');
+  await page.goto(BASE + '/admin/search-engine');
   await page.check('input[name=widget_focus_queries][value=off]');
-  await page.selectOption('select[name=widget_focus_products]', '0');
+  await page.fill('input[name=widget_focus_count]', '0');
   await page.click('form.st .st-foot button.btn');
   check('champ vide : retour à « rien »', await page.isChecked('input[name=widget_focus_queries][value=off]'));
   await page.request.post(BASE + '/admin/integration/layer/delete', { form: { _csrf: lyCsrf, id: enId } });
@@ -1988,7 +1993,7 @@ fs.mkdirSync(OUT, { recursive: true });
   };
   const [hb1, hd1] = await hoverTest();
   check('widget : deuxième photo au survol (réglage activé)', hd1.endsWith('/assets/demo/blog.svg') && !String(hb1).endsWith('blog.svg'));
-  await page.goto(BASE + '/admin/settings');
+  await page.goto(BASE + '/admin/search-engine');
   await page.uncheck('input[type=checkbox][name=widget_hover_image]', { force: true });
   await Promise.all([page.waitForNavigation(), page.click('.st-foot button')]);
   const [, hd0] = await hoverTest();

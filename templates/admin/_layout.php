@@ -43,6 +43,7 @@ $navGroups = [
         'security_log' => ['/admin/security/journal', 'Journal de sécurité', 'list-details'],
     ]],
     'administration' => ['Paramètres', 'settings', [
+        'search_engine' => ['/admin/search-engine', 'Moteur de recherche', 'search'],
         'projects' => ['/admin/projects', 'Projets', 'folder'],
         'keys' => ['/admin/keys', 'Clés', 'key'],
         'integration' => ['/admin/integration', 'Intégration', 'code'],
