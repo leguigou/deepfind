@@ -1731,8 +1731,15 @@ fs.mkdirSync(OUT, { recursive: true });
     && await page.locator('main#maincontent > [data-df-hidden]').count() === 0, await page.getAttribute('.df-overlay', 'class'));
   // sur la page de résultats du site : Entrée ouvre l'adresse du formulaire (#df-search=…), le layer y est lancé
   await page.goto(BASE + '/admin/settings');
+  check('page de résultats : adresse masquée pour « sur la page en cours »', !(await page.isVisible('input[name=widget_results_url]')));
   await page.check('input[name=widget_enter_where][value=results]');
+  await page.fill('input[name=widget_results_url]', 'javascript:alert(1)');
   await page.click('form.st .st-foot button.btn');
+  check('page de résultats : adresse dangereuse refusée', (await page.textContent('body')).includes('Adresse de la page de résultats non enregistrée')
+    && await page.inputValue('input[name=widget_results_url]') === '');
+  await page.fill('input[name=widget_results_url]', '/admin/demo?depuis=reglage&q=');
+  await page.click('form.st .st-foot button.btn');
+  check('page de résultats : adresse enregistrée', await page.inputValue('input[name=widget_results_url]') === '/admin/demo?depuis=reglage&q=');
   await enDemo('/admin/demo');
   await page.fill('#search', 'masque');
   await page.waitForSelector('.df-overlay:not([hidden]) .df-card');
@@ -1744,10 +1751,12 @@ fs.mkdirSync(OUT, { recursive: true });
     return JSON.stringify({ url: location.href, cls: o && o.className, hidden: o && o.hidden, parent: o && o.parentNode && o.parentNode.id, text: o && o.textContent.slice(0, 200),
       input: document.querySelector('#search').value });
   });
-  check('touche Entrée : page de résultats ouverte, layer intégré lancé avec la recherche', enRes && page.url().includes('q=masque')
+  check('touche Entrée : page de résultats (adresse réglée dans l\'extranet) ouverte, layer intégré lancé avec la recherche', enRes
+    && page.url().includes('/admin/demo?depuis=reglage&q=masque#df-search=masque')
     && await page.inputValue('#search') === 'masque', enDiag);
   await page.goto(BASE + '/admin/settings');
   await page.check('input[name=widget_enter_action][value=results]');
+  await page.fill('input[name=widget_results_url]', '');
   await page.click('form.st .st-foot button.btn');
   check('touche Entrée : retour à « page de résultats du site »', await page.isChecked('input[name=widget_enter_action][value=results]'));
   await page.request.post(BASE + '/admin/integration/layer/delete', { form: { _csrf: lyCsrf, id: enId } });

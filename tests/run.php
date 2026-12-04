@@ -1105,6 +1105,14 @@ if ($base) {
     DeepFind\Db::exec('DELETE FROM layers WHERE id = ?', [$enLayer]);
     $enCfg = DeepFind\Widget\WidgetConfig::enterForWidget();
     check('touche Entrée : layer supprimé = fenêtre DeepFind', $enCfg['action'] === 'stay' && $enCfg['layer'] === null);
+    $SC = DeepFind\Admin\SettingsController::class;
+    check('page de résultats : adresses acceptées / refusées', $SC::validResultsUrl('https://www.example.com/catalogsearch/result/?q=')
+        && $SC::validResultsUrl('/recherche?q=') && !$SC::validResultsUrl('javascript:alert(1)') && !$SC::validResultsUrl('//evil.example/?q=')
+        && !$SC::validResultsUrl('/a b?q=') && !$SC::validResultsUrl('/x"onmouseover=1'));
+    DeepFind\Settings::set('widget_results_url', '/recherche?q=');
+    [, $cfU] = $get("/api/v1/config?key=$key&lang=fr");
+    check('page de résultats : adresse envoyée au widget', ($cfU['results_url'] ?? '') === '/recherche?q=', json_encode($cfU['results_url'] ?? null));
+    DeepFind\Settings::set('widget_results_url', '');
     foreach (['widget_enter_action' => '', 'widget_enter_layer' => '', 'widget_enter_where' => 'here', 'widget_enter_submit' => '1'] as $enK => $enV) {
         DeepFind\Settings::set($enK, $enV);
     }

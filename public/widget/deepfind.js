@@ -2227,7 +2227,7 @@
   function writeCfg(c) {
     if (preview) { return; } // ne pas mélanger l'aperçu avec la configuration du site
     try {
-      window.sessionStorage.setItem(cfgKey, JSON.stringify({ enabled: !!c.enabled, enter_submit: c.enter_submit !== false, enter: c.enter || null, block_native: c.block_native !== false, hover_image: c.hover_image !== false, audience: c.audience || false,
+      window.sessionStorage.setItem(cfgKey, JSON.stringify({ enabled: !!c.enabled, enter_submit: c.enter_submit !== false, enter: c.enter || null, results_url: c.results_url || '', block_native: c.block_native !== false, hover_image: c.hover_image !== false, audience: c.audience || false,
         layer: c.layer || null, filters: c.filters || null, sorts: c.sorts || null, popins: Array.isArray(c.popins) ? c.popins : [],
         carousels: c.carousels === true, personal: typeof c.personal === 'string' ? c.personal : 'consent',
         journey: c.journey === true, events: c.events === true, commerce: c.commerce || false,
@@ -2244,6 +2244,8 @@
     if (c.blocked) { if (cfg.blockedDisplay === 'native') { retire(c.retry_after); } else { blockedMsg = true; } }
     applyTexts(c);
     if (cfg.enter === null && c.enter_submit !== undefined) { enterSubmit = c.enter_submit !== false; }
+    // page de résultats réglée dans l'extranet : seulement si le code du site n'a pas data-results-url (http(s) ou chemin du site)
+    if (!ds.resultsUrl && typeof c.results_url === 'string') { cfg.resultsUrl = /^(https?:\/\/[^\s"'<>]+|\/(?!\/)[^\s"'<>]*)$/i.test(c.results_url) ? c.results_url : ''; }
     if (c.enter && typeof c.enter === 'object' && !enterActive) {
       enterCfg = { action: String(c.enter.action || ''), where: c.enter.where === 'results' ? 'results' : 'here',
         layer: c.enter.layer && TYPES[c.enter.layer.type] ? c.enter.layer : null };

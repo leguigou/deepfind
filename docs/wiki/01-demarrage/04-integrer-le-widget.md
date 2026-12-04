@@ -27,7 +27,7 @@ Le code exact (avec votre clé et le bon numéro de version) est donné dans **P
 | `data-key` | Clé publique (obligatoire) |
 | `data-lang` | Langue des résultats (`fr` par défaut) |
 | `data-input` | Sélecteur CSS du ou des champs de recherche du site (si le layer actif n'en indique pas) |
-| `data-results-url` | Page « Tout voir » (la recherche est ajoutée à la fin). Vide = bouton masqué |
+| `data-results-url` | Page de résultats du site (la recherche est ajoutée à la fin) : bouton « Tout voir » et touche Entrée. Prioritaire sur l'adresse réglée dans Paramètres › Widget sur le site ; vide et rien dans Paramètres = « Tout voir » masqué |
 | `data-gap` | Layer « Sous la barre » : écart en pixels entre la barre de recherche et la fenêtre (12 par défaut) |
 | `data-position="anchor"` + `data-anchor` | Layer « Sous la barre » : ouvrir plutôt la fenêtre sous un élément du site (ex. `header.page-header`) |
 | `data-enter` | `off` / `on` : comportement de la touche Entrée (sinon : réglage de l'extranet) |

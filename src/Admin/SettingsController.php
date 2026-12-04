@@ -35,6 +35,15 @@ final class SettingsController
     /** Touche Entrée : action, layer du projet et emplacement ; widget_enter_submit tenu à jour (widgets antérieurs à la version 45). */
     private static function saveEnter(string $action): void
     {
+        if (array_key_exists('widget_results_url', $_POST)) {
+            $url = trim((string) $_POST['widget_results_url']);
+            if ($url !== '' && !self::validResultsUrl($url)) {
+                Auth::flash('error', 'Adresse de la page de résultats non enregistrée : indiquez une adresse complète (https://www.site.fr/catalogsearch/result/?q=) '
+                    . 'ou un chemin commençant par / (/catalogsearch/result/?q=), sans espace ni guillemet.');
+            } else {
+                Settings::set('widget_results_url', $url);
+            }
+        }
         if (!in_array($action, ['results', 'stay', 'layer'], true)) {
             return;
         }
@@ -50,6 +59,12 @@ final class SettingsController
         }
         Settings::set('widget_enter_action', $action);
         Settings::set('widget_enter_submit', $action === 'results' ? '1' : '0');
+    }
+
+    /** Adresse de la page de résultats : http(s) complète ou chemin du site, sans espace, guillemet ni chevron. */
+    public static function validResultsUrl(string $url): bool
+    {
+        return strlen($url) <= 500 && (bool) preg_match('~^(https?://[a-z0-9.-]+(:\d+)?)?/[^\s"\'<>`]*$~i', $url) && !str_starts_with($url, '//');
     }
 
     /** @param array<string, list<string>> $groups */

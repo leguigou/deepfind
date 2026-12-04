@@ -238,7 +238,7 @@ Le code exact (avec votre clé et le bon numéro de version) est donné dans **P
 | `data-key` | Clé publique (obligatoire) |
 | `data-lang` | Langue des résultats (`fr` par défaut) |
 | `data-input` | Sélecteur CSS du ou des champs de recherche du site (si le layer actif n'en indique pas) |
-| `data-results-url` | Page « Tout voir » (la recherche est ajoutée à la fin). Vide = bouton masqué |
+| `data-results-url` | Page de résultats du site (la recherche est ajoutée à la fin) : bouton « Tout voir » et touche Entrée. Prioritaire sur l'adresse réglée dans Paramètres › Widget sur le site ; vide et rien dans Paramètres = « Tout voir » masqué |
 | `data-gap` | Layer « Sous la barre » : écart en pixels entre la barre de recherche et la fenêtre (12 par défaut) |
 | `data-position="anchor"` + `data-anchor` | Layer « Sous la barre » : ouvrir plutôt la fenêtre sous un élément du site (ex. `header.page-header`) |
 | `data-enter` | `off` / `on` : comportement de la touche Entrée (sinon : réglage de l'extranet) |
@@ -560,6 +560,8 @@ Un bloc par thème, une ligne par réglage (valeur par défaut rappelée) :
   3. **Lancer un autre layer**, choisi parmi les layers d'Intégration (actif ou non), par exemple « Sous la barre » pendant la saisie puis « Intégré » avec Entrée :
      - **sur la page en cours** : sans changer de page ; à la fermeture (✕, Échap, champ vidé), le layer habituel reprend ;
      - **sur la page de résultats du site** : son adresse s'ouvre avec `#df-search=<recherche>` et DeepFind y lance le layer (l'adresse peut être rechargée ou partagée). Si cette page est la page en cours, le layer s'ouvre sans rechargement.
+  - **Adresse de la page de résultats du site** (sous les choix, utile pour « page de résultats » et « autre layer sur la page de résultats ») : la recherche est ajoutée à la fin, terminez donc par le paramètre du site, ex. `https://www.monsite.fr/catalogsearch/result/?q=` ou `/catalogsearch/result/?q=` (adresse complète en http(s) ou chemin commençant par `/`). Ordre suivi par le widget : `data-results-url` du code du site s'il est renseigné, puis cette adresse, puis le formulaire de recherche du site (si l'autocomplétion d'origine est bloquée) ; aucune adresse : les résultats s'ouvrent sur la page en cours. Sert aussi au bouton « Tout voir ». Non copiée entre projets (le site de test a souvent une autre adresse).
+    Vérification sur la recette : tapez une recherche, Entrée, l'adresse affichée doit être la page de résultats (suivie de `#df-search=…` pour un autre layer).
   - Un layer « Intégré » prend la place du bloc réglé dans le layer (sélecteur CSS) : ce bloc doit exister sur la page où il s'ouvre, sinon l'affichage « Sous la barre » est utilisé.
   - Une redirection automatique reste prioritaire ; le bouton loupe du site ouvre toujours la page de résultats ; layer supprimé : la fenêtre DeepFind reste affichée (avertissement dans Paramètres). L'état de la recherche dans l'adresse (`#df=`) ne concerne que le layer habituel.
   - Nécessite le widget `?v=45` ou plus récent (les versions antérieures suivent « page de résultats » ou « fenêtre DeepFind »).
