@@ -1804,6 +1804,7 @@ dialog.ci-modal { width: min(1040px, calc(100vw - 32px)); height: calc(100vh - 4
 .st-fp-rule { display: grid; gap: 6px; padding-top: 10px; border-top: 1px solid var(--border); }
 .st-fp-rule .check { margin: 0; }
 .st-fp-rule .br-add-cond { justify-self: start; }
+.st-focus:not(:has(input[name=widget_focus_more][type=checkbox]:checked)) .st-fp-max { display: none; }
 .st-fp-off { color: var(--warn, #b45309); font-weight: 600; }
 .st-see-all { display: grid; gap: 6px; padding-top: 6px; }
 .st-see-all .radio-line { display: flex; gap: 10px; margin: 0 !important; font-weight: 400; }

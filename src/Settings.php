@@ -93,6 +93,9 @@ final class Settings
         'widget_focus_in_stock' => '1',
         // conditions sur les produits proposés ({match_all, conditions}, comme les carrousels) ; critères des recherches automatiques
         'widget_focus_rule' => '',
+        // produits suivants chargés au défilement (comme les résultats), jusqu'à un total maximum
+        'widget_focus_more' => '0',
+        'widget_focus_max' => '96',
         'widget_focus_queries_days' => '30',
         'widget_focus_queries_min' => '3',
         'widget_focus_queries_exclude' => '',

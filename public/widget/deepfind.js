@@ -128,7 +128,7 @@
   // ------------------------------------------------------------------ Feuille de style
   var css = document.createElement('link');
   css.rel = 'stylesheet';
-  css.href = base + '/widget/deepfind.css?v=38'; // ajoutée seulement si le projet est actif (voir démarrage en bas)
+  css.href = base + '/widget/deepfind.css?v=39'; // ajoutée seulement si le projet est actif (voir démarrage en bas)
 
   // ------------------------------------------------------------------ Utilitaires DOM
   function el(tag, cls, text) {
@@ -1154,6 +1154,47 @@
       .catch(function () { zeroLoading = null; return null; });
     return zeroLoading;
   }
+  // Suite des produits proposés au défilement (option « Charger d'autres produits au défilement ») ; abandonnée si le visiteur tape
+  var zeroMore = { more: false, offset: 0, loading: false, token: 0 };
+  function loadZeroMore() {
+    if (!zeroMore.more || zeroMore.loading || !layer.classList.contains('df-zero-on')) { return; }
+    zeroMore.loading = true;
+    loader.hidden = false;
+    var token = zeroMore.token;
+    var p = new URLSearchParams({ key: cfg.key, vt: cfg.vt || '', lang: cfg.lang, offset: String(zeroMore.offset) });
+    fetch(cfg.api + '/suggest?' + p.toString(), { credentials: 'omit', headers: { Accept: 'application/json' } })
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)); })
+      .then(function (d) {
+        if (token !== zeroMore.token || !layer.classList.contains('df-zero-on')) { return; }
+        var list = d.products || [];
+        appendZeroProducts(list, zeroMore.offset);
+        zeroMore.offset += list.length;
+        zeroMore.more = !!d.more && list.length > 0;
+      })
+      .catch(function () { zeroMore.more = false; })
+      .then(function () {
+        if (token !== zeroMore.token) { return; }
+        zeroMore.loading = false;
+        loader.hidden = true;
+        // panneau pas encore rempli : lot suivant tout de suite
+        requestAnimationFrame(function () { if (zeroMore.more && needMore()) { loadZeroMore(); } });
+      });
+  }
+  function appendZeroProducts(products, offset) {
+    var frag = document.createDocumentFragment();
+    // clic sur un produit proposé : pas de recherche à journaliser ; produit gardé dans l'historique du visiteur
+    products.forEach(function (p, i) {
+      if (state.ids[p.id]) { return; }
+      state.ids[p.id] = true;
+      frag.appendChild(card(p, offset + i + 1, function () { historyAdd(p.id); clickedSinceSearch = true; }));
+    });
+    grid.appendChild(frag);
+  }
+  // fin de liste atteinte (sentinelle visible, défilement) : résultats suivants ou produits proposés suivants
+  function moreTick() {
+    if (layer.classList.contains('df-zero-on')) { loadZeroMore(); return; }
+    if (state.hasMore && !state.loading) { search(true); }
+  }
   function zeroHas(d) { return !!d && ((d.queries || []).length > 0 || (d.products || []).length > 0); }
   /** @return boolean vrai si des propositions sont réglées (affichées dès leur arrivée, si le champ est toujours vide) */
   function showZero(input) {
@@ -1192,14 +1233,16 @@
     title.textContent = products.length ? t.suggestions : '';
     head.hidden = !products.length;
     grid.textContent = '';
-    // clic sur un produit proposé : pas de recherche à journaliser ; produit gardé dans l'historique du visiteur
-    products.forEach(function (p, i) {
-      grid.appendChild(card(p, i + 1, function () { historyAdd(p.id); clickedSinceSearch = true; }));
-    });
+    zeroMore = { more: !!d.more && products.length > 0, offset: products.length, loading: false, token: zeroMore.token + 1 };
+    appendZeroProducts(products, 0);
     main.scrollTop = 0;
+    requestAnimationFrame(function () { if (zeroMore.more && needMore()) { loadZeroMore(); } });
   }
   function leaveZero() {
     if (!layer.classList.contains('df-zero-on')) { return; }
+    zeroMore.token++;
+    zeroMore.more = false;
+    if (zeroMore.loading) { zeroMore.loading = false; loader.hidden = true; }
     layer.classList.remove('df-zero-on');
     zeroBox.hidden = true;
     zeroBox.textContent = '';
@@ -1545,12 +1588,12 @@
   // Chargement de la suite des résultats : layer intégré, la page défile (et non le panneau) ; recréé si le layer change
   var moreObserver = null;
   var scrollTarget = null;
-  function onScrollMore() { if (state.hasMore && !state.loading && needMore()) { search(true); } }
+  function onScrollMore() { if (needMore()) { moreTick(); } }
   function watchMore() {
     if ('IntersectionObserver' in window) {
       if (moreObserver) { moreObserver.disconnect(); }
       moreObserver = new IntersectionObserver(function (entries) {
-        if (entries[0].isIntersecting && state.hasMore && !state.loading) { search(true); }
+        if (entries[0].isIntersecting) { moreTick(); }
       }, { root: cfg.type === 'embedded' ? null : main, rootMargin: '600px 0px' });
       moreObserver.observe(sentinel);
     } else {
