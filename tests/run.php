@@ -1702,7 +1702,7 @@ if ($base) {
     @unlink($dl);
     proc_terminate($feedSrv);
 
-    // ------------------------------------------------ Filtres par page (Recommandations › Filtres par page)
+    // ------------------------------------------------ Filtres par page (Optimisations › Filtres par page)
     $PR = DeepFind\Rules\PageRules::class;
     check('filtres par page : adresse normalisée (domaine, paramètres, majuscules, encodage)',
         $PR::normalizePath('https://www.example.com/FR/Nautisme/Kayak.html?x=1#y') === '/fr/nautisme/kayak.html'

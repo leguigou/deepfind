@@ -398,11 +398,11 @@ L'extranet s'utilise depuis `/admin`, avec le jeton `ADMIN_TOKEN`. La connexion 
 | **Optimisations** | Pertinence de la recherche | Correspondance des mots, importance des champs, bonus « mot au début du nom » (section 8) |
 | | Score métier | Poids des critères, importance face à la pertinence, ruptures en fin de liste, recalcul des scores (section 8) |
 | | Règles de boost | Coefficients appliqués aux produits qui remplissent des conditions (section 8) |
+| | Résultats personnalisés | Produits affichés en premier, seuls ou exclus pour certaines recherches (section 8) |
+| | Filtres par page | Résultats selon la **page du site** (adresse), sans mot-clé : uniquement certains produits, filtre pré-coché retirable, ou exclusion (section 8) |
 | | Synonymes & alias | Une ligne = des mots qui donnent les mêmes résultats, séparés par des virgules (ex. `ecoflow, ecoflau, ecauflo`) ; option « sens unique » (le 1er mot mène aux suivants) ; recherche et modification dans le tableau ; import CSV (`samples/synonymes.csv`). Les produits qui contiennent le mot tapé sortent en premier, ceux trouvés grâce au synonyme ensuite ; l'Aperçu interne indique les synonymes appliqués et s'ils sont actifs dans le moteur ; chaque mot est aussi envoyé sans accent |
 | | Redirections | Envoyer certaines recherches vers une page (section 8) |
-| **Recommandations** | Résultats personnalisés | Produits affichés en premier, seuls ou exclus pour certaines recherches (section 8) |
-| | Filtres par page | Résultats selon la **page du site** (adresse), sans mot-clé : uniquement certains produits, filtre pré-coché retirable, ou exclusion (section 8) |
-| | Bannières | Image ou code HTML en haut des résultats (section 8) |
+| **Recommandations** | Bannières | Image ou code HTML en haut des résultats (section 8) |
 | | Popins | Fenêtre affichée sur les pages du site choisies (accueil, adresses), selon la provenance du visiteur, avec période, délai, fréquence et statistiques (section 8) |
 | | Carrousels | Bandeaux de produits qui défilent, insérés dans un bloc des pages choisies : produits manuels, automatiques, similaires, personnalisés, tendances, achetés ensemble, aussi regardés, page panier (livraison offerte), ciblage selon la provenance, apprentissage par les clics (section 8) |
 | | Libellés produits | Étiquettes (« Promo », « Exclu web »…) sur l'image des produits selon des conditions (comme les boosts) : style CSS avec aperçu en direct, 9 emplacements, priorité par glisser-déposer, nombre maximum par emplacement |
@@ -769,7 +769,7 @@ Pour des termes de recherche (correspondance exacte ou large), en continu ou sur
 
 ### Filtres par page
 
-**Recommandations › Filtres par page** adapte les résultats à la **page du site** où se trouve le visiteur, sans mot-clé ni période. Exemple : sur les pages dont l'adresse contient `/nautisme/`, ne proposer que la catégorie Nautisme.
+**Optimisations › Filtres par page** adapte les résultats à la **page du site** où se trouve le visiteur, sans mot-clé ni période. Exemple : sur les pages dont l'adresse contient `/nautisme/`, ne proposer que la catégorie Nautisme.
 
 > 💡 Filtrer ou réordonner ? Un **filtre par page** garde ou retire des produits. Pour seulement faire passer des produits **devant** sur certaines pages, en gardant les autres résultats à la suite, utilisez une [règle de boost](#règles-de-boost) avec **Pages du site**.
 

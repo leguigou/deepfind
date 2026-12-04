@@ -8,7 +8,7 @@ use DeepFind\Rules\BoostRules;
 use DeepFind\Rules\CustomResults;
 use DeepFind\Rules\PageRules;
 
-/** Recommandations › Filtres par page : résultats selon la page du site (adresse), sans terme de recherche ni période. */
+/** Optimisations › Filtres par page : résultats selon la page du site (adresse), sans terme de recherche ni période. */
 final class PageRulesController
 {
     public function index(): void

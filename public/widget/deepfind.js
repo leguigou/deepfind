@@ -221,7 +221,7 @@
   head.appendChild(tools);
   var notice = el('div', 'df-notice');
   notice.hidden = true;
-  // Filtre pré-coché d'un filtre par page (extranet › Recommandations › Filtres par page) : le visiteur peut le retirer
+  // Filtre pré-coché d'un filtre par page (extranet › Optimisations › Filtres par page) : le visiteur peut le retirer
   var pageBar = el('div', 'df-pagefilter');
   pageBar.hidden = true;
   var grid = el('div', 'df-grid');
