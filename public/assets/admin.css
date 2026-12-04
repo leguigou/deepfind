@@ -1736,6 +1736,23 @@ a.kb-item { text-decoration: none; }
 
 /* ---------- Projets › Importer une configuration (fenêtre arborescente) */
 .ci-pick { cursor: pointer; }
+.ci-pick input[type=file] { display: none !important; }
+/* Projets › Sauvegardes : nouvelle sauvegarde, fichier JSON, historique */
+.bk-section { display: grid; gap: 8px; padding: 14px 0; border-top: 1px solid var(--border); }
+.bk-label { font-size: 13px; }
+.bk-row { display: flex; gap: 10px; align-items: center; margin: 0; }
+.bk-row input { flex: 1; min-width: 0; margin: 0; }
+.bk-row .btn, .bk-files .btn { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; margin: 0; }
+.bk-files { display: flex; gap: 10px; flex-wrap: wrap; }
+.bk-section .flash { margin: 4px 0 0; }
+.bk-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.bk-item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 12px;
+  border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.bk-item form { margin: 0; }
+.bk-icon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); }
+.bk-text { display: grid; gap: 2px; min-width: 0; }
+.bk-text strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+@media (max-width: 600px) { .bk-row { flex-wrap: wrap; } .bk-row input { flex-basis: 100%; } }
 dialog.ci-modal { width: min(1040px, calc(100vw - 32px)); height: calc(100vh - 48px); }
 .ci-modal .ci-tools { display: flex; gap: 10px; align-items: center; padding: 12px 18px 0; }
 .ci-modal .ci-tools input[type=search] { flex: 1; margin: 0; }
