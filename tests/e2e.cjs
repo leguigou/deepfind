@@ -540,6 +540,67 @@ fs.mkdirSync(OUT, { recursive: true });
   await page.goto(BASE + '/admin/redirects');
   check('projets : Production sans la redirection de Test', (await page.textContent('table')).includes('cgv#retours') && !(await page.textContent('table')).includes('bonjour test'));
 
+  // Projets › Importer une configuration : fenêtre arborescente, copier, importer à chaque niveau (dans le projet Test)
+  await Promise.all([page.waitForNavigation(), page.selectOption('.project-switch select', { label: 'Projet Test' })]);
+  await page.goto(BASE + '/admin/projects');
+  const ciCurUrl = await page.getAttribute('#ci-dialog', 'data-current-url');
+  const ciGet = () => page.evaluate(async (u) => (await fetch(u, { headers: { Accept: 'application/json' } })).json(), ciCurUrl);
+  const ciFile = JSON.parse(JSON.stringify(await ciGet()));
+  ciFile.boost_rules = (ciFile.boost_rules || []).concat([
+    { lang: 'fr', name: 'E2E import élément', active: 1, boost: '3', terms: '["palme"]', pages: 'all', match_all: 1, conditions: '[]' },
+    { lang: 'fr', name: 'E2E import rubrique', active: 1, boost: '4', terms: '["masque"]', pages: 'all', match_all: 1, conditions: '[]' }]);
+  ciFile.relevance = Object.assign({}, ciFile.relevance, { min_relevance: '0.42' });
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(BASE).origin });
+  await page.setInputFiles('[data-ci-file]', { name: 'config-test.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(ciFile)) });
+  await page.waitForSelector('#ci-dialog[open] li.ci-section');
+  check('import config : fenêtre ouverte, rubriques du fichier', await page.locator('#ci-dialog li.ci-section').count() >= 10
+    && (await page.textContent('[data-ci-file-info]')).includes('config-test.json'));
+  const ciRow = (cls, text) => page.locator('#ci-dialog li.' + cls + ' > .ci-row', { hasText: text });
+  await ciRow('ci-section', 'Règles de boost').locator('.ci-tog').click();
+  const itemRow = ciRow('ci-item', 'E2E import élément');
+  check('import config : élément absent du projet signalé « nouveau »', (await itemRow.locator('.ci-badge').textContent()) === 'nouveau');
+  await page.screenshot({ path: OUT + '/projets-import.png', fullPage: false });
+  await itemRow.locator('.ci-copy').click();
+  const ciClip = await page.evaluate(() => navigator.clipboard.readText());
+  check('import config : copier un élément (JSON)', (JSON.parse(ciClip).name || '') === 'E2E import élément', ciClip.slice(0, 200));
+  // niveau élément : bouton « Importer ceci »
+  await itemRow.locator('.ci-import').click();
+  await page.waitForSelector('#ci-dialog:not(.is-busy) [data-ci-results]:not([hidden])');
+  await page.waitForTimeout(300);
+  const ciRes1 = await page.textContent('[data-ci-results]');
+  check('import config : élément importé, statut mis à jour', ciRes1.includes('1 ajouté') && ciRes1.includes('sauvegarde')
+    && (await itemRow.locator('.ci-badge').textContent()) === 'identique', ciRes1);
+  // niveau valeur : réglage coché puis « Importer la sélection » ; valeur du fichier et valeur actuelle affichées
+  await ciRow('ci-section', 'Pertinence').locator('.ci-tog').click();
+  const leafRow = ciRow('ci-leaf', 'min_relevance');
+  await leafRow.locator('.ci-label').click();
+  check('import config : valeur du fichier affichée', (await page.locator('#ci-dialog li.ci-leaf.is-open .ci-value pre').first().textContent()).includes('0.42'));
+  await leafRow.locator('input[type=checkbox]').check();
+  check('import config : sélection comptée', (await page.textContent('[data-ci-count]')).includes('1 valeur') && await page.isEnabled('[data-ci-import-selection]'));
+  await page.click('[data-ci-import-selection]');
+  await page.waitForFunction(() => /réglage\(s\) importé/.test(document.querySelector('[data-ci-results]').textContent));
+  check('import config : valeur seule importée', (await page.textContent('[data-ci-results]')).includes('Pertinence') && !(await page.isEnabled('[data-ci-import-selection]')));
+  // recherche dans le fichier
+  await page.fill('[data-ci-search]', 'masque');
+  await page.waitForSelector('#ci-dialog li.is-hit');
+  check('import config : recherche dans les valeurs', await ciRow('ci-item', 'E2E import rubrique').isVisible() && !(await ciRow('ci-item', 'E2E import élément').isVisible()));
+  await page.fill('[data-ci-search]', '');
+  // niveau rubrique, copie exacte : confirmation demandée
+  await page.uncheck('[data-ci-keep]');
+  await ciRow('ci-section', 'Règles de boost').locator('.ci-import').click();
+  await confirmModal();
+  await page.waitForFunction(() => /Règles de boost : 1 ajouté/.test(document.querySelector('[data-ci-results]').textContent));
+  check('import config : rubrique importée (copie exacte confirmée)', true);
+  await page.check('[data-ci-keep]');
+  await page.click('[data-ci-import-all]');
+  await page.waitForFunction(() => /tout le fichier terminé/.test(document.querySelector('[data-ci-results]').textContent));
+  check('import config : tout importer', (await page.textContent('[data-ci-results]')).includes('Synonymes'));
+  await Promise.all([page.waitForNavigation(), page.click('#ci-dialog [data-dialog-close]')]);
+  const ciAfter = await ciGet();
+  check('import config : projet à jour après fermeture', ciAfter.relevance.min_relevance === '0.42'
+    && ciAfter.boost_rules.filter((r) => /^E2E import/.test(r.name)).length === 2 && (await page.textContent('body')).includes('Avant import de'));
+  await Promise.all([page.waitForNavigation(), page.selectOption('.project-switch select', { label: 'Production' })]);
+
   // Catalogues › Articles de blog : liste des articles importés (image, titre, catégories, date), recherche
   await page.goto(BASE + '/admin/posts');
   const pstRows = await page.locator('.pst-table tbody tr').count();

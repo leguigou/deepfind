@@ -9,6 +9,7 @@ use DeepFind\ConfigTransfer;
 use DeepFind\Db;
 use DeepFind\Meili\MeiliClient;
 use DeepFind\Project;
+use DeepFind\Http\Response;
 
 /** Projets : sélection, création, renommage, suppression, copie de configuration et sauvegardes. */
 final class ProjectsController
@@ -229,6 +230,39 @@ final class ProjectsController
         header('Content-Disposition: attachment; filename="deepfind-config-' . Project::current()['code'] . '-' . date('Ymd-His') . '.json"');
         $data = ConfigTransfer::export(Project::id());
         echo json_encode(self::withoutSecrets($data), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
+
+    /** Configuration actuelle du projet (sans secrets), pour comparer avec un fichier à importer. */
+    public function currentConfig(): void
+    {
+        Response::json(self::withoutSecrets(ConfigTransfer::export(Project::id())), 200, ['Cache-Control' => 'no-store']);
+    }
+
+    /**
+     * Import de tout ou partie d'un fichier de configuration (fenêtre « Importer une configuration »).
+     * Champs : payload = {data, paths, keep_missing, file}. Réponse JSON : messages, ou erreur.
+     */
+    public function import(): void
+    {
+        $raw = (string) ($_POST['payload'] ?? '');
+        if ($raw === '' || strlen($raw) > \DeepFind\ConfigImport::MAX_BYTES * 2) {
+            Response::json(['ok' => false, 'error' => 'Fichier absent ou trop volumineux.'], 400);
+            return;
+        }
+        $in = json_decode($raw, true);
+        try {
+            if (!is_array($in) || !is_array($in['paths'] ?? null)) {
+                throw new \InvalidArgumentException('Demande illisible.');
+            }
+            $msgs = \DeepFind\ConfigImport::apply(Project::id(), (array) ($in['data'] ?? []), $in['paths'], ($in['keep_missing'] ?? true) !== false,
+                'fichier « ' . mb_substr((string) ($in['file'] ?? 'configuration'), 0, 80) . ' »');
+            Response::json(['ok' => true, 'messages' => $msgs]);
+        } catch (\InvalidArgumentException $e) {
+            Response::json(['ok' => false, 'error' => $e->getMessage()], 400);
+        } catch (\Throwable $e) {
+            error_log('[deepfind] import de configuration : ' . $e->getMessage());
+            Response::json(['ok' => false, 'error' => 'Import impossible : ' . $e->getMessage() . ' Rien n\'a été modifié.'], 500);
+        }
     }
 
     /**

@@ -499,7 +499,7 @@ Le **sélecteur en haut du menu** choisit le projet actif. Un badge en haut à d
 3. Réglez la pertinence, les synonymes, etc. dans Test. Vérifiez le résultat avec l'**aperçu interne** ou la **démo du widget**, qui utilise la clé du projet Test.
 
 **Copier une configuration validée vers Production** : **Projets › Copier sa configuration…**
-1. Choisissez le projet source et le projet cible, puis les éléments à copier : pertinence, paramètres de recherche, synonymes, règles, redirections, règles de boost, mapping et planification des flux. Les URL des flux ne sont copiées que si vous l'activez.
+1. Choisissez le projet source et le projet cible, puis les éléments à copier : pertinence, paramètres de recherche, synonymes, produits désactivés, résultats personnalisés, filtres par page, bannières, popins, carrousels, campagnes, libellés produits, redirections, règles de boost, mapping et planification des flux. Les URL des flux ne sont copiées que si vous l'activez.
 2. **« Voir ce qui va changer »** affiche le résumé des différences.
 3. **« Confirmer »** applique la copie. Une **sauvegarde de la cible** est faite juste avant, et les réglages sont envoyés aux index de la cible tout de suite.
 4. Lancez ensuite un recalcul des scores ou un import si des poids, boosts ou mappings ont changé.
@@ -507,6 +507,16 @@ Le **sélecteur en haut du menu** choisit le projet actif. Un badge en haut à d
 **Ce qui n'est jamais copié** : statistiques, journaux, clics, historique des imports, clés publiques, produits indexés. Les layers, filtres et tris ne font pas encore partie de la copie.
 
 **Sauvegardes** (**Projets**, partie droite) : une sauvegarde est créée automatiquement avant chaque copie, et vous pouvez en créer une à la main. **« Restaurer »** remet la configuration telle qu'elle était (après avoir sauvegardé l'état actuel). **« Télécharger la configuration (JSON) »** permet de l'archiver. Le fichier téléchargé ne contient **aucun identifiant d'accès aux flux** : ni mot de passe, ni en-têtes de jeton, ni nom d'utilisateur, et les secrets écrits dans l'adresse d'un flux (`https://utilisateur:motdepasse@…`, `?token=…`, `?key=…`) sont remplacés par `***`. Les sauvegardes restent sur le serveur, complètes.
+
+**Importer une configuration (JSON)** (**Projets**, à côté de « Télécharger la configuration ») : choisissez un fichier téléchargé depuis DeepFind (ce projet, un autre projet ou une autre installation). **Rien n'est importé à l'ouverture** : une fenêtre présente le contenu du fichier en arborescence, **Tout le fichier › rubrique** (Règles de boost, Filtres par page, Pertinence…) **› élément** (une règle, une bannière, un réglage) **› valeur** (son coefficient, ses termes…).
+- **Comparaison avec le projet** : chaque élément est marqué *nouveau* (absent du projet), *différent* (autre valeur dans le projet) ou *identique*. Un clic sur une valeur affiche la valeur du fichier et, si elle diffère, celle du projet.
+- **Copier** (icône de copie, sur chaque ligne) : la partie choisie (une valeur, un élément entier, une rubrique ou tout le fichier) est copiée dans le presse-papiers.
+- **Importer** (icône de téléchargement, sur chaque ligne) : importe tout de suite la ligne, quel que soit son niveau. Ou cochez plusieurs lignes, puis **Importer la sélection** ; **Tout importer** reprend le fichier entier. Cocher un élément ou une rubrique coche tout ce qu'il contient.
+- **Même nom** : un élément est reconnu par sa langue et son nom (le mot pour un synonyme, le code pour un flux), sans tenir compte des majuscules. S'il existe dans le projet, il est **remplacé** ; sinon il est **ajouté**. Une valeur seule ne s'importe que dans un élément qui existe déjà (sinon : importez l'élément entier).
+- **« Garder les éléments du projet absents du fichier »** (coché par défaut) : une rubrique importée en entier **s'ajoute** à celle du projet. Décoché, elle devient une **copie exacte** du fichier : les éléments du projet absents du fichier sont supprimés (confirmation demandée). Les flux ne sont jamais supprimés.
+- **Sauvegarde automatique** avant chaque import (« Avant import de fichier … » dans Sauvegardes) : **Restaurer** annule l'import.
+- **Jamais importés depuis un fichier** : adresses et identifiants d'accès des flux (le flux du projet garde les siens). Un flux absent du projet est créé **inactif, sans adresse** : renseignez-la dans Catalogues › Flux & mapping. Le contenu HTML (bannières, popins) est nettoyé comme à l'enregistrement, et les liens qui ne sont pas en `http(s)` sont retirés.
+- Après un import de **Pertinence** ou de **Flux**, recalculez les scores (Pertinence › « Enregistrer et recalculer les scores ») ou relancez un import complet. Faites l'essai d'abord dans le projet **Test**.
 
 **Charge sur le serveur** : un projet de test qui indexe tout le catalogue double à peu près la mémoire utilisée par Meilisearch, et ses imports consomment du processeur sur la même machine. Planifiez-les hors des heures de pointe, ou gardez dans Test un flux réduit.
 

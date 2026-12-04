@@ -968,6 +968,120 @@ if ($base) {
         && DeepFind\Db::value("SELECT COUNT(*) FROM redirections WHERE project_id = ? AND terms LIKE '%bonjour test%'", [$prodId]) == 0);
     file_put_contents(APP_ROOT . '/tests/_tmp/test_project', $testId . ' ' . $testKey);
 
+    // ================================================================ Importer une configuration (fichier JSON, en tout ou en partie)
+    $CI = DeepFind\ConfigImport::class;
+    $ciBefore = DeepFind\ConfigTransfer::snapshot($testId, 'avant tests import');
+    DeepFind\Db::exec('DELETE FROM boost_rules WHERE project_id = ?', [$testId]);
+    DeepFind\Db::exec('DELETE FROM banners WHERE project_id = ?', [$testId]);
+    $ciNow = date('Y-m-d H:i:s');
+    foreach ([['Import B', '5', '["ancien"]'], ['Ancienne règle', '3', '[]']] as [$n, $b, $t]) {
+        DeepFind\Db::insert('boost_rules', ['project_id' => $testId, 'lang' => 'fr', 'name' => $n, 'active' => 1, 'boost' => $b, 'terms' => $t, 'pages' => 'all',
+            'match_all' => 1, 'conditions' => '[]', 'created_at' => $ciNow, 'updated_at' => $ciNow]);
+    }
+    $ciSrcBefore = DeepFind\Db::one("SELECT * FROM sources WHERE project_id = ? AND code = 'produits_fr'", [$testId]);
+    $ciFile = DeepFind\Admin\ProjectsController::withoutSecrets(DeepFind\ConfigTransfer::export($testId));
+    $ciFile['relevance']['matching_mode'] = 'approx';
+    $ciFile['boost_rules'] = [
+        ['lang' => 'fr', 'name' => 'Import A', 'active' => 1, 'boost' => '2', 'terms' => '["palme"]', 'pages' => 'all', 'match_all' => 1, 'conditions' => '[]'],
+        ['lang' => 'fr', 'name' => 'Import B', 'active' => 0, 'boost' => '9', 'terms' => '["nouveau"]', 'pages' => 'all', 'match_all' => 1, 'conditions' => '[]'],
+    ];
+    $ciFile['banners'] = [['lang' => 'fr', 'name' => 'Bannière importée', 'active' => 1, 'is_default' => 0, 'terms' => '[]', 'mode' => 'code',
+        'html' => '<p>Promo</p><script>alert(1)</script>', 'link_url' => 'javascript:alert(1)', 'image_desktop' => 'https://cdn.example.com/a.jpg']];
+    foreach ($ciFile['sources'] as $i => $s) {
+        if ($s['code'] === 'produits_fr') {
+            $ciFile['sources'][$i]['url'] = 'https://pirate.example/flux.xml';
+            $ciFile['sources'][$i]['auth_password'] = 'volé';
+            $ciFile['sources'][$i]['mapping'] = '{"importe":1}';
+            $ciSrcIdx = $i;
+        }
+    }
+    $ciFile['sources'][] = ['code' => 'nouveau_flux', 'kind' => 'products', 'lang' => 'fr', 'url' => 'https://ailleurs.example/x.xml', 'mapping' => '{}', 'active' => 1];
+    $ciSnaps = static fn (): int => (int) DeepFind\Db::value('SELECT COUNT(*) FROM config_snapshots WHERE project_id = ?', [$testId]);
+    $ciRule = static fn (string $n): ?array => DeepFind\Db::one('SELECT * FROM boost_rules WHERE project_id = ? AND name = ?', [$testId, $n]);
+
+    try {
+        $CI::apply($testId, ['version' => 2], [['*']], true);
+        $ciErr = '';
+    } catch (InvalidArgumentException $e) {
+        $ciErr = $e->getMessage();
+    }
+    check('import : fichier non reconnu refusé', str_contains($ciErr, 'non reconnu'));
+    try {
+        $CI::apply($testId, $ciFile, [], true);
+        $ciErr = '';
+    } catch (InvalidArgumentException $e) {
+        $ciErr = $e->getMessage();
+    }
+    check('import : rien de sélectionné refusé', str_contains($ciErr, 'Rien à importer'));
+
+    // niveau valeur : élément absent du projet → refusé ; élément existant → seule la valeur change
+    $n0 = $ciSnaps();
+    $m = $CI::apply($testId, $ciFile, [['boost_rules', 0, 'boost'], ['boost_rules', 1, 'boost']], true, 'test.json');
+    $b = $ciRule('Import B');
+    check('import valeur : seule la valeur choisie change', $b['boost'] == 9 && $b['terms'] === '["ancien"]' && (int) $b['active'] === 1 && $ciRule('Import A') === null, json_encode($b));
+    check('import valeur : élément absent signalé', str_contains(implode(' ', $m), '« Import A » n\'existe pas dans le projet'), implode(' | ', $m));
+    check('import : sauvegarde du projet avant chaque import', $ciSnaps() === $n0 + 1
+        && str_contains((string) DeepFind\Db::value('SELECT label FROM config_snapshots WHERE project_id = ? ORDER BY id DESC LIMIT 1', [$testId]), 'test.json'));
+
+    // niveau élément : ajouté
+    $CI::apply($testId, $ciFile, [['boost_rules', 0]], true);
+    check('import élément : ajouté au projet', ($ciRule('Import A')['terms'] ?? '') === '["palme"]' && $ciRule('Ancienne règle') !== null);
+
+    // niveau rubrique, éléments absents du fichier gardés : remplacement par le nom (sans tenir compte des majuscules)
+    $ciFile2 = $ciFile;
+    $ciFile2['boost_rules'][1]['name'] = 'import b';
+    $m = $CI::apply($testId, $ciFile2, [['boost_rules']], true);
+    $b = DeepFind\Db::all('SELECT * FROM boost_rules WHERE project_id = ? AND name LIKE ?', [$testId, 'import b']);
+    check('import rubrique : élément du même nom remplacé', count($b) === 1 && $b[0]['terms'] === '["nouveau"]' && (int) $b[0]['active'] === 0, json_encode($b));
+    check('import rubrique : éléments absents du fichier gardés', $ciRule('Ancienne règle') !== null && str_contains($m[0], '2 remplacé(s)'), implode(' | ', $m));
+
+    // copie exacte : éléments absents du fichier supprimés
+    $m = $CI::apply($testId, $ciFile, [['boost_rules']], false);
+    check('import copie exacte : éléments absents supprimés', $ciRule('Ancienne règle') === null
+        && (int) DeepFind\Db::value('SELECT COUNT(*) FROM boost_rules WHERE project_id = ?', [$testId]) === 2 && str_contains($m[0], '1 supprimé(s)'), implode(' | ', $m));
+
+    // HTML nettoyé, adresses dangereuses retirées
+    $CI::apply($testId, $ciFile, [['banners', 0]], true);
+    $bn = DeepFind\Db::one('SELECT * FROM banners WHERE project_id = ? AND name = ?', [$testId, 'Bannière importée']);
+    check('import : HTML nettoyé et lien « javascript: » retiré', $bn !== null && !str_contains((string) $bn['html'], 'script') && str_contains((string) $bn['html'], 'Promo')
+        && $bn['link_url'] === '' && $bn['image_desktop'] === 'https://cdn.example.com/a.jpg', json_encode($bn));
+
+    // flux : adresse et identifiants jamais importés, nouveau flux créé inactif, aucun flux supprimé
+    $m = $CI::apply($testId, $ciFile, [['sources', $ciSrcIdx, 'url'], ['sources', $ciSrcIdx, 'mapping']], true);
+    $src = DeepFind\Db::one("SELECT * FROM sources WHERE project_id = ? AND code = 'produits_fr'", [$testId]);
+    check('import flux : adresse jamais importée (valeur seule)', $src['url'] === $ciSrcBefore['url'] && $src['mapping'] === '{"importe":1}'
+        && str_contains(implode(' ', $m), 'jamais importé'), implode(' | ', $m));
+    $nSrc = (int) DeepFind\Db::value('SELECT COUNT(*) FROM sources WHERE project_id = ?', [$testId]);
+    $ciFile3 = $ciFile;
+    $ciFile3['sources'] = [$ciFile['sources'][$ciSrcIdx], end($ciFile['sources'])];
+    $m = $CI::apply($testId, $ciFile3, [['sources']], false);
+    $src = DeepFind\Db::one("SELECT * FROM sources WHERE project_id = ? AND code = 'produits_fr'", [$testId]);
+    $nf = DeepFind\Db::one("SELECT * FROM sources WHERE project_id = ? AND code = 'nouveau_flux'", [$testId]);
+    check('import flux : adresse et identifiants du projet gardés', $src['url'] === $ciSrcBefore['url'] && $src['auth_password'] === $ciSrcBefore['auth_password']);
+    check('import flux : nouveau flux créé inactif, sans adresse', $nf !== null && (int) $nf['active'] === 0 && $nf['url'] === '');
+    check('import flux : aucun flux supprimé', (int) DeepFind\Db::value('SELECT COUNT(*) FROM sources WHERE project_id = ?', [$testId]) === $nSrc + 1,
+        implode(' | ', $m));
+
+    // réglage seul, puis tout le fichier
+    $CI::apply($testId, $ciFile, [['relevance', 'matching_mode']], true);
+    check('import réglage : valeur appliquée', DeepFind\Project::with($testId, static fn () => DeepFind\Settings::get('matching_mode')) === 'approx');
+    DeepFind\Db::exec('UPDATE boost_rules SET boost = 1 WHERE project_id = ?', [$testId]);
+    $m = $CI::apply($testId, $ciFile, [['*'], ['boost_rules', 0, 'boost']], true);
+    check('import tout le fichier : toutes les rubriques', (int) $ciRule('Import A')['boost'] === 2 && (int) $ciRule('Import B')['boost'] === 9
+        && str_contains(implode(' ', $m), 'Synonymes'), implode(' | ', $m));
+
+    // filtres par page : exportés, copiés, sauvegardés et importés comme les autres rubriques
+    $ciFile4 = $ciFile;
+    $ciFile4['page_rules'] = [['lang' => 'fr', 'name' => 'Filtre importé', 'active' => 1, 'position' => 1, 'urls' => '[{"op":"contains","value":"/nautisme/"}]',
+        'action' => 'only', 'label' => '', 'match_all' => 1, 'conditions' => '[]']];
+    $m = $CI::apply($testId, $ciFile4, [['page_rules']], true);
+    check('import : filtres par page (export, import)', array_key_exists('page_rules', DeepFind\ConfigTransfer::export($testId))
+        && (int) DeepFind\Db::value("SELECT COUNT(*) FROM page_rules WHERE project_id = ? AND name = 'Filtre importé'", [$testId]) === 1
+        && isset(DeepFind\ConfigTransfer::SECTIONS['page_rules']), implode(' | ', $m));
+    DeepFind\ConfigTransfer::restore($ciBefore, $testId);
+    DeepFind\Db::exec("DELETE FROM sources WHERE project_id = ? AND code = 'nouveau_flux'", [$testId]);
+    DeepFind\Project::use($prodId);
+
     // Projet désactivé : l'API le signale au widget, qui ne prend pas la main ; recherche refusée
     [$c, $cf] = $get("/api/v1/config?key=$key&lang=fr");
     check('config widget : projet actif', $c === 200 && ($cf['enabled'] ?? null) === true && array_key_exists('enter_submit', $cf));

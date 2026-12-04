@@ -49,6 +49,8 @@ final class App
         'POST /admin/projects/restore' => [ProjectsController::class, 'restore'],
         'POST /admin/projects/snapshot' => [ProjectsController::class, 'snapshotNow'],
         'GET /admin/projects/export' => [ProjectsController::class, 'export'],
+        'GET /admin/projects/current-config' => [ProjectsController::class, 'currentConfig'],
+        'POST /admin/projects/import' => [ProjectsController::class, 'import'],
         'GET /admin/cache' => [CacheController::class, 'index'],
         'POST /admin/cache/purge' => [CacheController::class, 'purge'],
         'GET /admin/synonyms' => [RulesController::class, 'synonyms'],
