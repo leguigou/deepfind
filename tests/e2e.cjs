@@ -346,6 +346,7 @@ fs.mkdirSync(OUT, { recursive: true });
   check('journal : navigateur résumé, user-agent complet en infobulle, lignes compactes', (await page.locator('.lg-table tbody td.lg-ua').count()) > 0
     && await page.evaluate(() => [...document.querySelectorAll('.lg-table tbody tr')].every((tr) => tr.getBoundingClientRect().height < 70)
       && [...document.querySelectorAll('.lg-ua')].every((td) => td.textContent.length < 40 && td.title.length >= td.textContent.length)));
+  await page.goto(BASE + '/admin/relevance');
   // glisser-déposer : la dernière ligne amenée en tête, rangs renumérotés (non enregistré)
   const rankRows = page.locator('[data-rank-list] tr[data-rank-row]');
   const lastField = await rankRows.last().locator('code').textContent();
