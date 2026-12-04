@@ -540,6 +540,14 @@ fs.mkdirSync(OUT, { recursive: true });
   await page.goto(BASE + '/admin/redirects');
   check('projets : Production sans la redirection de Test', (await page.textContent('table')).includes('cgv#retours') && !(await page.textContent('table')).includes('bonjour test'));
 
+  // Paramètres : les réglages communs à tous les projets sont signalés (ici : conservation des journaux)
+  await page.goto(BASE + '/admin/settings');
+  check('paramètres : « Tous les projets » sur la conservation des journaux seulement',
+    await page.locator('.st-row:has(#st-log_retention_days) .st-global').count() === 1 && await page.locator('.st-global').count() === 1);
+  await page.locator('.st-row:has(#st-log_retention_days)').screenshot({ path: OUT + '/parametres-tous-projets.png' });
+  await page.goto(BASE + '/admin/bots');
+  check('robots & limites : pas de marque par ligne (tout est commun)', await page.locator('.st-global').count() === 0);
+
   // Projets › Importer une configuration : fenêtre arborescente, copier, importer à chaque niveau (dans le projet Test)
   await Promise.all([page.waitForNavigation(), page.selectOption('.project-switch select', { label: 'Projet Test' })]);
   await page.goto(BASE + '/admin/projects');
