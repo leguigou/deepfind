@@ -201,7 +201,7 @@ final class Alerts
             $fired[] = 'products_drop';
             self::notify('products_drop', 'products_drop:' . $keyBase, sprintf('Catalogue en baisse de %s %% : %s (%s)', self::pct($drop), $source['code'], $project),
                 $where . "\n\n" . sprintf('Produits vendables en ligne : %d (avant : %d), soit une baisse de %s %% (seuil d\'alerte : %d %%).', $after, $base, self::pct($drop), $limitDrop)
-                . "\nL'import a été appliqué : au-delà du seuil d'import (Paramètres, « Import bloqué si le catalogue baisse de plus de N % »), il aurait été bloqué."
+                . "\nL'import a été appliqué : au-delà du seuil réglé dans Paramètres › Imports du catalogue, il aurait été bloqué."
                 . "\n\nÀ vérifier : le flux puis Catalogues › Sources, historique des imports.");
         }
         return $fired;

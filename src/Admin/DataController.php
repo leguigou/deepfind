@@ -221,7 +221,7 @@ final class DataController
     private static function keepText(string $keep): string
     {
         return match ($keep) {
-            'retention' => Settings::int('log_retention_days') . ' jours (Paramètres › Journaux & import)',
+            'retention' => Settings::int('log_retention_days') . ' jours (Paramètres › Journal des recherches)',
             'journeys' => Journeys::RETENTION_HOURS . ' h après la dernière étape',
             'recos' => Recos::WINDOW_DAYS . ' jours',
             'stats' => 'gardé sans limite ; détail par produit des carrousels : ' . max(30, Settings::int('log_retention_days')) . ' jours',

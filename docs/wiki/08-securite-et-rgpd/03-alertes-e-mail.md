@@ -6,7 +6,7 @@
 
 | Événement | Quand | Seuil par défaut |
 |---|---|---|
-| **Import en échec ou bloqué** | Flux injoignable, fichier invalide, ou import bloqué par le garde-fou « Import bloqué si le catalogue baisse de plus de N % » (Paramètres). Le catalogue en ligne n'a pas changé. Le motif est dans l'e-mail. | toujours |
+| **Import en échec ou bloqué** | Flux injoignable, fichier invalide, ou import bloqué par le garde-fou « Bloquer l'import si le catalogue baisse de plus de … % » (Paramètres › Imports du catalogue). Le catalogue en ligne n'a pas changé. Le motif est dans l'e-mail. | toujours |
 | **Produits désactivés par un import** | Part des produits en ligne devenus indisponibles : absents d'un flux complet (gardés comme non vendables), supprimés ou passés hors stock dans un flux delta. | 10 % |
 | **Baisse du nombre de produits** | Après un import complet, le nombre de produits vendables baisse par rapport à l'import précédent (mais reste sous le seuil qui bloque l'import). | 10 % |
 | **Sécurité** | Sur la dernière heure : requêtes bloquées (robots, IP bloquées, appels hors widget) ou connexions refusées à l'extranet (jeton faux, trop de tentatives, IP non autorisée). Vérifié toutes les 5 minutes. | 500 requêtes / h, 10 connexions / h |

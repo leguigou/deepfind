@@ -8,7 +8,7 @@ $long = ['bad_user_agents', 'ip_allowlist'];
 $units = [
     'rate_per_minute' => 'req./min', 'rate_per_hour' => 'req./h', 'same_query_per_minute' => 'req./min', 'burst_multiplier' => '×',
     'violations_before_block' => 'min', 'block_minutes' => 'min', 'posts_limit' => 'articles', 'max_limit' => 'produits',
-    'cache_ttl' => 's', 'facet_values_limit' => 'valeurs', 'log_retention_days' => 'jours', 'max_drop_percent' => '%',
+    'cache_ttl' => 's', 'facet_values_limit' => 'valeurs', 'log_retention_days' => 'jours', 'max_drop_percent' => '%', 'free_shipping_threshold' => '€ TTC',
 ];
 // Paramètres communs à tous les projets (Production, Test…) : signalés, sauf si tout le formulaire l'est (Robots & limites)
 $allNames = array_merge(...array_values($groups));
@@ -22,6 +22,7 @@ $globalBadge = static fn (string $n): string => $markGlobal && in_array($n, $glo
   <?php foreach ($groups as $group => $names): ?>
     <section class="card st-card<?= count($names) > 3 ? ' st-wide' : '' ?>">
       <h2 class="st-title"><?= e($group) ?></h2>
+      <?php if (isset($groupNotes[$group])): ?><p class="muted small st-note"><?= $groupNotes[$group] ?></p><?php endif; ?>
       <div class="st-rows">
       <?php foreach ($names as $n):
           if ($n === 'widget_enter_action') { include __DIR__ . '/_enter_setting.php'; continue; }
@@ -33,7 +34,7 @@ $globalBadge = static fn (string $n): string => $markGlobal && in_array($n, $glo
         <?php if ($bool): $on = ($values[$n] ?? $default) === '1'; ?>
           <div class="st-row">
             <div class="st-text"><label for="<?= e($id) ?>"><?= e($label) ?><?= $globalBadge($n) ?></label>
-              <small class="muted">Par défaut : <?= $default === '1' ? 'activé' : 'désactivé' ?></small></div>
+              <small class="muted"><?= isset(Settings::HELP[$n]) ? e(Settings::HELP[$n]) . ' ' : '' ?>Par défaut : <?= $default === '1' ? 'activé' : 'désactivé' ?>.</small></div>
             <div class="st-ctrl">
               <input type="hidden" name="<?= e($n) ?>" value="0">
               <label class="toggle"><input type="checkbox" role="switch" id="<?= e($id) ?>" name="<?= e($n) ?>" value="1" <?= $on ? 'checked' : '' ?>><span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span></label>
@@ -48,7 +49,7 @@ $globalBadge = static fn (string $n): string => $markGlobal && in_array($n, $glo
         <?php else: ?>
           <div class="st-row">
             <div class="st-text"><label for="<?= e($id) ?>"><?= e($label) ?><?= $globalBadge($n) ?></label>
-              <small class="muted">Défaut : <?= e($default === '' ? '(vide)' : $default) ?></small></div>
+              <small class="muted"><?= isset(Settings::HELP[$n]) ? e(Settings::HELP[$n]) . ' ' : '' ?>Défaut : <?= e($default === '' ? '(vide)' : $default . (isset($units[$n]) ? ' ' . $units[$n] : '')) ?>.</small></div>
             <div class="st-ctrl">
               <input id="<?= e($id) ?>" name="<?= e($n) ?>" value="<?= e($values[$n] ?? '') ?>" inputmode="decimal" class="st-num" placeholder="<?= e($default) ?>">
               <?php if (isset($units[$n])): ?><span class="st-unit"><?= e($units[$n]) ?></span><?php endif; ?>

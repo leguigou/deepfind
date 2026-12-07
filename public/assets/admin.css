@@ -1897,3 +1897,26 @@ dialog.ci-modal { width: min(1040px, calc(100vw - 32px)); height: calc(100vh - 4
 .al-in .st-num { width: 90px; }
 .al-events { border: 0; padding: 0; margin: 4px 0 8px; display: flex; flex-direction: column; gap: 8px; }
 .al-events legend { font-weight: 600; margin-bottom: 6px; }
+
+/* Paramètres : raccourcis vers les autres réglages, 3 cartes de même hauteur */
+.st-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin: 4px 0 22px; }
+.st-link { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); color: inherit; text-decoration: none; transition: border-color .15s, transform .15s; }
+.st-link:hover { border-color: var(--accent); transform: translateY(-1px); }
+.st-link .admin-icon { flex: none; width: 22px; height: 22px; color: var(--accent); }
+.st-link span { display: flex; flex-direction: column; min-width: 0; }
+.st-link small { font-size: 12px; }
+.st > .card + .card { margin-top: 0; }
+.st.st-trio { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; }
+.st-trio .st-row { align-items: flex-start; }
+.st-trio .st-ctrl { margin-top: 2px; }
+.st-note { margin: 12px 0 0; }
+@media (max-width: 1200px) { .st.st-trio { grid-template-columns: minmax(0, 1fr); } }
+.st-trio .st-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 14px; align-items: center; }
+.st-trio .st-text { display: contents; }
+.st-trio .st-text label { grid-column: 1; grid-row: 1; }
+.st-trio .st-ctrl { grid-column: 2; grid-row: 1; margin: 0; }
+.st-trio .st-text small { grid-column: 1 / -1; grid-row: 2; margin-top: 2px; }
+.st-trio .st-num { width: 84px; }
+.st-trio .st-unit { min-width: 0; }
+.al-settings h2 { margin-top: 0; }
+.al-grid { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
