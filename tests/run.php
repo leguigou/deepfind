@@ -1852,6 +1852,42 @@ if ($base) {
         && end($SB::daily($sbIdA, 7)) === ['day' => date('Y-m-d'), 'views' => 2, 'clicks' => 1], json_encode([$sbCodes, $sbSt]));
     $sbExport = DeepFind\ConfigTransfer::export(DeepFind\Project::id());
     check('bannières du site : incluses dans l\'export de configuration', count($sbExport['site_banners'] ?? []) === 5 && !isset($sbExport['site_banners'][0]['id']));
+    // emplacements nommés (Paramètres › Emplacements des bannières) : bloc + position choisis par leur nom
+    $SL = DeepFind\Rules\SiteBannerSlots::class;
+    DeepFind\Db::exec('DELETE FROM site_banner_slots');
+    [$slBad, $slErr] = $SL::sanitize(['name' => ' ', 'selector' => '#a{']);
+    [$slIn] = $SL::sanitize(['name' => ' Haut de  la page d\'accueil ', 'selector' => ' #contentarea ', 'insert_mode' => 'before', 'note' => 'Accueil, sous le menu']);
+    $slId = $SL::save($slIn, null);
+    [$slDup, $slDupErr] = $SL::sanitize(['name' => 'Haut de la page d\'accueil', 'selector' => '#y']);
+    check('emplacements : nom et sélecteur valide obligatoires, nom unique, valeurs nettoyées', $slBad === null && count($slErr) === 2 && $slDup === null
+        && str_contains($slDupErr[0], 'déjà') && $SL::find($slId)['name'] === 'Haut de la page d\'accueil' && $SL::find($slId)['selector'] === '#contentarea'
+        && $SL::find($slId)['insert_mode'] === 'before', json_encode([$slErr, $slDupErr]));
+    [$sbSl] = $SB::sanitize(['name' => 'Par emplacement', 'active' => true, 'slot_id' => $slId, 'selector' => '#ignoré', 'insert_mode' => 'append',
+        'mode' => 'code', 'html' => '<p>Promo</p>']);
+    [$sbGone, $sbGoneErr] = $SB::sanitize(['name' => 'X', 'slot_id' => 999999, 'mode' => 'code', 'html' => '<p>x</p>']);
+    $sbIdSl = $SB::save('fr', $sbSl, null);
+    check('emplacements : la bannière prend le bloc et la position de l\'emplacement choisi ; emplacement disparu refusé', $sbSl !== null
+        && $SB::find($sbIdSl, 'fr')['slot_id'] === $slId && $SB::find($sbIdSl, 'fr')['selector'] === '#contentarea' && $SB::find($sbIdSl, 'fr')['insert_mode'] === 'before'
+        && $sbGone === null && str_contains(implode(' ', $sbGoneErr), 'existe plus') && array_column($SB::search('fr', 'haut de la page'), 'id') === [$sbIdSl]
+        && $SL::all()[0]['used'] === 1, json_encode([$sbSl, $sbGoneErr]));
+    [$slMove] = $SL::sanitize(['name' => 'Haut de la page d\'accueil', 'selector' => '.home-top', 'insert_mode' => 'after'], $slId);
+    $SL::save($slMove, $slId);
+    DeepFind\CacheVersion::bump();
+    [, $slCfg] = $get("/api/v1/config?key=$key&lang=fr");
+    $slW = array_values(array_filter($slCfg['site_banners'] ?? [], static fn ($b) => $b['id'] === $sbIdSl));
+    check('emplacements : modifier l\'emplacement déplace ses bannières (fiche et widget)', $SB::find($sbIdSl, 'fr')['selector'] === '.home-top'
+        && $SB::find($sbIdSl, 'fr')['insert_mode'] === 'after' && ($slW[0]['selector'] ?? '') === '.home-top' && ($slW[0]['insert'] ?? '') === 'after', json_encode($slW));
+    $slUsers = $SL::delete($slId);
+    check('emplacements : suppression refusée tant qu\'une bannière l\'utilise', $slUsers === ['Par emplacement (FR)'] && $SL::find($slId) !== null);
+    // copie / import : numéros propres à chaque projet → rattachement par bloc et position, sinon « Autre »
+    DeepFind\Db::exec('UPDATE site_banners SET slot_id = 999999 WHERE id = ?', [$sbIdSl]);
+    DeepFind\Db::exec('UPDATE site_banners SET slot_id = ? WHERE id = ?', [$slId, $sbIdS]);
+    $SL::relink(DeepFind\Project::id());
+    check('emplacements : rattachement après copie ou import (même bloc et position, sinon sélecteur gardé)', $SB::find($sbIdSl, 'fr')['slot_id'] === $slId
+        && $SB::find($sbIdS, 'fr')['slot_id'] === null && $SB::find($sbIdS, 'fr')['selector'] === '#x'
+        && isset(DeepFind\ConfigTransfer::export(DeepFind\Project::id())['site_banner_slots'][0]['selector']) && isset(DeepFind\ConfigImport::LISTS['site_banner_slots']));
+    $SB::delete($sbIdSl, 'fr');
+    check('emplacements : supprimé une fois libre', $SL::delete($slId) === [] && $SL::all() === []);
     foreach ([$sbIdA, $sbIdS, $sbIdE, $sbIdO, (int) $sbCopy] as $sbId) {
         $SB::delete($sbId, 'fr');
     }

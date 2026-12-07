@@ -34,6 +34,7 @@ final class ConfigTransfer
         'banners' => 'Bannières',
         'popins' => 'Popins',
         'site_banners' => 'Bannières du site',
+        'site_banner_slots' => 'Emplacements des bannières du site',
         'carousels' => 'Carrousels de produits',
         'campaigns' => 'Campagnes de produits à pousser',
         'labels' => 'Libellés produits (et nombre maximum par emplacement)',
@@ -60,6 +61,7 @@ final class ConfigTransfer
             'banners' => $strip(Db::all('SELECT * FROM banners WHERE project_id = ? ORDER BY id', [$pid]), ['id', 'project_id']),
             'popins' => $strip(Db::all('SELECT * FROM popins WHERE project_id = ? ORDER BY position, id', [$pid]), ['id', 'project_id']),
             'site_banners' => $strip(Db::all('SELECT * FROM site_banners WHERE project_id = ? ORDER BY lang, position, id', [$pid]), ['id', 'project_id']),
+            'site_banner_slots' => $strip(Db::all('SELECT * FROM site_banner_slots WHERE project_id = ? ORDER BY position, id', [$pid]), ['id', 'project_id']),
             'carousels' => $strip(Db::all('SELECT * FROM carousels WHERE project_id = ? ORDER BY position, id', [$pid]), ['id', 'project_id']),
             'campaigns' => $strip(Db::all('SELECT * FROM campaigns WHERE project_id = ? ORDER BY id', [$pid]), ['id', 'project_id']),
             'redirects' => $strip(Db::all('SELECT * FROM redirections WHERE project_id = ? ORDER BY id', [$pid]), ['id', 'project_id']),
@@ -139,7 +141,7 @@ final class ConfigTransfer
                     $msgs[] = self::SECTIONS[$sec] . ' : copié';
                 }
             }
-            foreach (['synonyms' => 'synonyms', 'rules' => 'query_rules', 'redirects' => 'redirections', 'boost_rules' => 'boost_rules', 'custom_results' => 'custom_results', 'page_rules' => 'page_rules', 'banners' => 'banners', 'popins' => 'popins', 'site_banners' => 'site_banners', 'carousels' => 'carousels', 'campaigns' => 'campaigns'] as $sec => $table) {
+            foreach (['synonyms' => 'synonyms', 'rules' => 'query_rules', 'redirects' => 'redirections', 'boost_rules' => 'boost_rules', 'custom_results' => 'custom_results', 'page_rules' => 'page_rules', 'banners' => 'banners', 'popins' => 'popins', 'site_banners' => 'site_banners', 'site_banner_slots' => 'site_banner_slots', 'carousels' => 'carousels', 'campaigns' => 'campaigns'] as $sec => $table) {
                 if (!in_array($sec, $sections, true)) {
                     continue;
                 }
@@ -152,6 +154,9 @@ final class ConfigTransfer
                     Db::insert($sec === 'redirects' && isset($row['query']) ? 'redirects' : $table, ['project_id' => $to] + $row);
                 }
                 $msgs[] = self::SECTIONS[$sec] . ' : ' . count($data[$sec] ?? []) . ' élément(s)';
+            }
+            if (array_intersect($sections, ['site_banners', 'site_banner_slots']) !== []) {
+                \DeepFind\Rules\SiteBannerSlots::relink($to); // numéros d'emplacement propres à chaque projet
             }
             // libellés : absents d'une sauvegarde antérieure à leur création → la cible garde les siens
             if (in_array('labels', $sections, true) && array_key_exists('labels', $data)) {

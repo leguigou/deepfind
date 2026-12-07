@@ -43,7 +43,7 @@ fs.mkdirSync(OUT, { recursive: true });
   await page.screenshot({ path: OUT + '/01-dashboard-sombre.png', fullPage: true });
 
   const pages = ['/admin/sources', '/admin/sources/edit?id=1', '/admin/sources/test?id=1', '/admin/imports', '/admin/imports/view?id=1',
-    '/admin/synonyms', '/admin/custom-results', '/admin/custom-results/edit', '/admin/page-rules', '/admin/page-rules/edit', '/admin/banners', '/admin/banners/edit', '/admin/popins', '/admin/popins/edit', '/admin/site-banners', '/admin/site-banners/edit', '/admin/carousels', '/admin/carousels/edit', '/admin/labels', '/admin/labels/edit', '/admin/redirects', '/admin/redirects/edit', '/admin/preview?q=palme', '/admin/preview?q=palme&brand[]=C4&show_disabled=1', '/admin/disabled', '/admin/business-score', '/admin/boost-rules', '/admin/monitor', '/admin/stats', '/admin/audience', '/admin/audience?days=365', '/admin/logs', '/admin/logs?zero=1&nofilter=1&days=30', '/admin/bots', '/admin/security/ips', '/admin/security/widget', '/admin/security/access', '/admin/security/journal', '/admin/security/journal?days=30&reason=user_agent',
+    '/admin/synonyms', '/admin/custom-results', '/admin/custom-results/edit', '/admin/page-rules', '/admin/page-rules/edit', '/admin/banners', '/admin/banners/edit', '/admin/popins', '/admin/popins/edit', '/admin/site-banners', '/admin/site-banners/edit', '/admin/site-banner-slots', '/admin/carousels', '/admin/carousels/edit', '/admin/labels', '/admin/labels/edit', '/admin/redirects', '/admin/redirects/edit', '/admin/preview?q=palme', '/admin/preview?q=palme&brand[]=C4&show_disabled=1', '/admin/disabled', '/admin/business-score', '/admin/boost-rules', '/admin/monitor', '/admin/stats', '/admin/audience', '/admin/audience?days=365', '/admin/logs', '/admin/logs?zero=1&nofilter=1&days=30', '/admin/bots', '/admin/security/ips', '/admin/security/widget', '/admin/security/access', '/admin/security/journal', '/admin/security/journal?days=30&reason=user_agent',
     '/admin/keys', '/admin/variables', '/admin/integration', '/admin/integration?tab=filters', '/admin/integration?tab=sorts', '/admin/settings', '/admin/search-engine'];
   for (const p of pages) {
     const resp = await page.goto(BASE + p);
@@ -1182,8 +1182,14 @@ fs.mkdirSync(OUT, { recursive: true });
   check('popins : mobile (largeur de l\'écran) et fermeture par Échap', pmBox && pmBox.width <= 390 - 31 && await pmp.locator('.df-popin').count() === 0);
   await pmc.close();
   await page.waitForTimeout(500);
-  await page.goto(BASE + '/admin/popins');
-  const ppNums = await page.locator('.pp-table tbody tr:first-child td.num').evaluateAll((tds) => tds.map((td) => td.textContent.trim()));
+  // mesures envoyées en arrière-plan (sendBeacon) : laissées arriver quelques secondes au plus
+  let ppNums = [];
+  for (let i = 0; i < 8; i++) {
+    await page.goto(BASE + '/admin/popins');
+    ppNums = await page.locator('.pp-table tbody tr:first-child td.num').evaluateAll((tds) => tds.map((td) => td.textContent.trim()));
+    if (ppNums[1] === '3' && ppNums[2] === '1' && ppNums[4] === '2') { break; }
+    await page.waitForTimeout(750);
+  }
   // N°, affichages, clics, CTR, fermetures
   check('popins : statistiques (3 affichages, 1 clic, 2 fermetures)', ppNums[1] === '3' && ppNums[2] === '1' && ppNums[4] === '2');
   await page.screenshot({ path: OUT + '/popin-liste.png', fullPage: true });
@@ -1502,10 +1508,17 @@ fs.mkdirSync(OUT, { recursive: true });
   const jrRows = await page.locator('.jr-table tbody tr').filter({ hasText: 'masque' }).count();
   await page.locator('.jr-table tbody tr').filter({ hasText: 'masque' }).first().locator('a').first().click();
   await page.waitForSelector('.jr-timeline');
-  const tl = await page.textContent('.jr-timeline');
+  let tl = await page.textContent('.jr-timeline');
+  // événements envoyés en arrière-plan (sendBeacon) : chronologie relue tant qu'il en manque, quelques secondes au plus
+  for (let i = 0; i < 8 && !(tl.includes('fermée sans clic') && tl.includes('Commande : 59,90') && (tl.match(/Ajout au panier :/g) || []).length === 1); i++) {
+    await page.waitForTimeout(750);
+    await page.reload();
+    await page.waitForSelector('.jr-timeline');
+    tl = await page.textContent('.jr-timeline');
+  }
   check('parcours : chronologie (page, barre ouverte, recherche, fermeture sans clic, panier dédoublonné, commande)', jrRows >= 1
     && tl.includes('Boutique') && tl.includes('Barre de recherche ouverte') && tl.includes('Recherche « masque »') && tl.includes('fermée sans clic')
-    && (tl.match(/Ajout au panier :/g) || []).length === 1 && tl.includes('Commande : 59,90') && (await page.title()).includes('Visiteur'), tl.replace(/\s+/g, ' ').slice(0, 400));
+    && (tl.match(/Ajout au panier :/g) || []).length === 1 && tl.includes('Commande : 59,90') && (await page.title()).includes('Visiteur'), tl.replace(/\s+/g, ' ').slice(-600));
   await page.screenshot({ path: OUT + '/parcours.png', fullPage: true });
   await page.goto(BASE + '/admin/audience');
   check('parcours d\'achat : section de la page Audience', (await page.textContent('#parcours-achat + .flash, .aud-kpis')).length > 0
