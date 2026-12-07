@@ -202,7 +202,7 @@ final class Settings
         'free_shipping_threshold' => 'Message « plus que X € pour la livraison offerte » et choix des produits des carrousels « page panier ». 0 = aucun seuil.',
         'log_searches' => 'Recherches tapées, clics et filtres : nécessaires aux statistiques et aux recherches populaires.',
         'log_retention_days' => 'Recherches, clics et journal de sécurité plus anciens supprimés chaque nuit.',
-        'import_archive_days' => 'Fichier reçu et liste des produits de chaque import, à consulter, télécharger ou comparer dans Historique des imports (0 = ne rien garder, 90 au plus). Commun à tous les projets.',
+        'import_archive_days' => 'Fichier reçu et liste des produits de chaque import, à consulter, télécharger ou comparer dans Historique des imports (0 = ne rien garder, 90 au plus).',
         'max_drop_percent' => 'Garde-fou : le catalogue en ligne reste inchangé si un import complet contient beaucoup moins de produits vendables.',
     ];
 

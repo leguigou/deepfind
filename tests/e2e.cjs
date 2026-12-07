@@ -587,8 +587,9 @@ fs.mkdirSync(OUT, { recursive: true });
 
   // Paramètres : les réglages communs à tous les projets sont signalés (ici : conservation des journaux)
   await page.goto(BASE + '/admin/settings');
-  check('paramètres : « Tous les projets » sur la conservation des journaux seulement',
-    await page.locator('.st-row:has(#st-log_retention_days) .st-global').count() === 1 && await page.locator('.st-global').count() === 1);
+  check('paramètres : « Tous les projets » sur la conservation des journaux et des fichiers d\'import seulement',
+    await page.locator('.st-row:has(#st-log_retention_days) .st-global').count() === 1 && await page.locator('.st-row:has(#st-import_archive_days) .st-global').count() === 1
+    && await page.locator('.st-global').count() === 2);
   await page.locator('.st-row:has(#st-log_retention_days)').screenshot({ path: OUT + '/parametres-tous-projets.png' });
   await page.goto(BASE + '/admin/bots');
   check('robots & limites : pas de marque par ligne (tout est commun)', await page.locator('.st-global').count() === 0);
