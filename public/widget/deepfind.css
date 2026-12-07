@@ -296,7 +296,8 @@ html.df-lock { overflow: hidden; }
   background: var(--df-hover); color: var(--df-text); font: inherit; font-size: 17px; outline: none;
 }
 .df-bar-input:focus { border-color: var(--df-accent); background: #fff; }
-.df-type-fullscreen .df-close, .df-type-floating .df-close { top: 18px; }
+/* même taille que le champ (46 px) et centré sur lui : marge haute de la barre (12 px, 10 px sur mobile) */
+.df-type-fullscreen .df-close, .df-type-floating .df-close { top: 12px; width: 46px; height: 46px; }
 .df-type-fullscreen .df-head { margin-right: 0; }
 .df-type-floating .df-head { margin-right: 0; }
 /* Plein écran : toute la page */
@@ -312,6 +313,7 @@ html.df-lock { overflow: hidden; }
 .df-type-embedded .df-main { border-left: 1px solid var(--df-border); }
 @media (max-width: 900px) {
   .df-type-fullscreen .df-bar, .df-type-floating .df-bar { padding: 10px 64px 10px 12px; }
+  .df-type-fullscreen .df-close, .df-type-floating .df-close { top: 10px; right: 10px; }
   .df-type-floating .df-layer { top: 0; bottom: 0; left: 0; right: 0; border-radius: 0; }
   .df-type-embedded .df-layer { border: 0; }
   .df-type-embedded .df-side { position: absolute; max-height: none; }
