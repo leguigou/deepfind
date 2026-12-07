@@ -130,7 +130,7 @@
   // ------------------------------------------------------------------ Feuille de style
   var css = document.createElement('link');
   css.rel = 'stylesheet';
-  css.href = base + '/widget/deepfind.css?v=46'; // ajoutée seulement si le projet est actif (voir démarrage en bas)
+  css.href = base + '/widget/deepfind.css?v=47'; // ajoutée seulement si le projet est actif (voir démarrage en bas)
 
   // ------------------------------------------------------------------ Utilitaires DOM
   function el(tag, cls, text) {
@@ -138,6 +138,24 @@
     if (cls) { n.className = cls; }
     if (text !== undefined && text !== null) { n.textContent = String(text); }
     return n;
+  }
+  // chevron fin des sliders (carrousels et slider du champ vide), dessiné en SVG sans HTML inséré ; couleur = currentColor
+  function dfChevron(dir) {
+    var NS = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 32');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+    svg.setAttribute('class', 'df-car-chevron');
+    var path = document.createElementNS(NS, 'path');
+    path.setAttribute('d', dir < 0 ? 'M15 28L7 16 15 4' : 'M9 4l8 12-8 12');
+    path.setAttribute('stroke', 'currentColor');
+    path.setAttribute('stroke-width', '2');
+    path.setAttribute('stroke-linecap', 'round');
+    path.setAttribute('stroke-linejoin', 'round');
+    svg.appendChild(path);
+    return svg;
   }
   function safeUrl(u) { return typeof u === 'string' && /^https?:\/\//i.test(u) ? u : ''; }
   function fmt(n) { return money.format(Number(n) || 0); }
@@ -1208,8 +1226,11 @@
   // Slider : rangée qui défile ; la suite se charge en approchant du bout (et non en bas de la fenêtre)
   var zeroSlider = false;
   var zeroNav = el('div', 'df-zero-nav');
-  var zeroPrev = el('button', 'df-zero-arrow df-zero-prev', '‹');
-  var zeroNext = el('button', 'df-zero-arrow df-zero-next', '›');
+  // flèches : même chevron fin que les carrousels
+  var zeroPrev = el('button', 'df-zero-arrow df-zero-prev');
+  var zeroNext = el('button', 'df-zero-arrow df-zero-next');
+  zeroPrev.appendChild(dfChevron(-1));
+  zeroNext.appendChild(dfChevron(1));
   [[zeroPrev, t.prev, -1], [zeroNext, t.next, 1]].forEach(function (b) {
     b[0].type = 'button';
     b[0].setAttribute('aria-label', b[1]);
@@ -2478,26 +2499,8 @@
     track.setAttribute('role', 'list');
     var prev = el('button', 'df-car-btn df-car-prev');
     var next = el('button', 'df-car-btn df-car-next');
-    // chevron fin (même dessin que les sliders du thème), dessiné en SVG sans HTML inséré ; couleur = currentColor
-    var chevron = function (d) {
-      var NS = 'http://www.w3.org/2000/svg';
-      var svg = document.createElementNS(NS, 'svg');
-      svg.setAttribute('viewBox', '0 0 24 32');
-      svg.setAttribute('fill', 'none');
-      svg.setAttribute('aria-hidden', 'true');
-      svg.setAttribute('focusable', 'false');
-      svg.setAttribute('class', 'df-car-chevron');
-      var path = document.createElementNS(NS, 'path');
-      path.setAttribute('d', d);
-      path.setAttribute('stroke', 'currentColor');
-      path.setAttribute('stroke-width', '2');
-      path.setAttribute('stroke-linecap', 'round');
-      path.setAttribute('stroke-linejoin', 'round');
-      svg.appendChild(path);
-      return svg;
-    };
-    prev.appendChild(chevron('M15 28L7 16 15 4'));
-    next.appendChild(chevron('M9 4l8 12-8 12'));
+    prev.appendChild(dfChevron(-1));
+    next.appendChild(dfChevron(1));
     [[prev, t.prev], [next, t.next]].forEach(function (b) { b[0].type = 'button'; b[0].setAttribute('aria-label', b[1]); });
     var cards = [];
     c.products.forEach(function (p, i) {
