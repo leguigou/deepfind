@@ -139,6 +139,11 @@ final class Settings
         'log_retention_days' => '90',
         // Import
         'max_drop_percent' => '20',
+        'alert_disabled_percent' => '10',
+        'alert_drop_percent' => '10',
+        'alert_security_per_hour' => '500',
+        'alert_login_per_hour' => '10',
+        'alert_cooldown_minutes' => '60',
     ];
 
     /** Paramètres marche/arrêt (affichés sous forme d'interrupteur) */

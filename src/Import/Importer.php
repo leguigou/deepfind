@@ -142,6 +142,12 @@ final class Importer
             'phase' => $status === 'success' ? 'done' : $this->prog['phase'],
             'progress_at' => date('Y-m-d H:i:s'),
         ], 'id = ?', [$runId]);
+        // alertes e-mail (échec, produits désactivés, baisse du catalogue) : jamais bloquant
+        try {
+            \DeepFind\Alerts\Alerts::afterImport($source, $type, $status, $message, $this->report);
+        } catch (\Throwable $e) {
+            $this->log('Alerte e-mail : ' . $e->getMessage());
+        }
         return Db::one('SELECT * FROM import_runs WHERE id = ?', [$runId]) ?? [];
     }
 
@@ -381,6 +387,8 @@ final class Importer
             }
         }
         $this->report['deleted_requested'] = count($deletes);
+        $this->report['live_documents'] = (int) ($this->meili->stats($live)['numberOfDocuments'] ?? 0);
+        $this->report['went_unavailable'] = 0;
 
         $tasks = [];
         $all = array_merge(
@@ -391,8 +399,10 @@ final class Importer
             $skus = array_values(array_unique(array_column($chunk, 'sku')));
             $docs = [];
             $bySku = [];
+            $wasOn = [];
             foreach ($this->meili->fetchDocuments($live, self::inFilter('all_skus', $skus), 1000) as $doc) {
                 $docs[$doc['id']] = $doc;
+                $wasOn[$doc['id']] = (int) ($doc['in_stock'] ?? 1) === 1 && (int) ($doc['available'] ?? 1) === 1;
                 foreach ($doc['all_skus'] as $s) {
                     $bySku[$s] = $doc['id'];
                 }
@@ -438,7 +448,11 @@ final class Importer
             $out = [];
             foreach (array_keys($touched) as $id) {
                 if (!isset($toDelete[$id])) {
-                    $out[] = $builder->computeDerived($builder->applySignals($docs[$id]));
+                    $new = $builder->computeDerived($builder->applySignals($docs[$id]));
+                    if (!empty($wasOn[$id]) && (int) ($new['in_stock'] ?? 1) === 0) {
+                        $this->report['went_unavailable']++; // passé hors stock par ce delta (alerte « produits désactivés »)
+                    }
+                    $out[] = $new;
                 }
             }
             if ($out !== []) {

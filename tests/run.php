@@ -2488,6 +2488,79 @@ if ($base) {
     check('données : un import en cours n\'est jamais supprimé', (int) DeepFind\Db::value('SELECT COUNT(*) FROM import_runs WHERE id = ?', [$dcRun]) === 1);
     DeepFind\Db::exec('DELETE FROM import_runs WHERE id = ?', [$dcRun]);
 
+    // Alertes e-mail : destinataires, seuils, envoi par SMTP (faux serveur tests/fake-smtp.php), délai de répit, sécurité
+    $AL = DeepFind\Alerts\Alerts::class;
+    DeepFind\Db::exec('DELETE FROM alert_recipients');
+    DeepFind\Db::exec('DELETE FROM alert_logs');
+    $smtpDir = (string) getenv('FAKE_SMTP_DIR');
+    array_map('unlink', glob($smtpDir . '/*.json') ?: []);
+    $mails = static function () use ($smtpDir): array {
+        $out = [];
+        foreach (glob($smtpDir . '/*.json') ?: [] as $f) {
+            $m = json_decode((string) file_get_contents($f), true);
+            [$head, $body] = explode("\r\n\r\n", (string) $m['data'], 2) + ['', ''];
+            preg_match('/^Subject: (.*)$/m', $head, $sm);
+            $subj = (string) ($sm[1] ?? '');
+            $subj = (string) preg_replace_callback('/=\?UTF-8\?B\?([^?]+)\?=/', static fn ($x) => base64_decode($x[1]), $subj);
+            $out[] = ['to' => $m['to'], 'auth' => $m['auth'], 'subject' => trim($subj), 'body' => (string) base64_decode(str_replace(["\r\n", '..'], ['', '.'], $body))];
+        }
+        return $out;
+    };
+    [$alBad, $alBadErr] = $AL::sanitize(['email' => 'pas-une-adresse', 'events' => ['zz']]);
+    [$alR] = $AL::sanitize(['email' => ' Ecommerce@Example.com ', 'name' => 'Équipe', 'events' => ['import_failed', 'products_disabled', 'products_drop', 'zz'], 'active' => '1']);
+    $alId = $alR ? $AL::save($alR, null) : 0;
+    [$alDup] = $AL::sanitize(['email' => 'ecommerce@example.com', 'events' => ['security']]);
+    check('alertes : adresse et événements contrôlés (invalide, doublon, événement inconnu ignoré)',
+        $alBad === null && count($alBadErr) === 2 && $alDup === null && $alId > 0 && ($alR['email'] ?? '') === 'ecommerce@example.com'
+        && $alR['events'] === ['import_failed', 'products_disabled', 'products_drop'] && $AL::emailsFor('security') === []);
+    $alSrc = ['code' => 'alert_src', 'lang' => 'fr', 'kind' => 'products'];
+    $alFired = $AL::afterImport($alSrc, 'full', 'success', '', ['previous_documents' => 100, 'auto_disabled' => 15, 'sellable_documents' => 85]);
+    $alMails = $mails();
+    check('alertes : import complet — produits désactivés (15 %) et baisse du catalogue (15 %) envoyés par SMTP',
+        $alFired === ['products_disabled', 'products_drop'] && count($alMails) === 2
+        && $alMails[0]['to'] === ['ecommerce@example.com'] && $alMails[0]['auth'] === 'alertes@example.com:test-smtp-pw'
+        && str_contains($alMails[0]['subject'], '15 % des produits désactivés') && str_contains($alMails[0]['body'], '15 produit(s) sur 100')
+        && str_contains($alMails[1]['subject'], 'baisse de 15 %'),
+        json_encode([$alFired, array_column($alMails, 'subject')]));
+    $AL::afterImport($alSrc, 'full', 'success', '', ['previous_documents' => 100, 'auto_disabled' => 15, 'sellable_documents' => 85]);
+    $alSkipped = (int) DeepFind\Db::value("SELECT COUNT(*) FROM alert_logs WHERE status = 'skipped'");
+    check('alertes : même alerte non renvoyée pendant le délai de répit', count($mails()) === 2 && $alSkipped === 2);
+    $alSmall = $AL::afterImport(['code' => 'alert_src2'] + $alSrc, 'full', 'success', '', ['previous_documents' => 100, 'auto_disabled' => 3, 'sellable_documents' => 97]);
+    $alDelta = $AL::afterImport(['code' => 'alert_src3'] + $alSrc, 'delta', 'success', '', ['live_documents' => 200, 'deleted' => 5, 'went_unavailable' => 20]);
+    $alFail = $AL::afterImport(['code' => 'alert_src4'] + $alSrc, 'full', 'aborted', 'Import bloqué : 10 documents contre 100 en ligne', []);
+    $alPosts = $AL::afterImport(['code' => 'alert_blog', 'kind' => 'posts'] + $alSrc, 'full', 'success', '', ['previous_documents' => 100, 'auto_disabled' => 90]);
+    $alMails = $mails();
+    $alLast = end($alMails) ?: [];
+    check('alertes : sous le seuil rien, delta (12,5 % hors stock ou supprimés), import bloqué avec son motif, articles de blog ignorés',
+        $alSmall === [] && $alDelta === ['products_disabled'] && $alFail === ['import_failed'] && $alPosts === [] && count($alMails) === 4
+        && str_contains($alMails[2]['subject'], '12,5 %') && str_contains($alLast['subject'] ?? '', 'Import bloqué')
+        && str_contains($alLast['body'] ?? '', 'Motif : Import bloqué : 10 documents'),
+        json_encode(array_column($alMails, 'subject')));
+    DeepFind\Settings::set('alert_disabled_percent', '0');
+    check('alertes : seuil à 0 = jamais', $AL::afterImport(['code' => 'alert_src5'] + $alSrc, 'delta', 'success', '', ['live_documents' => 10, 'deleted' => 9]) === []);
+    DeepFind\Settings::set('alert_disabled_percent', '10');
+    // sécurité : rien sans abonné, puis connexions refusées au-delà du seuil (10 / h)
+    for ($i = 0; $i < 12; $i++) {
+        DeepFind\Db::insert('bot_events', ['created_at' => date('Y-m-d H:i:s'), 'ip_hash' => 'alerttest' . $i, 'ip_masked' => '203.0.113.x', 'reason' => 'admin_login']);
+    }
+    $alSec0 = $AL::checkSecurity(true);
+    $AL::save(['events' => ['security', 'import_failed']] + $alR, $alId);
+    $alSec1 = $AL::checkSecurity(true);
+    $alMails = $mails();
+    check('alertes : sécurité — connexions refusées à l\'extranet au-delà du seuil, seulement aux abonnés',
+        $alSec0 === [] && $alSec1 === ['security'] && count($alMails) === 5 && str_contains(end($alMails)['subject'], 'connexion(s) refusée(s)')
+        && str_contains(end($alMails)['body'], 'Connexion à l\'extranet refusée'), json_encode([$alSec0, $alSec1]));
+    DeepFind\Db::exec("DELETE FROM bot_events WHERE ip_hash LIKE 'alerttest%'");
+    // SMTP injoignable : échec noté, jamais d'exception
+    putenv('SMTP_PORT=1');
+    $alFailed = $AL::notify('import_failed', 'test:smtp-down', 'Test', 'Corps');
+    putenv('SMTP_PORT');
+    $alErr = (string) DeepFind\Db::value("SELECT error FROM alert_logs WHERE alert_key = 'test:smtp-down' AND status = 'failed'");
+    check('alertes : serveur SMTP injoignable → échec noté dans le journal, sans erreur', $alFailed === 'failed' && str_contains($alErr, 'Connexion au serveur SMTP impossible'), $alErr);
+    check('alertes : page de l\'extranet et menu', str_contains((string) file_get_contents(dirname(__DIR__) . '/templates/admin/_layout.php'), "'/admin/security/alerts'"));
+    $AL::delete($alId);
+    DeepFind\Db::exec('DELETE FROM alert_logs');
+
     [$c, $d] = $get('/api/v1/health');
     check('API : santé', $c === 200 && $d['status'] === 'ok');
 }

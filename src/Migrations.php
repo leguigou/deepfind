@@ -91,6 +91,8 @@ final class Migrations
         'audience_day_hour', 'audience_day_hour_next', 'audience_day_hour_at',
         // notifications : clés VAPID de l'installation (la clé privée est chiffrée avec APP_SECRET)
         'push_vapid_public', 'push_vapid_private',
+        // alertes e-mail : seuils communs à tous les projets
+        'alert_disabled_percent', 'alert_drop_percent', 'alert_security_per_hour', 'alert_login_per_hour', 'alert_cooldown_minutes',
     ];
 
     /** Colonnes ENUM à élargir : table => [colonne => [valeur requise, nouvelle définition]] */

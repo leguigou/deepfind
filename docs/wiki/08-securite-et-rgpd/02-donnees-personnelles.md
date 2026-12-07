@@ -3,6 +3,7 @@
 | Fonction | Données | Où | Durée |
 |---|---|---|---|
 | Journal des recherches | recherche, empreinte IP, IP tronquée, navigateur | base DeepFind | réglable (Paramètres) |
+| Alertes e-mail | adresse e-mail et nom des destinataires (salariés) ; journal des envois (sans adresse) | base DeepFind | jusqu'à suppression ; journal 90 jours |
 | Mesure d'audience | empreinte du jour (sans IP), puis totaux | base DeepFind | 1 jour, puis totaux anonymes |
 | Parcours d'achat | paniers et commandes (montants) par empreinte du jour, puis totaux ; termes masqués | base DeepFind | 1 jour, puis totaux (termes et produits : durée des journaux) |
 | Provenance (ciblage) | canal et UTM de la page d'arrivée, sous l'empreinte du jour | mémoire du serveur (jamais en base) | 30 h au plus |

@@ -1887,3 +1887,13 @@ dialog.ci-modal { width: min(1040px, calc(100vw - 32px)); height: calc(100vh - 4
 /* dernières recherches du visiteur en pastilles (Moteur de recherche) */
 .st-fq-recent { display: grid; gap: 8px; padding-top: 10px; border-top: 1px solid var(--border); }
 .st-focus:not(:has(input[name=widget_focus_recent_top_on][type=checkbox]:checked)) .st-fq-recent-n { display: none; }
+
+/* Sécurité › Alertes e-mail */
+.al-table .actions form { display: inline; }
+.al-settings { margin-top: 20px; }
+.al-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px 24px; margin-bottom: 14px; }
+.al-grid label { display: flex; flex-direction: column; gap: 4px; }
+.al-in { display: flex; align-items: center; gap: 6px; font-weight: normal; }
+.al-in .st-num { width: 90px; }
+.al-events { border: 0; padding: 0; margin: 4px 0 8px; display: flex; flex-direction: column; gap: 8px; }
+.al-events legend { font-weight: 600; margin-bottom: 6px; }
