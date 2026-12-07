@@ -852,7 +852,7 @@ fs.mkdirSync(OUT, { recursive: true });
   await page.click('.ms-toggle');
   await page.locator('.ms-list .ms-item', { hasText: 'C4' }).first().click();
   await page.click('[data-f=text]');
-  await page.waitForFunction(() => /concerné/.test((document.querySelector('[data-pv-matched]') || {}).textContent || ''), null, { timeout: 8000 }).catch(() => {});
+  await page.waitForFunction(() => /produit\(s\) concerné|Aucun produit/.test((document.querySelector('[data-pv-matched]') || {}).textContent || ''), null, { timeout: 8000 }).catch(() => {});
   const lbMatched = await page.textContent('[data-pv-matched]');
   const lbInfo = await page.textContent('[data-pv-info]');
   const lbEmptyOps = await page.$$eval('.br-cond .br-op option', o => o.map(x => x.value));
