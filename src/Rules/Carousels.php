@@ -308,6 +308,16 @@ final class Carousels
     }
 
     /** CSS personnalisé : texte brut, sans balise ni import / url(javascript…) / expression ; limité à 20 000 caractères. */
+    /**
+     * CSS saisi sans sélecteur (« margin: auto; max-width: 1200px; ») : appliqué au bloc lui-même ($selector).
+     * Des propriétés seules dans une feuille de style sont ignorées par le navigateur.
+     */
+    public static function scope(string $css, string $selector): string
+    {
+        $css = trim($css);
+        return $css === '' || str_contains($css, '{') ? $css : $selector . " {\n" . $css . "\n}";
+    }
+
     public static function css(string $css): string
     {
         $css = str_replace(["\r\n", "\r"], "\n", $css);
@@ -472,7 +482,7 @@ final class Carousels
         return [
             'id' => $c['id'], 'title' => $c['title'], 'title_class' => $c['title_class'] ?? '', 'more_url' => $c['more_url'], 'more_label' => $c['more_label'],
             'selector' => $c['selector'], 'insert' => $c['insert_mode'], 'device' => $c['device'],
-            'per_view_desktop' => $c['per_view_desktop'], 'per_view_mobile' => $c['per_view_mobile'], 'autoplay' => $c['autoplay'], 'css' => $c['custom_css'],
+            'per_view_desktop' => $c['per_view_desktop'], 'per_view_mobile' => $c['per_view_mobile'], 'autoplay' => $c['autoplay'], 'css' => self::scope($c['custom_css'], '.df-carousel-' . $c['id']),
             // modèles de carte propres au carrousel ('' : ceux de la fenêtre de recherche)
             'card_template' => $c['card_template'] ?? '', 'card_template_mobile' => $c['card_template_mobile'] ?? '', 'card_link' => $c['card_link'] ?? '',
         ];

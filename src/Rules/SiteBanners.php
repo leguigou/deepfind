@@ -148,7 +148,7 @@ final class SiteBanners
     public static function payload(array $b, ?array $slot = null): array
     {
         $class = trim(($slot !== null ? 'df-slot-' . $slot['id'] . ' ' . $slot['css_class'] : '') . ' ' . $b['css_class']);
-        $css = trim(($slot['custom_css'] ?? '') . "\n" . $b['custom_css']);
+        $css = trim(($slot !== null ? Carousels::scope($slot['custom_css'], '.df-slot-' . $slot['id']) : '') . "\n" . Carousels::scope($b['custom_css'], '.df-site-banner-' . $b['id']));
         $out = [
             'id' => $b['id'], 'pages' => $b['pages'], 'home' => $b['home'], 'urls' => $b['urls'], 'exclude' => $b['exclude_urls'],
             'segments' => Segments::isEmpty($b['segments'] ?? null) ? null : $b['segments'],

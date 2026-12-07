@@ -84,7 +84,8 @@ $insertSelect = static function (string $form, string $value): string {
             Chaque bannière porte aussi <code>df-slot-N</code> (N = n° de l'emplacement, affiché dans la liste).</small></label>
         <label>CSS personnalisé <textarea name="custom_css" rows="5" spellcheck="false" class="mono" placeholder=".df-slot-N { margin: 16px 0; border-radius: 12px; overflow: hidden; }&#10;@media (max-width: 900px) { .df-slot-N { margin: 8px 0; } }"></textarea>
           <small class="muted">Inséré sur les pages où une bannière de l'emplacement s'affiche, avant le CSS de la bannière (qui l'emporte en cas de conflit).
-            Visez <code>.df-slot-N</code> pour ne toucher que les bannières de cet emplacement.</small></label>
+            Visez <code>.df-slot-N</code> pour ne toucher que les bannières de cet emplacement. Des propriétés seules, sans sélecteur ni accolades
+            (ex. <code>margin: 0 auto; max-width: 1536px;</code>), s'appliquent directement à chaque bannière de l'emplacement.</small></label>
       </details>
     </div>
     <div class="modal-foot">

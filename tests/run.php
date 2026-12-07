@@ -2638,6 +2638,14 @@ if ($base) {
     $AL::delete($alId);
     DeepFind\Db::exec('DELETE FROM alert_logs');
 
+    // CSS saisi sans sélecteur (propriétés seules) : appliqué au bloc lui-même
+    $scSlot = DeepFind\Rules\SiteBanners::payload(['id' => 7, 'css_class' => '', 'custom_css' => 'color: red;', 'pages' => [], 'home' => 0, 'urls' => '', 'exclude_urls' => '', 'segments' => null,
+        'device' => 'all', 'selector' => '', 'insert_mode' => 'prepend', 'mode' => 'image', 'image_desktop' => '', 'image_mobile' => '', 'alt' => '', 'link_url' => '', 'link_target' => '_self'],
+        ['id' => 3, 'css_class' => '', 'custom_css' => "margin-left: auto;\nmax-width: 1536px;"]);
+    check('emplacements : CSS sans sélecteur appliqué à l\'emplacement et à la bannière, règles complètes inchangées',
+        str_contains($scSlot['css'], ".df-slot-3 {\nmargin-left: auto;") && str_contains($scSlot['css'], ".df-site-banner-7 {\ncolor: red;")
+        && DeepFind\Rules\Carousels::scope('.x { color: red; }', '.y') === '.x { color: red; }' && DeepFind\Rules\Carousels::scope('  ', '.y') === '', $scSlot['css']);
+
     // Journal de sécurité : quel robot, quel mot refusé, quel site d'origine
     $UA = DeepFind\Security\UserAgents::class;
     $uaMeta = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 (compatible; meta-externalagent/1.1; +https://developers.facebook.com/docs/sharing/webmasters/crawler)';

@@ -194,7 +194,7 @@ use DeepFind\Rules\Popins;
       <div class="bn-code-head"><span>CSS personnalisé <small>(facultatif)</small></span></div>
       <textarea data-f="custom_css" class="bn-code-area" rows="6" spellcheck="false" placeholder=".df-carousel-<?= $c['id'] ?: 'N' ?> .df-car-title { font-size: 26px; }&#10;.df-carousel-<?= $c['id'] ?: 'N' ?> { --df-accent: #e4003a; background: #f6f7fb; padding: 16px; }"></textarea>
       <small class="muted">Visez <code>.df-carousel-<?= $c['id'] ?: 'N' ?></code> (ce carrousel) ou <code>.df-carousel</code> (tous) ; variables : <code>--df-accent</code>, <code>--df-text</code>, <code>--df-gap</code>.
-        Inséré tel quel sur le site (balises et imports retirés).</small>
+        Inséré tel quel sur le site (balises et imports retirés). Des propriétés seules, sans sélecteur ni accolades, s'appliquent directement au carrousel.</small>
     </div>
   </div>
 
