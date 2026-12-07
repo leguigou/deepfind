@@ -131,6 +131,8 @@ html.df-lock { overflow: hidden; }
 }
 .df-has-cols .df-grid.df-zero-slider { grid-auto-columns: calc((100% - (var(--df-cols) - 1) * 24px) / var(--df-cols)); }
 .df-grid.df-zero-slider > * { scroll-snap-align: start; }
+.df-grid.df-zero-slider { touch-action: pan-x pan-y; }
+.df-grid.df-zero-slider img { -webkit-user-drag: none; user-select: none; }
 .df-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 52px 16px 0; }
 .df-title { font-size: 19px; font-weight: 700; margin: 0; color: var(--df-text); }
 .df-tools { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; font-size: 14px; }
