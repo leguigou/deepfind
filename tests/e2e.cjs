@@ -348,7 +348,15 @@ fs.mkdirSync(OUT, { recursive: true });
   await page.locator('.card.rel-opts').screenshot({ path: OUT + '/13c-pertinence-reglages.png' });
   check('pertinence : réglages en lignes (titre à gauche, champ à droite)', await page.locator('.card.rel-opts .rel-opt').count() === 3
     && await page.evaluate(() => { const r = document.querySelector('.card.rel-opts .rel-opt'); return r.getBoundingClientRect().height < 110; }));
-  // Journal des recherches : filtres sur deux lignes, navigateur résumé
+  // Journal des recherches : filtres sur deux lignes, navigateur résumé.
+  // Recherches faites ici (une avec résultats, une sans) : le journal ne dépend pas de ce qu'ont laissé les tests serveur.
+  {
+    const k = fs.readFileSync('tests/_tmp/key', 'utf8').trim();
+    for (const q of ['palme', 'zzqx introuvable e2e']) {
+      await page.request.get(BASE + '/api/v1/search?key=' + encodeURIComponent(k) + '&lang=fr&q=' + encodeURIComponent(q) + '&sid=e2ejournal' + q.length,
+        { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36' } });
+    }
+  }
   await page.goto(BASE + '/admin/logs?days=30');
   await page.screenshot({ path: OUT + '/journal-recherches.png', fullPage: false });
   check('journal : navigateur résumé, user-agent complet en infobulle, lignes compactes', (await page.locator('.lg-table tbody td.lg-ua').count()) > 0
