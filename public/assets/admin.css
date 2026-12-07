@@ -1884,3 +1884,6 @@ dialog.ci-modal { width: min(1040px, calc(100vw - 32px)); height: calc(100vh - 4
 .st-fs-values { display: grid; gap: 6px; }
 .st-fs-values label { font-weight: 600; margin: 0; }
 .st-fs-values textarea { max-width: none !important; }
+/* dernières recherches du visiteur en pastilles (Moteur de recherche) */
+.st-fq-recent { display: grid; gap: 8px; padding-top: 10px; border-top: 1px solid var(--border); }
+.st-focus:not(:has(input[name=widget_focus_recent_top_on][type=checkbox]:checked)) .st-fq-recent-n { display: none; }

@@ -57,6 +57,12 @@ final class Suggest
         return isset(self::QUERY_MODES[$m]) ? $m : 'off';
     }
 
+    /** Dernières recherches du visiteur en pastilles au-dessus des produits : nombre affiché (0 = non). */
+    public static function recentTop(): int
+    {
+        return max(0, min(self::SIDE_MAX_RECENT, Settings::int('widget_focus_recent_top')));
+    }
+
     public static function productCount(): int
     {
         return max(0, min(self::MAX_PRODUCTS, Settings::int('widget_focus_count')));
@@ -77,13 +83,20 @@ final class Suggest
         return isset(self::DISPLAYS[$d]) ? $d : 'grid';
     }
 
-    /** Filtre par page (Optimisations › Filtres par page) de l'adresse visitée, si l'option est active. */
+    /**
+     * Filtre par page (Optimisations › Filtres par page) de l'adresse visitée pour les produits proposés à l'ouverture :
+     * les filtres « uniquement à l'ouverture » s'appliquent toujours, les filtres « partout » si l'option est active.
+     */
     public static function pageRule(string $lang, string $page): ?array
     {
-        if (Settings::int('widget_focus_page_rule') !== 1 || trim($page) === '') {
+        if (trim($page) === '') {
             return null;
         }
-        return \DeepFind\Rules\PageRules::match($lang, $page);
+        $rule = \DeepFind\Rules\PageRules::match($lang, $page, 'initial');
+        if ($rule !== null && $rule['scope'] !== 'initial' && Settings::int('widget_focus_page_rule') !== 1) {
+            return null;
+        }
+        return $rule;
     }
 
     /**
@@ -332,9 +345,10 @@ final class Suggest
         $p = self::productCount() > 0;
         $on = array_values(array_filter(self::sideConfig(), static fn ($b) => $b['on']));
         $s = $on !== [];
-        // dernières recherches : le widget ne les garde dans le navigateur que si ce bloc est affiché
-        $recent = in_array('recent', array_column($on, 'type'), true);
-        return $q || $p || $s ? ['queries' => $q, 'products' => $p, 'side' => $s, 'recent' => $recent] : false;
+        $top = self::recentTop();
+        // dernières recherches : le widget ne les garde dans le navigateur que si elles sont affichées (colonne ou pastilles)
+        $recent = in_array('recent', array_column($on, 'type'), true) || $top > 0;
+        return $q || $p || $s || $top > 0 ? ['queries' => $q, 'products' => $p, 'side' => $s, 'recent' => $recent, 'recent_top' => $top] : false;
     }
 
     /** Liste choisie : une recherche par ligne ou séparées par des virgules. @return list<string> */
@@ -438,6 +452,11 @@ final class Suggest
         $stock = Settings::int('widget_focus_in_stock') === 1;
         $pageRule = self::pageRule($lang, $page);
         $store = Store::get();
+        // filtre par page + conditions sans aucun produit commun (ex. alimentation et prix ≥ 79 €) : produits proposés habituels
+        // plutôt qu'une fenêtre vide (le filtre par page s'applique toujours dès que le visiteur tape une recherche)
+        if ($pageRule !== null && self::pageRuleEmpty($lang, $pageRule, $stock)) {
+            $pageRule = null;
+        }
         // une entrée de cache par filtre par page (et non par adresse)
         $key = 'suggestp:' . \DeepFind\Project::id() . ':' . $lang . ':' . $n . ':' . $offset . ':' . $max . ':pr' . (int) ($pageRule['id'] ?? 0) . ':' . self::sort() . ':' . (int) $stock . ':' . \DeepFind\CacheVersion::get()
             . ':' . \DeepFind\Rules\RulesRepository::version() . ':' . md5((string) json_encode(self::rule()));
@@ -463,6 +482,32 @@ final class Suggest
         $page = ['products' => $list, 'more' => $max > 0 && $offset + count($list) < $max && !empty($data['has_more']) && count($list) === $n];
         $store->set($key, $page, 300);
         return $page;
+    }
+
+    /** Le filtre par page de la page visitée, ajouté aux conditions des produits proposés, ne laisse-t-il aucun produit ? */
+    public static function pageRuleEmpty(string $lang, array $pageRule, bool $stock): bool
+    {
+        $store = Store::get();
+        $key = 'suggestpe:' . \DeepFind\Project::id() . ':' . $lang . ':' . (int) ($pageRule['id'] ?? 0) . ':' . (int) $stock . ':' . \DeepFind\CacheVersion::get()
+            . ':' . \DeepFind\Rules\RulesRepository::version() . ':' . md5((string) json_encode(self::rule()));
+        $hit = $store->get($key);
+        if (is_bool($hit)) {
+            return $hit;
+        }
+        $req = SearchRequest::fromArray(['q' => '', 'lang' => $lang, 'limit' => 1, 'posts' => '0', 'in_stock' => $stock ? '1' : '']);
+        $req->limit = 1;
+        $rule = self::rule();
+        if ($rule !== null && ($f = \DeepFind\Rules\PageRules::filter($rule, $lang)) !== null) {
+            $req->extraFilters[] = $f;
+        }
+        $req->pageRule = $pageRule;
+        try {
+            $empty = ((array) ((new SearchService(MeiliClient::search()))->search($req)['products'] ?? [])) === [];
+        } catch (\Throwable $e) {
+            return false;
+        }
+        $store->set($key, $empty, 300);
+        return $empty;
     }
 
     /** Réponse de /api/v1/suggest (offset > 0 : produits suivants seulement ; $path = adresse de la page visitée). @return array{queries: list<string>, products: list<array>, more: bool, display: string, side: list<array>} */

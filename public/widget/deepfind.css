@@ -524,3 +524,17 @@ html.df-lock { overflow: hidden; }
 .df-site-banner .df-sb-link, .df-site-banner > div { display: block; }
 .df-site-banner picture, .df-site-banner .df-sb-img { display: block; width: 100%; height: auto; }
 .df-site-banner-html img { max-width: 100%; height: auto; }
+
+/* Champ vide : dernières recherches du visiteur en pastilles, au-dessus des produits */
+.df-zero-recent { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 14px; }
+.df-zero-recent-label { font-weight: 600; color: var(--df-muted, #5b6478); font-size: 14px; }
+.df-zero-rq { display: inline-flex; align-items: center; border: 1px solid var(--df-border); border-radius: 999px; background: var(--df-bg, #fff); }
+.df-zero-rq-q { padding: 5px 4px 5px 12px; border: 0; background: none; color: var(--df-text); font: inherit; font-size: 14px; cursor: pointer; }
+.df-zero-rq-q:hover { color: var(--df-accent); }
+.df-zero-rq-x { display: grid; place-items: center; width: 26px; height: 26px; margin-right: 3px; padding: 0 0 2px; border: 0; border-radius: 50%; background: none; color: var(--df-muted, #5b6478); font-size: 18px; line-height: 1; cursor: pointer; }
+.df-zero-rq-x:hover { background: var(--df-hover); color: var(--df-text); }
+.df-zero-rq-clear { padding: 5px 6px; border: 0; background: none; color: var(--df-text); font: inherit; font-size: 14px; text-decoration: underline; cursor: pointer; }
+.df-zero-rq-q:focus-visible, .df-zero-rq-x:focus-visible, .df-zero-rq-clear:focus-visible { outline: 2px solid var(--df-accent); outline-offset: 1px; }
+/* Champ vide sur ordinateur : fenêtre à la hauteur du contenu, la page reste assombrie en dessous */
+.df-overlay .df-layer.df-fit { bottom: auto !important; }
+.df-type-fullscreen .df-layer.df-fit { border-radius: 0 0 14px 14px; box-shadow: 0 24px 70px rgba(0, 0, 0, .45); }

@@ -130,7 +130,7 @@
   // ------------------------------------------------------------------ Feuille de style
   var css = document.createElement('link');
   css.rel = 'stylesheet';
-  css.href = base + '/widget/deepfind.css?v=47'; // ajoutée seulement si le projet est actif (voir démarrage en bas)
+  css.href = base + '/widget/deepfind.css?v=48'; // ajoutée seulement si le projet est actif (voir démarrage en bas)
 
   // ------------------------------------------------------------------ Utilitaires DOM
   function el(tag, cls, text) {
@@ -1286,7 +1286,7 @@
     if (state.hasMore && !state.loading) { search(true); }
   }
   function zeroHas(d) {
-    return !!d && ((d.queries || []).length > 0 || (d.products || []).length > 0
+    return !!d && ((d.queries || []).length > 0 || (d.products || []).length > 0 || (zeroCfg && zeroCfg.recent_top > 0 && recentGet().length > 0)
       || (d.side || []).some(function (b) { return b.type === 'recent' ? recentGet().length > 0 : (b.items || []).length > 0; }));
   }
   // Dernières recherches du visiteur : gardées dans son navigateur seulement (jamais envoyées), si le bloc est réglé
@@ -1431,6 +1431,8 @@
     renderZeroCol(d.side);
     setFiltersOpen(false);
     zeroBox.textContent = '';
+    var recentRow = zeroRecentRow();
+    if (recentRow) { zeroBox.appendChild(recentRow); }
     var queries = d.queries || [];
     if (queries.length) {
       zeroBox.appendChild(el('p', 'df-zero-title', t.popular));
@@ -1443,7 +1445,7 @@
       });
       zeroBox.appendChild(list);
     }
-    zeroBox.hidden = !queries.length;
+    zeroBox.hidden = !queries.length && !recentRow;
     var products = d.products || [];
     title.textContent = products.length ? t.suggestions : '';
     head.hidden = !products.length;
@@ -1452,7 +1454,48 @@
     setZeroSlider(d.display === 'slider' && products.length > 0);
     appendZeroProducts(products, 0);
     main.scrollTop = 0;
-    requestAnimationFrame(function () { zeroSync(); if (zeroMore.more && zeroNeedMore()) { loadZeroMore(); } });
+    requestAnimationFrame(function () { zeroSync(); fitZero(); if (zeroMore.more && zeroNeedMore()) { loadZeroMore(); } });
+  }
+  // Dernières recherches du visiteur en pastilles au-dessus des produits (croix : en retirer une ; « Tout effacer »)
+  function zeroRecentRow() {
+    var n = zeroCfg && zeroCfg.recent_top > 0 ? zeroCfg.recent_top : 0;
+    var items = n ? recentGet().slice(0, n) : [];
+    if (!items.length) { return null; }
+    var row = el('div', 'df-zero-recent');
+    row.appendChild(el('span', 'df-zero-recent-label', t.recent + ' :'));
+    var drop = function () { if (row.parentNode) { row.parentNode.removeChild(row); } zeroBox.hidden = !zeroBox.children.length; fitZero(); };
+    items.forEach(function (q) {
+      var pill = el('span', 'df-zero-rq');
+      var b = el('button', 'df-zero-rq-q', q);
+      b.type = 'button';
+      b.addEventListener('click', function () { pickQuery(q); });
+      var x = el('button', 'df-zero-rq-x', '×');
+      x.type = 'button';
+      x.setAttribute('aria-label', t.removeRecent + ' « ' + q + ' »');
+      x.addEventListener('click', function () {
+        recentSave(recentGet().filter(function (r) { return r !== q; }));
+        row.removeChild(pill);
+        if (!row.querySelector('.df-zero-rq')) { drop(); }
+      });
+      pill.appendChild(b);
+      pill.appendChild(x);
+      row.appendChild(pill);
+    });
+    var clr = el('button', 'df-zero-rq-clear', t.clearRecent);
+    clr.type = 'button';
+    clr.addEventListener('click', function () { recentSave([]); drop(); });
+    row.appendChild(clr);
+    return row;
+  }
+  // Champ vide, sur ordinateur : fenêtre à la hauteur de son contenu (colonne ou produits), le reste de la page reste assombri.
+  // Contenu plus haut que l'écran : hauteur habituelle, avec défilement.
+  function fitZero() {
+    layer.classList.remove('df-fit');
+    if (!layer.classList.contains('df-zero-on') || overlay.classList.contains('df-type-embedded') || window.innerWidth <= 900) { return; }
+    layer.classList.add('df-fit');
+    var r = layer.getBoundingClientRect();
+    var room = (window.innerHeight || document.documentElement.clientHeight) - r.top - 8;
+    if (r.height > room) { layer.classList.remove('df-fit'); }
   }
   function leaveZero() {
     if (!layer.classList.contains('df-zero-on')) { return; }
@@ -1460,6 +1503,7 @@
     zeroMore.more = false;
     if (zeroMore.loading) { zeroMore.loading = false; loader.hidden = true; }
     layer.classList.remove('df-zero-on');
+    layer.classList.remove('df-fit');
     setZeroSlider(false);
     zeroCol.textContent = '';
     syncZeroCol();
@@ -1847,7 +1891,7 @@
       overlay.addEventListener(type, function (ev) { ev.stopPropagation(); }, { passive: true });
     });
     document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { dismiss(ev); } });
-    window.addEventListener('resize', function () { if (!overlay.hidden) { position(); placeClose(); } });
+    window.addEventListener('resize', function () { if (!overlay.hidden) { position(); placeClose(); fitZero(); } });
     tgStock.input.addEventListener('change', function () { search(false); });
     tgSale.input.addEventListener('change', function () { search(false); });
     sortSel.addEventListener('change', function () { state.sort = sortSel.value; search(false); });

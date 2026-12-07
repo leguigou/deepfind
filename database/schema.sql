@@ -546,6 +546,7 @@ CREATE TABLE IF NOT EXISTS page_rules (
   urls TEXT NOT NULL,
   action ENUM('only','prefilter','exclude') NOT NULL DEFAULT 'prefilter',
   label VARCHAR(100) NOT NULL DEFAULT '',
+  scope VARCHAR(10) CHARACTER SET ascii NOT NULL DEFAULT 'both',
   match_all TINYINT(1) NOT NULL DEFAULT 1,
   conditions TEXT NOT NULL,
   created_at DATETIME NOT NULL,

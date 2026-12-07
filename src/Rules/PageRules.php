@@ -26,6 +26,13 @@ final class PageRules
         'exclude' => 'Exclure ces produits',
     ];
 
+    /** Moment où le filtre s'applique : partout, seulement à l'ouverture (avant de taper) ou seulement pendant la saisie. */
+    public const SCOPES = [
+        'both' => 'À l\'ouverture et pendant la recherche',
+        'initial' => 'Uniquement à l\'ouverture, avant que le visiteur tape (produits proposés au clic dans la barre)',
+        'search' => 'Uniquement pendant la recherche, quand le visiteur tape',
+    ];
+
     /** Comparaisons sur l'adresse (chemin de la page, sans le domaine ni les paramètres). */
     public const URL_OPS = ['contains' => 'contient', 'starts' => 'commence par', 'ends' => 'finit par', 'equals' => 'est exactement'];
 
@@ -66,6 +73,7 @@ final class PageRules
             'urls' => json_decode((string) $row['urls'], true) ?: [],
             'action' => isset(self::ACTIONS[$row['action']]) ? (string) $row['action'] : 'prefilter',
             'label' => (string) $row['label'],
+            'scope' => isset(self::SCOPES[$row['scope'] ?? '']) ? (string) $row['scope'] : 'both',
             'match_all' => (int) $row['match_all'] === 1,
             'conditions' => json_decode((string) $row['conditions'], true) ?: [],
         ];
@@ -98,14 +106,21 @@ final class PageRules
         };
     }
 
-    /** Première règle active dont une adresse correspond à la page, ou null. */
-    public static function match(string $lang, string $page): ?array
+    /**
+     * Première règle active dont une adresse correspond à la page, ou null.
+     * $where : 'search' (recherche en cours de saisie) ou 'initial' (produits proposés à l'ouverture) ; les règles
+     * réservées à l'autre moment sont ignorées (la suivante dans la liste peut alors s'appliquer). null : toutes.
+     */
+    public static function match(string $lang, string $page, ?string $where = null): ?array
     {
         if (trim($page) === '') {
             return null;
         }
         $path = self::normalizePath($page);
         foreach (self::active($lang) as $rule) {
+            if ($where !== null && ($rule['scope'] ?? 'both') !== 'both' && $rule['scope'] !== $where) {
+                continue;
+            }
             foreach ($rule['urls'] as $u) {
                 if (self::urlMatches($u, $path)) {
                     return $rule;
@@ -182,6 +197,7 @@ final class PageRules
             $errors[] = 'Indiquez au moins une adresse de page (ex. contient « /nautisme/ »).';
         }
         $action = isset(self::ACTIONS[$in['action'] ?? '']) ? (string) $in['action'] : 'prefilter';
+        $scope = isset(self::SCOPES[$in['scope'] ?? '']) ? (string) $in['scope'] : 'both';
         [$rules, $condErrors] = CustomResults::sanitizeRules([['match' => ($in['match'] ?? 'all') === 'any' ? 'any' : 'all',
             'conditions' => (array) ($in['conditions'] ?? [])]], $lang, true);
         $errors = [...$errors, ...$condErrors];
@@ -192,7 +208,7 @@ final class PageRules
             return [null, $errors];
         }
         return [[
-            'name' => $name, 'active' => !empty($in['active']), 'urls' => $urls, 'action' => $action,
+            'name' => $name, 'active' => !empty($in['active']), 'urls' => $urls, 'action' => $action, 'scope' => $scope,
             'label' => mb_substr(trim((string) ($in['label'] ?? '')), 0, 100, 'UTF-8'),
             'match_all' => $rules[0]['match_all'], 'conditions' => $rules[0]['conditions'],
         ], []];
@@ -225,7 +241,7 @@ final class PageRules
     {
         $row = [
             'name' => $rule['name'], 'active' => $rule['active'] ? 1 : 0, 'urls' => Text::json($rule['urls']), 'action' => $rule['action'],
-            'label' => $rule['label'], 'match_all' => $rule['match_all'] ? 1 : 0, 'conditions' => Text::json($rule['conditions']),
+            'scope' => $rule['scope'] ?? 'both', 'label' => $rule['label'], 'match_all' => $rule['match_all'] ? 1 : 0, 'conditions' => Text::json($rule['conditions']),
             'updated_at' => date('Y-m-d H:i:s'),
         ];
         if ($id !== null && self::find($id, $lang) !== null) {

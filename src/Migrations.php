@@ -20,6 +20,7 @@ final class Migrations
         'redirections' => ['new_tab' => 'TINYINT(1) NOT NULL DEFAULT 0 AFTER auto'],
         'boost_rules' => ['pages' => 'TEXT NULL AFTER terms'],
         'product_labels' => ['starts_at' => 'DATE NULL AFTER active', 'ends_at' => 'DATE NULL AFTER starts_at'],
+        'page_rules' => ['scope' => "VARCHAR(10) CHARACTER SET ascii NOT NULL DEFAULT 'both' AFTER label"],
         'site_banners' => ['slot_id' => 'INT UNSIGNED NULL AFTER device'],
         'popins' => ['min_height' => 'SMALLINT UNSIGNED NOT NULL DEFAULT 0 AFTER max_width', 'segments' => 'TEXT NULL AFTER exclude_urls'],
         'carousels' => ['card_template' => 'TEXT NULL AFTER custom_css', 'card_template_mobile' => 'TEXT NULL AFTER card_template',
