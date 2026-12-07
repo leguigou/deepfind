@@ -40,6 +40,7 @@ final class SiteBannerSlots
         return [
             'id' => (int) $r['id'], 'name' => (string) $r['name'], 'note' => (string) $r['note'], 'selector' => (string) $r['selector'],
             'insert_mode' => isset(self::INSERTS[(string) $r['insert_mode']]) ? (string) $r['insert_mode'] : 'prepend', 'position' => (int) $r['position'],
+            'css_class' => (string) ($r['css_class'] ?? ''), 'custom_css' => (string) ($r['custom_css'] ?? ''),
         ];
     }
 
@@ -66,6 +67,8 @@ final class SiteBannerSlots
         return [[
             'name' => $name, 'note' => mb_substr(trim((string) ($in['note'] ?? '')), 0, 300, 'UTF-8'), 'selector' => (string) $selector,
             'insert_mode' => isset(self::INSERTS[$mode]) ? $mode : 'prepend',
+            // classes et CSS communs à toutes les bannières de l'emplacement (ajoutés à ceux de chaque bannière)
+            'css_class' => Carousels::classes((string) ($in['css_class'] ?? '')), 'custom_css' => Carousels::css((string) ($in['custom_css'] ?? '')),
         ], []];
     }
 
@@ -74,17 +77,16 @@ final class SiteBannerSlots
     {
         $pid = \DeepFind\Project::id();
         $now = date('Y-m-d H:i:s');
-        $row = ['name' => $s['name'], 'note' => $s['note'], 'selector' => $s['selector'], 'insert_mode' => $s['insert_mode'], 'updated_at' => $now];
+        $row = ['name' => $s['name'], 'note' => $s['note'], 'selector' => $s['selector'], 'insert_mode' => $s['insert_mode'],
+            'css_class' => $s['css_class'] ?? '', 'custom_css' => $s['custom_css'] ?? '', 'updated_at' => $now];
         if ($id !== null && self::find($id) !== null) {
             Db::update('site_banner_slots', $row, 'id = ? AND project_id = ?', [$id, $pid]);
         } else {
             $pos = (int) Db::value('SELECT COALESCE(MAX(position), 0) + 1 FROM site_banner_slots WHERE project_id = ?', [$pid]);
             $id = Db::insert('site_banner_slots', $row + ['project_id' => $pid, 'position' => $pos, 'created_at' => $now]);
         }
-        $n = Db::exec('UPDATE site_banners SET selector = ?, insert_mode = ? WHERE project_id = ? AND slot_id = ?', [$s['selector'], $s['insert_mode'], $pid, $id]);
-        if ($n > 0) {
-            \DeepFind\CacheVersion::bump();
-        }
+        Db::exec('UPDATE site_banners SET selector = ?, insert_mode = ? WHERE project_id = ? AND slot_id = ?', [$s['selector'], $s['insert_mode'], $pid, $id]);
+        \DeepFind\CacheVersion::bump(); // sélecteur, position, classes ou CSS : bannières du site relues
         return $id;
     }
 

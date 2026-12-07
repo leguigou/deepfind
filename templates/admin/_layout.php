@@ -42,8 +42,10 @@ $navGroups = [
         'widget_check' => ['/admin/security/widget', 'Contrôle du widget', 'shield-check'],
         'admin_access' => ['/admin/security/access', 'Accès à l\'extranet', 'lock'],
         'security_log' => ['/admin/security/journal', 'Journal de sécurité', 'list-details'],
+        'alerts' => ['/admin/security/alerts', 'Alertes e-mail', 'mail'],
     ]],
     'administration' => ['Paramètres', 'settings', [
+        'switches' => ['/admin/switches', 'Interrupteurs', 'adjustments'],
         'search_engine' => ['/admin/search-engine', 'Moteur de recherche', 'search'],
         'projects' => ['/admin/projects', 'Projets', 'folder'],
         'keys' => ['/admin/keys', 'Clés', 'key'],

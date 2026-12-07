@@ -294,9 +294,12 @@
         // pré-remplissage : data-fill-<nom>="valeur" → champ name="<nom>" de la fenêtre (fenêtre « Modifier »)
         Array.prototype.forEach.call(b.attributes, function (a) {
           if (a.name.indexOf('data-fill-') !== 0) { return; }
-          var f = dlg.querySelector('[name="' + a.name.slice(10) + '"]');
+          var f = dlg.querySelector('[name="' + a.name.slice(10) + '"]') || dlg.querySelector('[data-fill-as="' + a.name.slice(10) + '"]');
           if (f && f.type === 'checkbox') { f.checked = a.value === '1'; } else if (f) { f.value = a.value; }
         });
+        // titre de la fenêtre selon le bouton (ex. « Nouvel emplacement » / « Modifier l'emplacement »)
+        var head = b.getAttribute('data-dialog-heading'), h2 = dlg.querySelector('.modal-title h2');
+        if (head && h2) { h2.textContent = head; }
         if (typeof dlg.showModal === 'function') { dlg.showModal(); }
         var first = dlg.querySelector('.modal-body input:not([type=hidden]), .modal-body select');
         if (first && b.hasAttribute('data-fill-id')) { first.focus(); }

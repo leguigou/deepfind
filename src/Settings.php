@@ -139,6 +139,11 @@ final class Settings
         'log_retention_days' => '90',
         // Import
         'max_drop_percent' => '20',
+        'alert_disabled_percent' => '10',
+        'alert_drop_percent' => '10',
+        'alert_security_per_hour' => '500',
+        'alert_login_per_hour' => '10',
+        'alert_cooldown_minutes' => '60',
     ];
 
     /** Paramètres marche/arrêt (affichés sous forme d'interrupteur) */
@@ -185,9 +190,17 @@ final class Settings
         'widget_hover_image' => 'Changer d\'image au survol d\'un produit (affiche sa deuxième photo quand la souris passe dessus)',
         'widget_block_native' => 'Bloquer l\'autocomplétion d\'origine du site au clic et à la saisie dans le champ de recherche (évite que deux fenêtres s\'ouvrent)',
         'carousel_personal' => 'Carrousels personnalisés (historique du visiteur)',
-        'free_shipping_threshold' => 'Livraison offerte à partir de (€ TTC, 0 = aucun seuil) : message et choix des produits des carrousels « page panier »',
-        'log_retention_days' => 'Conservation des journaux (jours)',
-        'max_drop_percent' => 'Import bloqué si le catalogue baisse de plus de N %',
+        'free_shipping_threshold' => 'Livraison offerte à partir de',
+        'log_retention_days' => 'Conservation des journaux',
+        'max_drop_percent' => 'Bloquer l\'import si le catalogue baisse de plus de',
+    ];
+
+    /** Explication affichée sous l'intitulé (Paramètres). */
+    public const HELP = [
+        'free_shipping_threshold' => 'Message « plus que X € pour la livraison offerte » et choix des produits des carrousels « page panier ». 0 = aucun seuil.',
+        'log_searches' => 'Recherches tapées, clics et filtres : nécessaires aux statistiques et aux recherches populaires.',
+        'log_retention_days' => 'Recherches, clics et journal de sécurité plus anciens supprimés chaque nuit.',
+        'max_drop_percent' => 'Garde-fou : le catalogue en ligne reste inchangé si un import complet contient beaucoup moins de produits vendables.',
     ];
 
     /** @var array<string,string>|null */

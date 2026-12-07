@@ -29,6 +29,6 @@ Réservé à l'équipe : la marge, le score métier et les règles appliquées n
 - s'il **revient dans le flux complet**, il est **réactivé automatiquement** ;
 - une **désactivation manuelle** reste indépendante du flux.
 
-Le contrôle de sécurité de l'import (« Import bloqué si le catalogue baisse de plus de N % », 20 % par défaut) porte sur les produits vendables. Le tableau de bord compte les produits désactivés auto à part.
+Le contrôle de sécurité de l'import (« Bloquer l'import si le catalogue baisse de plus de … % » (Paramètres › Imports du catalogue), 20 % par défaut) porte sur les produits vendables. Le tableau de bord compte les produits désactivés auto à part.
 
 > Après une mise à jour qui apporte cette fonction, lancez un **import complet** : le filtre « vendable » ne s'active qu'une fois l'index reconstruit.

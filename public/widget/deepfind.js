@@ -392,6 +392,8 @@
                 return r2.json();
               });
             }
+            // moteur de recherche coupé dans l'extranet pendant la visite : on rend la main à la recherche du site
+            if (reason === 'search_disabled') { throw { searchOff: true }; }
             // refus de sécurité (IP ou plage bloquée, robot, appel hors widget)
             if (reason === 'ip_blocked' || reason === 'bad_user_agent' || reason === 'not_widget') { throw { blocked: true, retry: retry }; }
             throw { status: 403 };
@@ -410,6 +412,14 @@
       if (err && err.name === 'AbortError') { return; }
       if (id !== state.reqId) { return; }
       if (err && err.blocked) { onBlocked(err.retry); return; }
+      if (err && err.searchOff) {
+        // configuration relue à la page suivante (recherche du site d'origine) ; ici la fenêtre se ferme et ne se rouvre plus
+        retired = true;
+        searchOn = false;
+        try { close(); } catch (e) { /* fenêtre pas encore créée */ }
+        try { window.sessionStorage.removeItem(cfgKey); } catch (e) { /* stockage indisponible */ }
+        return;
+      }
       showNotice(err && err.busy ? t.busy : t.error, null);
     }).then(function () {
       if (id === state.reqId) { state.loading = false; loader.hidden = true; }
@@ -1173,6 +1183,8 @@
   // ------------------------------------------------------------------ Clic dans le champ vide (Paramètres › Widget sur le site)
   // Recherches populaires (cliquables) et premiers produits du moteur (mêmes règles qu'une recherche) ; demandés une fois par page
   var zeroCfg = false;
+  // interrupteur « Moteur de recherche » (Paramètres › Interrupteurs) : false = barre de recherche du site laissée telle quelle
+  var searchOn = true;
   var zeroData = null;
   var zeroLoading = null;
   function loadZero() {
@@ -1869,6 +1881,16 @@
   function init() {
     refreshTexts();
     applyDisplay();
+    if (!searchOn) {
+      // moteur de recherche coupé : la recherche du site reste d'origine ; popins, bannières, carrousels et notifications continuent
+      console.info('[DeepFind] moteur de recherche désactivé dans l\'extranet : la recherche du site reste inchangée');
+      pageReady = true;
+      schedulePopins();
+      startSiteBanners();
+      startCarousels();
+      startPush();
+      return;
+    }
     if (cfg.blockNative) { blockNative(); }
     syncFilterLayout();
     mobile.addEventListener('change', syncFilterLayout);
@@ -2724,7 +2746,7 @@
   function writeCfg(c) {
     if (preview) { return; } // ne pas mélanger l'aperçu avec la configuration du site
     try {
-      window.sessionStorage.setItem(cfgKey, JSON.stringify({ enabled: !!c.enabled, enter_submit: c.enter_submit !== false, enter: c.enter || null, results_url: c.results_url || '', see_all: c.see_all || 'results', block_native: c.block_native !== false, hover_image: c.hover_image !== false, focus: c.focus || false, audience: c.audience || false,
+      window.sessionStorage.setItem(cfgKey, JSON.stringify({ enabled: !!c.enabled, search: c.search !== false, enter_submit: c.enter_submit !== false, enter: c.enter || null, results_url: c.results_url || '', see_all: c.see_all || 'results', block_native: c.block_native !== false, hover_image: c.hover_image !== false, focus: c.focus || false, audience: c.audience || false,
         layer: c.layer || null, filters: c.filters || null, sorts: c.sorts || null, popins: Array.isArray(c.popins) ? c.popins : [], site_banners: Array.isArray(c.site_banners) ? c.site_banners : [],
         carousels: c.carousels === true, personal: typeof c.personal === 'string' ? c.personal : 'consent',
         journey: c.journey === true, events: c.events === true, commerce: c.commerce || false,
@@ -2752,6 +2774,7 @@
     if (c.hover_image !== undefined) { cfg.hoverImage = c.hover_image !== false; }
     // clic dans le champ vide : recherches populaires et/ou produits proposés
     if (c.focus !== undefined) { zeroCfg = c.focus && typeof c.focus === 'object' ? c.focus : false; }
+    if (c.search !== undefined) { searchOn = c.search !== false; }
     // libellés produits : définitions et style, appliqués aux cartes affichées ensuite
     if (c.labels !== undefined) { applyLabels(c.labels); }
     // popins : la liste la plus récente sert au moment de l'affichage (après le délai)

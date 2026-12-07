@@ -131,22 +131,29 @@ final class SiteBanners
             return $cached;
         }
         $list = [];
+        $slots = [];
+        foreach (SiteBannerSlots::all() as $s) {
+            $slots[$s['id']] = $s;
+        }
         foreach (self::all($lang) as $b) {
             if (self::status($b, $today) === 'live' && count($list) < self::MAX_WIDGET) {
-                $list[] = self::payload($b);
+                $list[] = self::payload($b, $slots[(int) ($b['slot_id'] ?? 0)] ?? null);
             }
         }
         $store->set($key, $list, 300);
         return $list;
     }
 
-    public static function payload(array $b): array
+    /** @param ?array $slot emplacement nommé : ses classes et son CSS s'ajoutent à ceux de la bannière */
+    public static function payload(array $b, ?array $slot = null): array
     {
+        $class = trim(($slot !== null ? 'df-slot-' . $slot['id'] . ' ' . $slot['css_class'] : '') . ' ' . $b['css_class']);
+        $css = trim(($slot['custom_css'] ?? '') . "\n" . $b['custom_css']);
         $out = [
             'id' => $b['id'], 'pages' => $b['pages'], 'home' => $b['home'], 'urls' => $b['urls'], 'exclude' => $b['exclude_urls'],
             'segments' => Segments::isEmpty($b['segments'] ?? null) ? null : $b['segments'],
             'device' => $b['device'], 'selector' => $b['selector'], 'insert' => $b['insert_mode'],
-            'class' => $b['css_class'], 'css' => $b['custom_css'], 'mode' => $b['mode'],
+            'class' => $class, 'css' => $css, 'mode' => $b['mode'],
         ];
         return $out + ($b['mode'] === 'code'
             ? ['html' => $b['html'], 'target' => $b['link_target']]

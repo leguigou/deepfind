@@ -21,6 +21,7 @@ final class Migrations
         'boost_rules' => ['pages' => 'TEXT NULL AFTER terms'],
         'product_labels' => ['starts_at' => 'DATE NULL AFTER active', 'ends_at' => 'DATE NULL AFTER starts_at'],
         'page_rules' => ['scope' => "VARCHAR(10) CHARACTER SET ascii NOT NULL DEFAULT 'both' AFTER label"],
+        'site_banner_slots' => ['css_class' => "VARCHAR(300) NOT NULL DEFAULT '' AFTER insert_mode", 'custom_css' => 'TEXT NULL AFTER css_class'],
         'site_banners' => ['slot_id' => 'INT UNSIGNED NULL AFTER device'],
         'popins' => ['min_height' => 'SMALLINT UNSIGNED NOT NULL DEFAULT 0 AFTER max_width', 'segments' => 'TEXT NULL AFTER exclude_urls'],
         'carousels' => ['card_template' => 'TEXT NULL AFTER custom_css', 'card_template_mobile' => 'TEXT NULL AFTER card_template',
@@ -91,6 +92,8 @@ final class Migrations
         'audience_day_hour', 'audience_day_hour_next', 'audience_day_hour_at',
         // notifications : clés VAPID de l'installation (la clé privée est chiffrée avec APP_SECRET)
         'push_vapid_public', 'push_vapid_private',
+        // alertes e-mail : seuils communs à tous les projets
+        'alert_disabled_percent', 'alert_drop_percent', 'alert_security_per_hour', 'alert_login_per_hour', 'alert_cooldown_minutes',
     ];
 
     /** Colonnes ENUM à élargir : table => [colonne => [valeur requise, nouvelle définition]] */

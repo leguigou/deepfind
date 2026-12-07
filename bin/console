@@ -139,6 +139,15 @@ try {
             } catch (Throwable $e) {
                 $out('supervision : ' . $e->getMessage());
             }
+            // Alertes e-mail sécurité (pic de blocages, connexions refusées), au plus toutes les 5 minutes ; ménage du journal
+            try {
+                DeepFind\Alerts\Alerts::checkSecurity();
+                if ((int) date('i') === 0) {
+                    DeepFind\Alerts\Alerts::purge();
+                }
+            } catch (Throwable $e) {
+                $out('alertes : ' . $e->getMessage());
+            }
             // Mesure d'audience : jours passés agrégés, empreintes et sels du jour supprimés ; parcours expirés supprimés
             try {
                 $n = DeepFind\Logging\Audience::aggregate();

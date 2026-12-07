@@ -15,8 +15,9 @@ final class SettingsController
     ];
 
     public const GROUPS = [
-        'Livraison offerte' => ['free_shipping_threshold'],
-        'Journaux & import' => ['log_searches', 'max_drop_percent', 'log_retention_days'],
+        'Panier' => ['free_shipping_threshold'],
+        'Journal des recherches' => ['log_searches', 'log_retention_days'],
+        'Imports du catalogue' => ['max_drop_percent'],
     ];
 
     /** Paramètres › Moteur de recherche : comportement de la barre de recherche et réglages de la recherche. */

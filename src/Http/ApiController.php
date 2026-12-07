@@ -93,6 +93,10 @@ final class ApiController
             Response::json(['error' => 'project_disabled'], 403, $cors);
             return;
         }
+        if (!\DeepFind\Features::on('search')) {
+            Response::json(['error' => 'search_disabled'], 403, $cors);
+            return;
+        }
         $req = SearchRequest::fromArray($_GET);
         $req->pageRule = \DeepFind\Rules\PageRules::match($req->lang, $req->page, 'search');
         $store = Store::get();
@@ -367,7 +371,7 @@ final class ApiController
         if ($key === null) {
             return;
         }
-        if (!\DeepFind\Project::isActive()) {
+        if (!\DeepFind\Features::on('carousels')) {
             Response::json(['carousels' => [], 'page_product' => null], 200, $cors);
             return;
         }
@@ -398,7 +402,7 @@ final class ApiController
             return;
         }
         $none = ['queries' => [], 'products' => [], 'more' => false, 'display' => 'grid', 'side' => []];
-        if (!\DeepFind\Project::isActive()) {
+        if (!\DeepFind\Features::on('search')) {
             Response::json($none, 200, $cors);
             return;
         }
@@ -479,6 +483,8 @@ final class ApiController
         }
         Response::json([
             'enabled' => \DeepFind\Project::isActive(),
+            // interrupteur « Moteur de recherche » : false = barre de recherche du site laissée telle quelle (widget 51 et plus)
+            'search' => \DeepFind\Features::on('search'),
             // visiteur bloqué plus tard (recherche refusée) : message ou widget retiré
             'blocked_display' => self::blockedDisplay(),
             // jeton du widget : renvoyé dans chaque appel (Sécurité › Contrôle du widget)
@@ -495,7 +501,7 @@ final class ApiController
             // deuxième photo du produit au survol de sa carte
             'hover_image' => Settings::int('widget_hover_image') === 1,
             // clic dans le champ vide : recherches populaires et/ou produits à demander (/api/v1/suggest), ou false
-            'focus' => \DeepFind\Widget\Suggest::widgetConfig(),
+            'focus' => \DeepFind\Features::on('search') ? \DeepFind\Widget\Suggest::widgetConfig() : false,
         ] + \DeepFind\Widget\WidgetTexts::forWidget($lang) + [
             // mesure d'audience : pages qui signalent une page vue (sans cookie, sans donnée personnelle), ou false
             'audience' => Audience::widgetConfig(),
@@ -506,18 +512,18 @@ final class ApiController
             // ajouts au panier et commandes : DeepFind.track(), et lecture du dataLayer (GA4) si activée
             'commerce' => Audience::tracks('commerce') || Journeys::enabled() ? ['datalayer' => Settings::int('audience_datalayer') === 1] : false,
             // popins en cours : le widget choisit celle de la page (adresse, appareil, fermeture mémorisée)
-            'popins' => \DeepFind\Project::isActive() ? \DeepFind\Rules\Popins::forWidget($lang) : [],
+            'popins' => \DeepFind\Features::on('popins') ? \DeepFind\Rules\Popins::forWidget($lang) : [],
             // bannières du site en ligne : le widget insère celles de la page (adresse, appareil, provenance) à leur emplacement
-            'site_banners' => \DeepFind\Project::isActive() ? \DeepFind\Rules\SiteBanners::forWidget($lang) : [],
+            'site_banners' => \DeepFind\Features::on('site_banners') ? \DeepFind\Rules\SiteBanners::forWidget($lang) : [],
             // libellés produits (« Promo », « Exclu web ») : texte, emplacement et style ; chaque produit porte les identifiants des siens
-            'labels' => \DeepFind\Project::isActive() ? \DeepFind\Rules\Labels::widgetConfig($lang) : false,
+            'labels' => \DeepFind\Features::on('labels') ? \DeepFind\Rules\Labels::widgetConfig($lang) : false,
             // notifications : invitation à s'abonner (forme, appareils, textes, style), ou false
-            'push' => \DeepFind\Push\Push::widgetConfig(),
+            'push' => \DeepFind\Features::on('push') ? \DeepFind\Push\Push::widgetConfig() : false,
             // carrousels : le widget demande ceux de la page seulement s'il en existe ; historique du visiteur (off | consent | always)
-            'carousels' => \DeepFind\Project::isActive() && \DeepFind\Rules\Carousels::active($lang) !== [],
+            'carousels' => \DeepFind\Features::on('carousels') && \DeepFind\Rules\Carousels::active($lang) !== [],
             'personal' => \DeepFind\Rules\Carousels::personalMode(),
             // panier du visiteur demandé avec les carrousels (« achetés ensemble », « aussi regardé », page panier)
-            'cart_context' => \DeepFind\Project::isActive() && \DeepFind\Rules\Carousels::needsCart($lang),
+            'cart_context' => \DeepFind\Features::on('carousels') && \DeepFind\Rules\Carousels::needsCart($lang),
             // ciblage selon la provenance : le widget envoie la provenance d'arrivée ; segment = provenance du visiteur (canal, UTM)
             'segments' => $needSeg = \DeepFind\Project::isActive() && \DeepFind\Rules\Carousels::needsSegments($lang),
             'segment' => $needSeg ? \DeepFind\Rules\Segments::describe(\DeepFind\Rules\Segments::forRequest($_GET, ClientIp::resolve($_SERVER), (string) ($_SERVER['HTTP_USER_AGENT'] ?? ''))) : null,

@@ -245,7 +245,7 @@ final class SearchService
         // Résultats personnalisés appliqués (journal des recherches → impressions) ; retiré de la réponse publique par l'API
         $out['_cr'] = $plan['ids'];
         // Bannière en haut des résultats (première page seulement)
-        $banner = $r->offset === 0 ? Banners::forQuery($r->lang, $r->q) : null;
+        $banner = $r->offset === 0 && \DeepFind\Features::on('search_banners') ? Banners::forQuery($r->lang, $r->q) : null;
         $out['banner'] = $banner ? Banners::payload($banner) : null;
         if ($internal && $banner) {
             $out['banner']['name'] = $banner['name'];

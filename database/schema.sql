@@ -648,6 +648,8 @@ CREATE TABLE IF NOT EXISTS site_banner_slots (
   note VARCHAR(300) NOT NULL DEFAULT '',
   selector VARCHAR(300) NOT NULL,
   insert_mode ENUM('append','prepend','before','after','replace') NOT NULL DEFAULT 'prepend',
+  css_class VARCHAR(300) NOT NULL DEFAULT '',
+  custom_css TEXT NULL,
   position INT UNSIGNED NOT NULL DEFAULT 0,
   created_at DATETIME NOT NULL,
   updated_at DATETIME NOT NULL,
@@ -853,3 +855,28 @@ CREATE TABLE IF NOT EXISTS push_stats (
   n INT UNSIGNED NOT NULL DEFAULT 0,
   PRIMARY KEY (project_id, day, metric)
 ) ENGINE=InnoDB DEFAULT CHARSET=ascii;
+
+-- Alertes e-mail (Sécurité › Alertes e-mail) : destinataires communs à tous les projets
+CREATE TABLE IF NOT EXISTS alert_recipients (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  email VARCHAR(190) NOT NULL,
+  name VARCHAR(120) NOT NULL DEFAULT '',
+  events TEXT NOT NULL,
+  active TINYINT(1) NOT NULL DEFAULT 1,
+  created_at DATETIME NOT NULL,
+  UNIQUE KEY uniq_email (email)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Journal des alertes envoyées (gardé 90 jours ; sert aussi au délai de répit)
+CREATE TABLE IF NOT EXISTS alert_logs (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  event VARCHAR(32) CHARACTER SET ascii NOT NULL,
+  alert_key VARCHAR(190) NOT NULL,
+  subject VARCHAR(255) NOT NULL,
+  recipients SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+  status VARCHAR(10) CHARACTER SET ascii NOT NULL,
+  error VARCHAR(500) NOT NULL DEFAULT '',
+  created_at DATETIME NOT NULL,
+  KEY idx_key (alert_key, created_at),
+  KEY idx_created (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

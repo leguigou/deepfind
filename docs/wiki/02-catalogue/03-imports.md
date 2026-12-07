@@ -38,7 +38,7 @@ Dans la fiche de chaque flux (**Flux & mapping › nom du flux**), section « Pl
 - s'il **revient dans le flux complet**, il est **réactivé automatiquement** ;
 - une **désactivation manuelle** reste indépendante du flux.
 
-Le contrôle de sécurité de l'import (« Import bloqué si le catalogue baisse de plus de N % », 20 % par défaut) porte sur les produits vendables. Le tableau de bord compte les produits désactivés auto à part.
+Le contrôle de sécurité de l'import (« Bloquer l'import si le catalogue baisse de plus de … % » (Paramètres › Imports du catalogue), 20 % par défaut) porte sur les produits vendables. Le tableau de bord compte les produits désactivés auto à part.
 
 > Après une mise à jour qui apporte cette fonction, lancez un **import complet** : le filtre « vendable » ne s'active qu'une fois l'index reconstruit.
 
@@ -55,4 +55,4 @@ Le contrôle de sécurité de l'import (« Import bloqué si le catalogue baisse
 
 ## Sécurité de l'import complet
 
-Un import complet construit un index temporaire (`<index>_tmp`), vérifie que le catalogue n'a pas baissé de plus du seuil réglé (*Paramètres*, « Import bloqué si le catalogue baisse de plus de N % »), puis bascule d'un coup. Un flux vide, tronqué ou illisible lève une erreur **avant** la bascule : la recherche du site n'est jamais vidée.
+Un import complet construit un index temporaire (`<index>_tmp`), vérifie que le catalogue n'a pas baissé de plus du seuil réglé (*Paramètres*, « Bloquer l'import si le catalogue baisse de plus de … % » (Paramètres › Imports du catalogue)), puis bascule d'un coup. Un flux vide, tronqué ou illisible lève une erreur **avant** la bascule : la recherche du site n'est jamais vidée.

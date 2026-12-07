@@ -443,7 +443,7 @@ Réservé à l'équipe : la marge, le score métier et les règles appliquées n
 - s'il **revient dans le flux complet**, il est **réactivé automatiquement** ;
 - une **désactivation manuelle** reste indépendante du flux.
 
-Le contrôle de sécurité de l'import (« Import bloqué si le catalogue baisse de plus de N % », 20 % par défaut) porte sur les produits vendables. Le tableau de bord compte les produits désactivés auto à part.
+Le contrôle de sécurité de l'import (« Bloquer l'import si le catalogue baisse de plus de … % » (Paramètres › Imports du catalogue), 20 % par défaut) porte sur les produits vendables. Le tableau de bord compte les produits désactivés auto à part.
 
 > Après une mise à jour qui apporte cette fonction, lancez un **import complet** : le filtre « vendable » ne s'active qu'une fois l'index reconstruit.
 
@@ -568,7 +568,9 @@ Un bloc par thème, une ligne par réglage (valeur par défaut rappelée) :
   - Un layer « Intégré » prend la place du bloc réglé dans le layer (sélecteur CSS) : ce bloc doit exister sur la page où il s'ouvre, sinon l'affichage « Sous la barre » est utilisé.
   - Une redirection automatique reste prioritaire ; le bouton loupe du site ouvre toujours la page de résultats ; layer supprimé : la fenêtre DeepFind reste affichée (avertissement dans Paramètres). L'état de la recherche dans l'adresse (`#df=`) ne concerne que le layer habituel.
   - Nécessite le widget `?v=45` ou plus récent (les versions antérieures suivent « page de résultats » ou « fenêtre DeepFind »).
-- **Journaux & import** : journalisation des recherches et seuil de sécurité des imports complets (propres au projet) ; **conservation des journaux** (commune à **tous les projets**, marquée « Tous les projets » : la modifier dans un projet la change partout). Elle s'applique aux recherches, clics, journal de sécurité et statistiques détaillées (termes, produits, parcours) : une durée courte (ex. 10 jours) rend incomplètes les analyses sur 30 jours.
+- En haut, des **raccourcis** vers Moteur de recherche, Score métier, Robots & limites et Alertes e-mail. Trois blocs de même hauteur : **Panier**, **Journal des recherches**, **Imports du catalogue** ; sous chaque réglage, une phrase d'explication et la valeur par défaut.
+- **Imports du catalogue** : seuil de sécurité des imports complets (propre au projet), avec un lien vers *Sécurité › Alertes e-mail*.
+- **Journal des recherches** : journalisation des recherches (propre au projet) et **conservation des journaux** (commune à **tous les projets**, marquée « Tous les projets » : la modifier dans un projet la change partout). Elle s'applique aux recherches, clics, journal de sécurité et statistiques détaillées (termes, produits, parcours) : une durée courte (ex. 10 jours) rend incomplètes les analyses sur 30 jours.
 
 ### Temps réel & charge
 
