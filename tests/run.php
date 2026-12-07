@@ -1896,13 +1896,18 @@ if ($base) {
         && $SB::find($sbIdSl, 'fr')['slot_id'] === $slId && $SB::find($sbIdSl, 'fr')['selector'] === '#contentarea' && $SB::find($sbIdSl, 'fr')['insert_mode'] === 'before'
         && $sbGone === null && str_contains(implode(' ', $sbGoneErr), 'existe plus') && array_column($SB::search('fr', 'haut de la page'), 'id') === [$sbIdSl]
         && $SL::all()[0]['used'] === 1, json_encode([$sbSl, $sbGoneErr]));
-    [$slMove] = $SL::sanitize(['name' => 'Haut de la page d\'accueil', 'selector' => '.home-top', 'insert_mode' => 'after'], $slId);
+    [$slMove] = $SL::sanitize(['name' => 'Haut de la page d\'accueil', 'selector' => '.home-top', 'insert_mode' => 'after',
+        'css_class' => 'container  mb-4 bad{class', 'custom_css' => '<style>.df-slot-x { margin: 8px 0; }</style>'], $slId);
     $SL::save($slMove, $slId);
+    $SB::save('fr', ['css_class' => 'own', 'custom_css' => '.own { color: red; }'] + $SB::find($sbIdSl, 'fr'), $sbIdSl);
     DeepFind\CacheVersion::bump();
     [, $slCfg] = $get("/api/v1/config?key=$key&lang=fr");
     $slW = array_values(array_filter($slCfg['site_banners'] ?? [], static fn ($b) => $b['id'] === $sbIdSl));
     check('emplacements : modifier l\'emplacement déplace ses bannières (fiche et widget)', $SB::find($sbIdSl, 'fr')['selector'] === '.home-top'
         && $SB::find($sbIdSl, 'fr')['insert_mode'] === 'after' && ($slW[0]['selector'] ?? '') === '.home-top' && ($slW[0]['insert'] ?? '') === 'after', json_encode($slW));
+    check('emplacements : classes et CSS de l\'emplacement ajoutés à ceux de chaque bannière (df-slot-N, CSS nettoyé, celui de la bannière après)',
+        ($slW[0]['class'] ?? '') === 'df-slot-' . $slId . ' container mb-4 own' && ($slW[0]['css'] ?? '') === ".df-slot-x { margin: 8px 0; }\n.own { color: red; }"
+        && $SL::find($slId)['css_class'] === 'container mb-4', json_encode([$slW[0]['class'] ?? null, $slW[0]['css'] ?? null, $SL::find($slId)['css_class']]));
     $slUsers = $SL::delete($slId);
     check('emplacements : suppression refusée tant qu\'une bannière l\'utilise', $slUsers === ['Par emplacement (FR)'] && $SL::find($slId) !== null);
     // copie / import : numéros propres à chaque projet → rattachement par bloc et position, sinon « Autre »

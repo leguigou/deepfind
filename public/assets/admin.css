@@ -1933,3 +1933,8 @@ dialog.ci-modal { width: min(1040px, calc(100vw - 32px)); height: calc(100vh - 4
 .sw-text strong { font-size: 15px; }
 .sw-item.sw-off { border-color: var(--danger, #e5484d); }
 .sw-item .btn { flex: none; min-width: 110px; }
+
+.sbs-style { margin-top: 6px; border: 1px dashed var(--border); border-radius: 12px; padding: 10px 14px; }
+.sbs-style summary { cursor: pointer; font-weight: 600; }
+.sbs-style[open] summary { margin-bottom: 10px; }
+.sbs-style textarea { width: 100%; }

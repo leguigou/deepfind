@@ -648,6 +648,8 @@ CREATE TABLE IF NOT EXISTS site_banner_slots (
   note VARCHAR(300) NOT NULL DEFAULT '',
   selector VARCHAR(300) NOT NULL,
   insert_mode ENUM('append','prepend','before','after','replace') NOT NULL DEFAULT 'prepend',
+  css_class VARCHAR(300) NOT NULL DEFAULT '',
+  custom_css TEXT NULL,
   position INT UNSIGNED NOT NULL DEFAULT 0,
   created_at DATETIME NOT NULL,
   updated_at DATETIME NOT NULL,

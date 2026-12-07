@@ -27,7 +27,7 @@ $insertSelect = static function (string $form, string $value): string {
 
 <div class="sbs-bar">
   <button type="button" class="btn" data-dialog-open="sbs-dialog" data-dialog-heading="Nouvel emplacement"
-    data-fill-id="" data-fill-name="" data-fill-selector="" data-fill-insert_mode="prepend" data-fill-note=""><?= admin_icon('plus') ?> Nouvel emplacement</button>
+    data-fill-id="" data-fill-name="" data-fill-selector="" data-fill-insert_mode="prepend" data-fill-note="" data-fill-css_class="" data-fill-custom_css=""><?= admin_icon('plus') ?> Nouvel emplacement</button>
 </div>
 
 <form method="post" action="<?= e(url('/admin/site-banner-slots/reorder')) ?>" data-pr-order><?= csrf_field() ?><input type="hidden" name="ids" value=""></form>
@@ -38,7 +38,8 @@ $insertSelect = static function (string $form, string $value): string {
   <?php foreach ($slots as $s): ?>
     <tr draggable="true" data-row data-id="<?= (int) $s['id'] ?>">
       <td class="ly-grip"><span class="ly-handle" title="Faire glisser pour changer l'ordre"><?= admin_icon('grip-vertical') ?></span></td>
-      <td><strong><?= e($s['name']) ?></strong></td>
+      <td><strong><?= e($s['name']) ?></strong> <small class="muted" title="Classe ajoutée aux bannières : df-slot-<?= (int) $s['id'] ?>">n° <?= (int) $s['id'] ?></small>
+        <?php if ($s['css_class'] !== '' || $s['custom_css'] !== ''): ?><br><small class="muted"><?= $s['css_class'] !== '' ? 'Classes : <code>' . e($s['css_class']) . '</code>' : '' ?><?= $s['css_class'] !== '' && $s['custom_css'] !== '' ? ' · ' : '' ?><?= $s['custom_css'] !== '' ? 'CSS personnalisé' : '' ?></small><?php endif; ?></td>
       <td><code><?= e($s['selector']) ?></code></td>
       <td><?= e(SiteBannerSlots::INSERTS[$s['insert_mode']] ?? $s['insert_mode']) ?></td>
       <td class="muted"><?= $s['note'] !== '' ? e($s['note']) : '—' ?></td>
@@ -46,7 +47,8 @@ $insertSelect = static function (string $form, string $value): string {
       <td class="actions">
         <button type="button" class="btn btn-sm btn-light" data-dialog-open="sbs-dialog" data-dialog-heading="Modifier l'emplacement"
           data-fill-id="<?= (int) $s['id'] ?>" data-fill-name="<?= e($s['name']) ?>" data-fill-selector="<?= e($s['selector']) ?>"
-          data-fill-insert_mode="<?= e($s['insert_mode']) ?>" data-fill-note="<?= e($s['note']) ?>"><?= admin_icon('pencil') ?> Modifier</button>
+          data-fill-insert_mode="<?= e($s['insert_mode']) ?>" data-fill-note="<?= e($s['note']) ?>"
+          data-fill-css_class="<?= e($s['css_class']) ?>" data-fill-custom_css="<?= e($s['custom_css']) ?>"><?= admin_icon('pencil') ?> Modifier</button>
         <form method="post" action="<?= e(url('/admin/site-banner-slots/delete')) ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $s['id'] ?>">
           <button class="btn btn-sm btn-danger" <?= $s['used'] > 0 ? 'disabled title="Utilisé par des bannières : changez-leur d\'emplacement d\'abord"' : 'title="Supprimer"' ?>
             aria-label="Supprimer" data-confirm="Supprimer l'emplacement « <?= e($s['name']) ?> » ?"><?= admin_icon('trash') ?></button></form>
@@ -75,6 +77,15 @@ $insertSelect = static function (string $form, string $value): string {
       <label>Position par rapport au bloc <?= $insertSelect('', 'prepend') ?></label>
       <label>Aide (facultatif) <input name="note" maxlength="300" placeholder="ex. Pages catégorie, au-dessus des produits">
         <small class="muted">Affichée au webmaster sous la liste de choix.</small></label>
+      <details class="sbs-style">
+        <summary>Style commun aux bannières de cet emplacement <small class="muted">(facultatif)</small></summary>
+        <label>Classe(s) CSS <input name="css_class" maxlength="300" spellcheck="false" autocomplete="off" class="mono" placeholder="ex. container mb-4">
+          <small class="muted">Classes de votre thème, séparées par des espaces : ajoutées à chaque bannière de l'emplacement, en plus des siennes.
+            Chaque bannière porte aussi <code>df-slot-N</code> (N = n° de l'emplacement, affiché dans la liste).</small></label>
+        <label>CSS personnalisé <textarea name="custom_css" rows="5" spellcheck="false" class="mono" placeholder=".df-slot-N { margin: 16px 0; border-radius: 12px; overflow: hidden; }&#10;@media (max-width: 900px) { .df-slot-N { margin: 8px 0; } }"></textarea>
+          <small class="muted">Inséré sur les pages où une bannière de l'emplacement s'affiche, avant le CSS de la bannière (qui l'emporte en cas de conflit).
+            Visez <code>.df-slot-N</code> pour ne toucher que les bannières de cet emplacement.</small></label>
+      </details>
     </div>
     <div class="modal-foot">
       <button type="button" class="btn btn-light" data-dialog-close>Annuler</button>
