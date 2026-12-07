@@ -13,6 +13,7 @@ final class Migrations
     /** table => [colonne => définition] */
     private const COLUMNS = [
         'projects' => ['active' => 'TINYINT(1) NOT NULL DEFAULT 1 AFTER index_prefix'],
+        'bot_events' => ['origin' => "VARCHAR(190) NOT NULL DEFAULT '' AFTER user_agent"],
         'alert_recipients' => ['format' => "VARCHAR(4) CHARACTER SET ascii NOT NULL DEFAULT 'html' AFTER events"],
         'api_keys' => ['project_id' => 'INT UNSIGNED NOT NULL DEFAULT 1 AFTER id',],
         'synonyms' => ['project_id' => 'INT UNSIGNED NOT NULL DEFAULT 1 AFTER id',],

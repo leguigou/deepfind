@@ -322,6 +322,7 @@ CREATE TABLE IF NOT EXISTS bot_events (
   ip_hash CHAR(16) NOT NULL,
   ip_masked VARCHAR(64) NOT NULL,
   user_agent VARCHAR(255) NOT NULL DEFAULT '',
+  origin VARCHAR(190) NOT NULL DEFAULT '',
   reason VARCHAR(32) NOT NULL,
   KEY idx_created (created_at),
   KEY idx_ip (ip_hash, created_at)

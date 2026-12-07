@@ -2622,6 +2622,17 @@ if ($base) {
     $AL::delete($alId);
     DeepFind\Db::exec('DELETE FROM alert_logs');
 
+    // Journal de sécurité : quel robot, quel mot refusé, quel site d'origine
+    $UA = DeepFind\Security\UserAgents::class;
+    $uaMeta = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 (compatible; meta-externalagent/1.1; +https://developers.facebook.com/docs/sharing/webmasters/crawler)';
+    $uaHuman = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36';
+    $_SERVER['HTTP_REFERER'] = 'https://recette.example.com/produits?x=1';
+    $uaOrigin = $UA::origin();
+    unset($_SERVER['HTTP_REFERER']);
+    check('journal de sécurité : robot reconnu (Meta), mot refusé trouvé, navigateur ordinaire non signalé, site d\'origine',
+        str_starts_with($UA::name($uaMeta), 'Meta') && $UA::matched($uaMeta) === 'crawl' && $UA::name($uaHuman) === 'Navigateur' && $UA::matched($uaHuman) === ''
+        && $UA::name('') === 'User-agent vide' && $uaOrigin === 'recette.example.com' && $UA::origin() === '', $UA::matched($uaMeta) . ' ' . $uaOrigin);
+
     [$c, $d] = $get('/api/v1/health');
     check('API : santé', $c === 200 && $d['status'] === 'ok');
 }
