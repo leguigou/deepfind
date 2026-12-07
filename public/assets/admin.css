@@ -1987,3 +1987,21 @@ dialog.ci-modal { width: min(1040px, calc(100vw - 32px)); height: calc(100vh - 4
 .sj-who, .sj-from { min-width: 0; }
 .sj-ua-short { max-width: 340px; }
 @media (max-width: 600px) { .sj-ua-short { max-width: 180px; } }
+
+/* Historique des imports : fichiers gardés, comparaison */
+.imp-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 10px; }
+.imports-table td .btn-sm + .btn-sm { margin-left: 4px; }
+.ic-pick { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.ic-pick label { flex: 1 1 260px; }
+.ic-arrow { font-size: 20px; color: var(--muted); padding-bottom: 8px; }
+.ic-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 16px 0 6px; }
+.ic-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.ic-chip { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 13px; text-decoration: none; }
+.ic-chip:hover { text-decoration: none; border-color: var(--accent); }
+.ic-chip.on { outline: 2px solid var(--accent); }
+.ic-chip.ic-gone strong, .ic-chip.ic-rejected strong { color: var(--ko); }
+.ic-chip.ic-out_of_stock strong, .ic-chip.ic-price strong { color: var(--warn); }
+.ic-chip.ic-back strong, .ic-chip.ic-new strong { color: var(--ok); }
+.ic-group { margin-top: 18px; }
+.ic-group-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.ic-group-head h2 { margin: 0; }

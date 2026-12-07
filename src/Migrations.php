@@ -96,6 +96,8 @@ final class Migrations
         'push_vapid_public', 'push_vapid_private',
         // alertes e-mail : seuils communs à tous les projets
         'alert_disabled_percent', 'alert_drop_percent', 'alert_security_per_hour', 'alert_login_per_hour', 'alert_cooldown_minutes',
+        // historique des fichiers d'import (dossier var/imports commun)
+        'import_archive_days',
     ];
 
     /** Colonnes ENUM à élargir : table => [colonne => [valeur requise, nouvelle définition]] */

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace DeepFind\Admin;
 
 use DeepFind\Db;
+use DeepFind\Import\ImportArchive;
 use DeepFind\Import\FeedFetcher;
 use DeepFind\Import\Importer;
 use DeepFind\Import\Mapper;
@@ -325,5 +326,93 @@ final class SourcesController
         }
         $run['report_data'] = json_decode((string) $run['report'], true) ?: [];
         View::render('import_view', ['active' => 'imports', 'run' => $run], 'Import #' . $run['id']);
+    }
+
+    /** Import du projet courant (avec sa source), ou null. */
+    private static function run(int $id): ?array
+    {
+        return Db::one('SELECT r.*, s.code, s.kind, s.lang FROM import_runs r JOIN sources s ON s.id = r.source_id WHERE r.id = ? AND s.project_id = ?', [$id, \DeepFind\Project::id()]);
+    }
+
+    /** Téléchargement d'un fichier gardé : flux reçu (XML décompressé) ou liste des produits (CSV « ; »). */
+    public function importFile(): void
+    {
+        $run = self::run((int) ($_GET['id'] ?? 0));
+        $what = (string) ($_GET['what'] ?? 'feed');
+        $path = $run === null ? '' : ($what === 'list' ? ImportArchive::listPath((int) $run['id']) : ImportArchive::feedPath((int) $run['id']));
+        if ($run === null || !is_file($path)) {
+            Auth::flash('error', 'Fichier introuvable : il a peut-être été supprimé après la durée de conservation.');
+            App::back('/admin/imports');
+            return;
+        }
+        session_write_close();
+        $name = preg_replace('/[^a-z0-9_\-]/i', '_', (string) $run['code']) . '-import-' . (int) $run['id'] . '-' . date('Ymd-Hi', strtotime((string) $run['created_at']));
+        if ($what !== 'list') {
+            header('Content-Type: application/xml; charset=utf-8');
+            header('Content-Disposition: attachment; filename="' . $name . '.xml"');
+            readgzfile($path);
+            return;
+        }
+        header('Content-Type: text/csv; charset=utf-8');
+        header('Content-Disposition: attachment; filename="' . $name . '-produits.csv"');
+        $out = fopen('php://output', 'wb');
+        fwrite($out, "\xEF\xBB\xBF");
+        fputcsv($out, ['SKU', 'Nom', 'Marque', 'Prix', 'En stock', 'Statut', 'Motif', 'URL', 'Catégorie'], ';', '"', '');
+        foreach (ImportArchive::rows((int) $run['id']) as $r) {
+            fputcsv($out, [$r['sku'], $r['name'], $r['brand'], $r['price'] !== '' ? str_replace('.', ',', $r['price']) : '',
+                $r['in_stock'] === '' ? '' : ($r['in_stock'] === '1' ? 'oui' : 'non'), ImportArchive::STATUS[$r['status']] ?? $r['status'], $r['reason'], $r['url'], $r['category']], ';', '"', '');
+        }
+        fclose($out);
+    }
+
+    /** Comparaison de deux imports gardés (produits disparus, rejetés, hors stock…), page ou export CSV « ; ». */
+    public function importCompare(): void
+    {
+        $kept = [];
+        foreach (Db::all("SELECT r.id, r.type, r.status, r.created_at, r.items_indexed, s.code FROM import_runs r JOIN sources s ON s.id = r.source_id
+                          WHERE s.project_id = ? AND s.kind = 'products' AND r.type IN ('full','delta') AND r.status <> 'failed' ORDER BY r.id DESC LIMIT 500", [\DeepFind\Project::id()]) as $r) {
+            if (is_file(ImportArchive::listPath((int) $r['id']))) {
+                $kept[(int) $r['id']] = $r;
+            }
+        }
+        $b = (int) ($_GET['b'] ?? 0);
+        $a = (int) ($_GET['a'] ?? 0);
+        $fulls = array_values(array_filter($kept, static fn ($r) => $r['type'] === 'full'));
+        if (!isset($kept[$b])) {
+            $b = (int) ($fulls[0]['id'] ?? 0);
+        }
+        if (!isset($kept[$a])) {
+            // par défaut : l'import complet précédent de la même source
+            foreach ($fulls as $r) {
+                if ($r['id'] < $b && $r['code'] === ($kept[$b]['code'] ?? '')) {
+                    $a = (int) $r['id'];
+                    break;
+                }
+            }
+        }
+        if ($a > $b) {
+            [$a, $b] = [$b, $a];
+        }
+        $diff = isset($kept[$a], $kept[$b]) && $a !== $b ? ImportArchive::compare($a, $b) : null;
+        $group = (string) ($_GET['group'] ?? '');
+        if ($diff !== null && isset($_GET['csv'])) {
+            session_write_close();
+            header('Content-Type: text/csv; charset=utf-8');
+            header('Content-Disposition: attachment; filename="comparaison-import-' . $a . '-' . $b . ($group !== '' ? '-' . preg_replace('/[^a-z_]/', '', $group) : '') . '.csv"');
+            $out = fopen('php://output', 'wb');
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, ['Changement', 'SKU', 'Nom', 'Marque', 'Import #' . $a, 'Import #' . $b, 'URL', 'Catégorie'], ';', '"', '');
+            foreach ($diff as $g => $rows) {
+                if ($group !== '' && $g !== $group) {
+                    continue;
+                }
+                foreach ($rows as $r) {
+                    fputcsv($out, [ImportArchive::GROUPS[$g][0], $r['sku'], $r['name'], $r['brand'], $r['before'], $r['after'], $r['url'], $r['category']], ';', '"', '');
+                }
+            }
+            fclose($out);
+            return;
+        }
+        View::render('import_compare', ['active' => 'imports', 'kept' => $kept, 'a' => $a, 'b' => $b, 'diff' => $diff, 'group' => $group], 'Comparer deux imports');
     }
 }

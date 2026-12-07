@@ -899,6 +899,22 @@ if ($base) {
     [, $pubMan] = $get("/api/v1/search?key=$key&q=" . rawurlencode('seac x-vision') . "&limit=48");
     check('flux complet : produit revenu réactivé automatiquement (écart +1)', ($rep2['reactivated'] ?? 0) === 1 && ($rep2['auto_disabled'] ?? -1) === 0
         && in_array($gone, array_column($pubBack['products'] ?? [], 'sku'), true), json_encode($rep2));
+    // historique : flux et liste des produits gardés, comparaison de deux imports
+    $IA = DeepFind\Import\ImportArchive::class;
+    $iaF1 = $IA::files((int) $r1['id']);
+    $iaRows = iterator_to_array($IA::rows((int) $r2['id']), false);
+    $iaCmp = $IA::compare((int) $r2['id'], (int) $r1['id']);
+    $iaBack = $IA::compare((int) $r1['id'], (int) $r2['id']);
+    check('historique des imports : flux compressé et liste des produits gardés, disparus / nouveaux entre deux fichiers',
+        $iaF1['feed'] > 0 && $iaF1['list'] > 0 && str_contains((string) gzdecode((string) file_get_contents($IA::feedPath((int) $r1['id']))), '<product>')
+        && count($iaRows) === (int) $r2['items_read'] && in_array($gone, array_column($iaRows, 'sku'), true)
+        && array_column($iaCmp['gone'], 'sku') === [$gone] && $iaCmp['new'] === [] && in_array($gone, array_column($iaBack['new'], 'sku'), true) && $iaBack['gone'] === [],
+        json_encode([$iaF1, count($iaRows), $r2['items_read'], array_column($iaCmp['gone'], 'sku'), count($iaCmp['new'])]));
+    DeepFind\Settings::set('import_archive_days', '0');
+    $IA::purge();
+    $iaF0 = $IA::files((int) $r1['id']);
+    DeepFind\Settings::set('import_archive_days', '5');
+    check('historique des imports : conservation à 0 = fichiers supprimés', $iaF0 === ['feed' => null, 'list' => null]);
     check('flux complet : produit désactivé à la main non réactivé par le flux', !in_array($manual, array_column($pubMan['products'] ?? [], 'sku'), true));
     DeepFind\Db::exec("DELETE FROM query_rules WHERE query = '*' AND sku = ?", [$manual]);
     DeepFind\Rules\RulesRepository::bumpVersion();

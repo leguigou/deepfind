@@ -1,3 +1,7 @@
+<div class="imp-actions">
+  <a class="btn" href="<?= e(url('/admin/imports/compare')) ?>"><?= admin_icon('file-search') ?> Comparer deux imports</a>
+  <span class="muted small">Fichiers gardés <?= \DeepFind\Import\ImportArchive::days() ?> jour(s) sur le serveur (<a href="<?= e(url('/admin/settings')) ?>">Paramètres › Imports du catalogue</a>).</span>
+</div>
 <p class="muted">Lancement manuel : <a href="<?= e(url('/admin/sources')) ?>">Flux &amp; mapping</a> › « Import complet » ou « Delta ». Les imports sont traités en arrière-plan par le worker ; l'avancement se met à jour tout seul.</p>
 <?php
 // Durée de traitement (début → fin) ; écart avec l'import complet précédent (produits ajoutés / réactivés en vert, désactivés auto en rouge)
@@ -26,7 +30,7 @@ $pager = static function () use ($page, $pages, $total, $perPage): string {
 <div class="table-scroll">
 <table class="table imports-table">
   <thead><tr><th>#</th><th>Source</th><th>Type</th><th>Déclencheur</th><th>Statut</th><th>Début</th><th>Fin</th><th class="num">Durée</th>
-    <th class="num">Lus</th><th class="num">Indexés</th><th class="num">Rejetés</th><th class="num" title="Par rapport à l'import complet précédent : produits ajoutés ou réactivés (vert), désactivés auto car absents du flux (rouge)">Écart</th><th>Message</th></tr></thead>
+    <th class="num">Lus</th><th class="num">Indexés</th><th class="num">Rejetés</th><th class="num" title="Par rapport à l'import complet précédent : produits ajoutés ou réactivés (vert), désactivés auto car absents du flux (rouge)">Écart</th><th>Fichiers</th><th>Message</th></tr></thead>
   <tbody>
   <?php foreach ($runs as $r): $rep = json_decode((string) ($r['report'] ?? ''), true) ?: []; $pg = \DeepFind\Import\Progress::of($r); ?>
     <tr>
@@ -47,10 +51,14 @@ $pager = static function () use ($page, $pages, $total, $perPage): string {
         <span class="diff" title="<?= e(sprintf('%d nouveau(x), %d réactivé(s), %d désactivé(s) auto', (int) ($rep['added'] ?? 0), (int) ($rep['reactivated'] ?? 0), $minus)) ?>">
           <?= $plus ? '<span class="diff-plus">+' . fmt_n($plus) . '</span>' : '' ?><?= $minus ? '<span class="diff-minus">−' . fmt_n($minus) . '</span>' : '' ?><?= !$plus && !$minus ? '<span class="muted">0</span>' : '' ?></span>
       <?php else: ?><span class="muted">—</span><?php endif; ?></td>
+      <td class="nowrap"><?php $af = \DeepFind\Import\ImportArchive::files((int) $r['id']); ?>
+        <?php if ($af['feed'] !== null): ?><a class="btn btn-sm btn-light" href="<?= e(url('/admin/imports/file', ['id' => $r['id']])) ?>" title="Flux reçu (XML)"><?= admin_icon('download') ?> XML</a><?php endif; ?>
+        <?php if ($af['list'] !== null): ?><a class="btn btn-sm btn-light" href="<?= e(url('/admin/imports/file', ['id' => $r['id'], 'what' => 'list'])) ?>" title="Liste des produits de l'import (CSV, séparateur ;)"><?= admin_icon('download') ?> CSV</a><?php endif; ?>
+        <?php if ($af['feed'] === null && $af['list'] === null): ?><span class="muted">—</span><?php endif; ?></td>
       <td class="ellipsis"><?= e($r['message']) ?></td>
     </tr>
   <?php endforeach; ?>
-  <?php if (!$runs): ?><tr><td colspan="13" class="muted">Aucun import.</td></tr><?php endif; ?>
+  <?php if (!$runs): ?><tr><td colspan="14" class="muted">Aucun import.</td></tr><?php endif; ?>
   </tbody>
 </table>
 </div>

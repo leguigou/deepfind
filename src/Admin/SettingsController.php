@@ -17,7 +17,7 @@ final class SettingsController
     public const GROUPS = [
         'Panier' => ['free_shipping_threshold'],
         'Journal des recherches' => ['log_searches', 'log_retention_days'],
-        'Imports du catalogue' => ['max_drop_percent'],
+        'Imports du catalogue' => ['max_drop_percent', 'import_archive_days'],
     ];
 
     /** Paramètres › Moteur de recherche : comportement de la barre de recherche et réglages de la recherche. */

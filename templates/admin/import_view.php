@@ -1,5 +1,12 @@
 <?php $rep = $run['report_data']; ?>
 <p><a href="<?= e(url('/admin/imports')) ?>">← Historique</a></p>
+<?php $af = \DeepFind\Import\ImportArchive::files((int) $run['id']); if ($af['feed'] !== null || $af['list'] !== null): ?>
+<div class="imp-actions">
+  <?php if ($af['feed'] !== null): ?><a class="btn btn-light" href="<?= e(url('/admin/imports/file', ['id' => $run['id']])) ?>"><?= admin_icon('download') ?> Flux reçu (XML)</a><?php endif; ?>
+  <?php if ($af['list'] !== null): ?><a class="btn btn-light" href="<?= e(url('/admin/imports/file', ['id' => $run['id'], 'what' => 'list'])) ?>"><?= admin_icon('download') ?> Liste des produits (CSV)</a>
+    <a class="btn" href="<?= e(url('/admin/imports/compare', ['b' => $run['id']])) ?>"><?= admin_icon('file-search') ?> Comparer avec l'import précédent</a><?php endif; ?>
+</div>
+<?php endif; ?>
 <?php $pg = \DeepFind\Import\Progress::of($run); ?>
 <div class="card prog-big" <?= $pg['active'] ? 'data-run-progress="' . (int) $run['id'] . '"' : '' ?>>
   <div class="prog-head">

@@ -42,6 +42,23 @@ Le contrôle de sécurité de l'import (« Bloquer l'import si le catalogue bais
 
 > Après une mise à jour qui apporte cette fonction, lancez un **import complet** : le filtre « vendable » ne s'active qu'une fois l'index reconstruit.
 
+## Historique des fichiers : consulter, télécharger, comparer
+
+Chaque import garde sur le serveur, pendant **5 jours** par défaut (**Paramètres › Imports du catalogue › Garder les fichiers d'import**, de 0 à 90 jours, commun à tous les projets) :
+- le **flux reçu**, compressé ; il se télécharge en XML ;
+- la **liste des produits** de l'import (SKU, nom, marque, prix, stock, statut : indexé, rejeté avec son motif, exclu par le mapping ; pour un delta : mis à jour ou supprimé).
+
+Dans **Catalogues › Imports** :
+- la colonne **Fichiers** propose **XML** (flux) et **CSV** (liste des produits) ; on les retrouve aussi en haut de la fiche d'un import ;
+- **Comparer deux imports** : choisissez le premier fichier (avant) et le second (après). Les produits sont classés en **Disparus du flux**, **Rejetés ou exclus**, **Passés hors stock**, **Prix modifié**, **De retour** et **Nouveaux**, avec l'état dans chaque fichier ;
+- **Exporter en CSV** (tout, ou une seule catégorie) : séparateur point-virgule, s'ouvre directement dans Excel.
+
+Comparez de préférence deux **imports complets de la même source** : un delta ne contient que les produits modifiés. Les imports en échec n'apparaissent pas dans la comparaison. À 0 jour, plus rien n'est gardé et les fichiers existants sont supprimés au prochain import.
+
+**Remettre en ligne un produit disparu** : il se réactive tout seul dès qu'il revient dans un import complet. Corrigez donc le flux (ou le produit dans le site marchand : activé, en stock, prix renseigné), puis relancez un import complet. La comparaison sert à repérer les produits concernés.
+
+> Place disque : le flux est gardé compressé (souvent 5 à 10 fois plus petit). Pour un flux de 300 Mo importé toutes les heures, comptez de l'ordre de quelques Go sur 5 jours : ajustez la durée si besoin et vérifiez l'espace disponible avec le service informatique.
+
 ## Premier import
 
 1. Connectez-vous à `https://search.example.com/admin` (votre `APP_URL` suivi de `/admin`) avec le jeton `ADMIN_TOKEN`.
