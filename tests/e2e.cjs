@@ -1123,7 +1123,7 @@ fs.mkdirSync(OUT, { recursive: true });
   await page.press('.br-cond .tag-input input.br-text', 'Enter');
   await Promise.all([page.waitForNavigation(), page.click('.cr-foot button.btn:not(.lv-open)')]);
   check('fiches : « Supprimer » aligné avec « Enregistrer » (filtre par page)', await deleteAligned());
-  check('filtres par page : « contient » proposé, enregistré et réaffiché', lopOptions.join(',') === 'in,not_in,contains,not_contains'
+  check('filtres par page : « contient » proposé, enregistré et réaffiché', lopOptions.join(',') === 'in,not_in,contains,not_contains,empty,not_empty'
     && (await page.textContent('body')).includes('Filtre « Règle contient » enregistré') && await page.inputValue('.br-cond select.br-op') === 'contains'
     && (await page.textContent('.br-cond .tag-input')).includes('ress'));
   page.once('dialog', () => {});

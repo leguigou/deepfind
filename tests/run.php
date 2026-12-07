@@ -1039,6 +1039,19 @@ if ($base) {
     DeepFind\Project::use($prodId);
     check('sauvegarde : restauration', DeepFind\Settings::get('matching_mode') === 'exact_then_approx'
         && DeepFind\Db::value("SELECT COUNT(*) FROM redirections WHERE project_id = ? AND terms LIKE '%bonjour test%'", [$prodId]) == 0);
+    DeepFind\Rules\Labels::setInset('fr', 0);
+    $snapLb = DeepFind\ConfigTransfer::snapshot($prodId, 'marge libellés');
+    DeepFind\Rules\Labels::setInset('fr', 12);
+    $lbRestoreErr = '';
+    try {
+        DeepFind\ConfigTransfer::restore($snapLb, $prodId);
+    } catch (\Throwable $e) {
+        $lbRestoreErr = $e->getMessage();
+    }
+    DeepFind\Project::use($testId);
+    DeepFind\Project::use($prodId);
+    check('sauvegarde : marge des libellés sauvegardée et restaurée', $lbRestoreErr === '' && DeepFind\Rules\Labels::inset('fr') === 0, $lbRestoreErr);
+    DeepFind\Rules\Labels::setInset('fr', 6);
     file_put_contents(APP_ROOT . '/tests/_tmp/test_project', $testId . ' ' . $testKey);
 
     // ================================================================ Importer une configuration (fichier JSON, en tout ou en partie)

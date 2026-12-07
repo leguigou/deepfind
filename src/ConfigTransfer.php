@@ -164,7 +164,7 @@ final class ConfigTransfer
                 foreach ((array) $data['labels'] as $row) {
                     Db::insert('product_labels', ['project_id' => $to] + $row);
                 }
-                Db::exec("DELETE FROM project_settings WHERE project_id = ? AND name LIKE 'labels\\_max\\_%'", [$to]);
+                Db::exec("DELETE FROM project_settings WHERE project_id = ? AND (name LIKE 'labels\\_max\\_%' OR name LIKE 'labels\\_inset\\_%')", [$to]);
                 foreach ((array) ($data['labels_max'] ?? []) as $n => $v) {
                     if (preg_match('/^labels_(max|inset)_[a-z]{2}$/', (string) $n)) {
                         Db::exec('INSERT INTO project_settings (project_id, name, value) VALUES (?, ?, ?)', [$to, $n, (string) $v]);

@@ -303,8 +303,16 @@
           .catch(function () { if (seq === samplesSeq) { showMatched(); } });
       }, 500);
     }
-    ['change', 'input'].forEach(function (t) { condsBox.addEventListener(t, refreshSamples); });
-    condsBox.addEventListener('click', function (ev) { if (ev.target.closest('button, input, label')) { refreshSamples(); } });
+    // phase de capture : les listes à cocher arrêtent la propagation des clics ; on ne relance que si les conditions ont changé
+    var lastSig = JSON.stringify(currentConds());
+    function maybeRefresh() {
+      setTimeout(function () {
+        var sig = JSON.stringify(currentConds());
+        if (sig !== lastSig) { lastSig = sig; refreshSamples(); }
+      }, 0);
+    }
+    ['change', 'input', 'click', 'keyup'].forEach(function (t) { condsBox.addEventListener(t, maybeRefresh, true); });
+    q('[data-add-cond]').addEventListener('click', maybeRefresh);
     form.querySelectorAll('input[name=lb_match]').forEach(function (r) { r.addEventListener('change', refreshSamples); });
     f('text').addEventListener('input', function () { if (/\{[a-z0-9_]+/i.test(f('text').value)) { refreshSamples(); } });
     if (varBtn) { varBtn.addEventListener('click', refreshSamples); }
