@@ -53,6 +53,7 @@ Le serveur renvoie **toujours le dernier fichier** du widget, quel que soit le n
 | 53 | **Bannières du site** : si le thème reconstruit le bloc après le chargement (la bannière disparaît puis revient sans image), la bannière d'origine est remise aussitôt à sa place pendant 15 s : plus de clignotement |
 | 54 | **Libellés produits** : variables du flux dans le texte (`{bon_achat}`, `{marque|majuscules}`…), remplacées pour chaque produit |
 | 55 | **Libellés produits** : marge autour des libellés réglable (0 = alignés sur la marque et le nom du produit) |
+| 56 | **Libellés produits** : la marge autour des libellés s'applique quel que soit l'ordre de chargement des styles sur le site |
 
 ## Nouveautés récentes (extranet)
 
