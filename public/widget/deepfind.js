@@ -2386,12 +2386,38 @@
     }, { threshold: [0.5] });
     io.observe(box);
   }
+  // Bannière prête à afficher : images chargées et feuille de style du widget appliquée (3 s au plus). Insérée avant,
+  // elle apparaîtrait d'abord vide ou à la taille brute de l'image, puis se redimensionnerait (effet de clignotement).
+  function whenBannerReady(box, done) {
+    var called = false;
+    var go = function () { if (!called) { called = true; done(); } };
+    var waits = Array.prototype.map.call(box.querySelectorAll('img'), function (img) {
+      if (img.complete && img.naturalWidth) { return Promise.resolve(); }
+      return img.decode ? img.decode().catch(function () { /* image en erreur : affichée quand même */ })
+        : new Promise(function (r) { img.onload = img.onerror = r; });
+    });
+    // feuille du widget : celle ajoutée par le widget, ou déjà présente dans la page
+    var sheet = css.isConnected ? css : document.querySelector('link[href*="/widget/deepfind.css"]');
+    if (sheet && !sheet.sheet) {
+      waits.push(new Promise(function (r) { sheet.addEventListener('load', r); sheet.addEventListener('error', r); }));
+    }
+    if (!window.Promise || !waits.length) { go(); return; }
+    Promise.all(waits).then(go, go);
+    setTimeout(go, 3000);
+  }
   function placeSiteBanner(b) {
     var find = function () { try { return document.querySelector(b.selector); } catch (e) { return null; } };
     var put = function (target) {
       if (document.querySelector('[data-df-site-banner="' + b.id + '"]')) { return; }
       var box = renderSiteBanner(b);
       if (!box) { return; }
+      whenBannerReady(box, function () { insertSiteBanner(b, target, box); });
+    };
+    var insertSiteBanner = function (b2, target, box) {
+      if (!target.isConnected || document.querySelector('[data-df-site-banner="' + b.id + '"]')) {
+        target = find();
+        if (!target || document.querySelector('[data-df-site-banner="' + b.id + '"]')) { return; }
+      }
       var mode = { append: 1, prepend: 1, before: 1, after: 1, replace: 1 }[b.insert] ? b.insert : 'prepend';
       // bannière précédente au même emplacement : la suivante se place juste après (ordre de la liste)
       var marks = target.__dfSiteBanners || (target.__dfSiteBanners = {});
@@ -2403,7 +2429,7 @@
       else if (mode === 'replace') { target.textContent = ''; target.appendChild(box); }
       else { target.appendChild(box); }
       marks[mode] = box;
-      watchSiteBanner(b, box);
+      watchSiteBanner(b2, box);
     };
     var target = find();
     if (target) { put(target); return; }
