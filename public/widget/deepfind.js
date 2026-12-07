@@ -130,7 +130,7 @@
   // ------------------------------------------------------------------ Feuille de style
   var css = document.createElement('link');
   css.rel = 'stylesheet';
-  css.href = base + '/widget/deepfind.css?v=42'; // ajoutée seulement si le projet est actif (voir démarrage en bas)
+  css.href = base + '/widget/deepfind.css?v=44'; // ajoutée seulement si le projet est actif (voir démarrage en bas)
 
   // ------------------------------------------------------------------ Utilitaires DOM
   function el(tag, cls, text) {
@@ -1799,6 +1799,11 @@
     // Clic sur le fond sombre : ferme la fenêtre sans déclencher ce qui se trouve dessous
     backdrop.addEventListener('mousedown', function (ev) { ev.preventDefault(); dismiss(ev); });
     backdrop.addEventListener('click', function (ev) { ev.preventDefault(); ev.stopPropagation(); });
+    // Gestes du doigt dans la fenêtre : gardés pour le widget. Certains thèmes bloquent le défilement au doigt de toute la page
+    // (menu, carrousel, verrouillage du défilement) : sans cela, le slider et les listes de la fenêtre ne défilent plus au doigt.
+    ['touchstart', 'touchmove', 'touchend'].forEach(function (type) {
+      overlay.addEventListener(type, function (ev) { ev.stopPropagation(); }, { passive: true });
+    });
     document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { dismiss(ev); } });
     window.addEventListener('resize', function () { if (!overlay.hidden) { position(); placeClose(); } });
     tgStock.input.addEventListener('change', function () { search(false); });
