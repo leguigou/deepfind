@@ -34,7 +34,7 @@ $condText = static function (array $rule) {
       </td>
       <td><a href="<?= e(url('/admin/page-rules/edit', ['id' => $r['id']])) ?>"><strong><?= e($r['name']) ?></strong></a></td>
       <td><div class="chips"><?php foreach ($r['urls'] as $u): ?><span class="chip"><span class="muted"><?= e(PageRules::URL_OPS[$u['match']] ?? $u['match']) ?></span> <?= e($u['text']) ?></span><?php endforeach; ?></div></td>
-      <td><?= e($actionLabels[$r['action']] ?? $r['action']) ?><?php if ($r['action'] === 'prefilter'): ?><br><small class="muted">bandeau « <?= e($r['label'] !== '' ? $r['label'] : $r['name']) ?> ✕ »</small><?php endif; ?></td>
+      <td><?= e($actionLabels[$r['action']] ?? $r['action']) ?><?php if ($r['action'] === 'prefilter'): ?><br><small class="muted">bandeau « <?= e($r['label'] !== '' ? $r['label'] : $r['name']) ?> ✕ »</small><?php endif; ?><?php if (($r['scope'] ?? 'both') !== 'both'): ?><br><small class="muted"><?= $r['scope'] === 'initial' ? 'à l\'ouverture seulement' : 'pendant la recherche seulement' ?></small><?php endif; ?></td>
       <td><small><?= e($condText($r)) ?></small></td>
       <td class="actions">
         <a class="btn btn-sm btn-light" href="<?= e(url('/admin/page-rules/edit', ['id' => $r['id']])) ?>">Modifier</a>

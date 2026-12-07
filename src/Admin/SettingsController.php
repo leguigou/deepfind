@@ -105,6 +105,11 @@ final class SettingsController
         $display = (string) ($_POST['widget_focus_display'] ?? 'grid');
         Settings::set('widget_focus_display', isset(\DeepFind\Widget\Suggest::DISPLAYS[$display]) ? $display : 'grid');
         Settings::set('widget_focus_page_rule', ($_POST['widget_focus_page_rule'] ?? '0') === '1' ? '1' : '0');
+        // dernières recherches du visiteur en pastilles au-dessus des produits (0 = non)
+        if (array_key_exists('widget_focus_recent_top_on', $_POST)) {
+            $rt = ($_POST['widget_focus_recent_top_on'] ?? '0') === '1' ? max(1, (int) ($_POST['widget_focus_recent_top'] ?? 5)) : 0;
+            Settings::set('widget_focus_recent_top', (string) min(\DeepFind\Widget\Suggest::SIDE_MAX_RECENT, $rt));
+        }
         // colonne de gauche : blocs dans l'ordre de la page (flèches ↑ ↓)
         if (isset($_POST['side_type']) && is_array($_POST['side_type'])) {
             $blocks = [];

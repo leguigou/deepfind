@@ -35,6 +35,10 @@ use DeepFind\Rules\PageRules;
       <label class="pr-label" data-label-row>Texte du bandeau dans le widget
         <input data-f="label" maxlength="100" placeholder="ex. Nautisme (vide : nom du filtre)">
         <small class="muted">Affiché sous la forme « Résultats limités à <strong>Nautisme ✕</strong> » ; un clic sur ✕ élargit la recherche à tout le catalogue.</small></label>
+      <p class="pr-scope-title"><strong>Quand ?</strong></p>
+      <?php foreach (PageRules::SCOPES as $v => $label): ?>
+        <label class="check"><input type="radio" name="pr_scope" value="<?= e($v) ?>"><span><?= e($label) ?></span></label>
+      <?php endforeach; ?>
     </div>
 
     <div class="cr-section" data-rule-root>

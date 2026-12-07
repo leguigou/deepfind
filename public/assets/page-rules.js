@@ -94,6 +94,8 @@
     var act = form.querySelector('input[name=pr_action][value="' + (rule.action || 'prefilter') + '"]');
     if (act) { act.checked = true; }
     form.querySelectorAll('input[name=pr_action]').forEach(function (r) { r.addEventListener('change', syncAction); });
+    var scope = form.querySelector('input[name=pr_scope][value="' + (rule.scope || 'both') + '"]');
+    if (scope) { scope.checked = true; }
     syncAction();
 
     // Conditions produits (est / n'est pas, prix…) : même éditeur que les résultats personnalisés
@@ -140,7 +142,8 @@
       if (problem) { ev.preventDefault(); ui.alert(problem); return; }
       form.querySelector('input[name=payload]').value = JSON.stringify({
         id: rule.id || 0, name: f('name').value, active: f('active').checked, urls: urls,
-        action: form.querySelector('input[name=pr_action]:checked').value, label: f('label').value,
+        action: form.querySelector('input[name=pr_action]:checked').value,
+        scope: (form.querySelector('input[name=pr_scope]:checked') || {}).value || 'both', label: f('label').value,
         match: form.querySelector('input[name=pr_match]:checked').value, conditions: list
       });
     });

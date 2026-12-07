@@ -27,7 +27,7 @@ final class PageRulesController
             App::back('/admin/page-rules');
             return;
         }
-        $rule ??= ['id' => 0, 'name' => '', 'active' => true, 'urls' => [['match' => 'contains', 'text' => '']], 'action' => 'prefilter',
+        $rule ??= ['id' => 0, 'name' => '', 'active' => true, 'urls' => [['match' => 'contains', 'text' => '']], 'action' => 'prefilter', 'scope' => 'both',
             'label' => '', 'match_all' => true, 'conditions' => []];
         $fields = [];
         foreach (CustomResults::fields($lang) as $code => [$label, $type]) {

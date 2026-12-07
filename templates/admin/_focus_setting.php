@@ -20,6 +20,7 @@ $fqPreview = $fqMode === 'auto' ? Suggest::popular(\DeepFind\Admin\Auth::lang(),
 $fqDays = Suggest::queryDays();
 $fqMin = Suggest::queryMinVisitors();
 $fqExclude = Settings::get('widget_focus_queries_exclude');
+$fqRecentTop = Suggest::recentTop();
 $fpRule = Suggest::rule() ?? ['match_all' => true, 'conditions' => []];
 // colonne de gauche : blocs, attributs filtrables, catégories du blog
 $fsLang = \DeepFind\Admin\Auth::lang();
@@ -82,7 +83,7 @@ foreach (\DeepFind\Rules\CustomResults::fields(\DeepFind\Admin\Auth::lang()) as 
     </div>
     <label class="radio-line st-fp-page"><input type="hidden" name="widget_focus_page_rule" value="0"><input type="checkbox" name="widget_focus_page_rule" value="1" <?= $fpPageRule ? 'checked' : '' ?>>
       <span>Selon la page visitée : appliquer les <a href="<?= e(url('/admin/page-rules')) ?>">Filtres par page</a>
-        <small class="muted">— ex. sur une adresse contenant <code>/alimentation</code>, seulement les produits alimentaires, comme pour la recherche (« uniquement », « pré-coché » et « exclure » s'appliquent tous).</small></span></label>
+        <small class="muted">— ex. sur une adresse contenant <code>/alimentation</code>, seulement les produits alimentaires, comme pour la recherche (« uniquement », « pré-coché » et « exclure » s'appliquent tous). Les filtres réglés « uniquement à l'ouverture » s'appliquent ici même si la case est décochée.</small></span></label>
     <div class="st-fp-rule" data-rule-root>
       <strong class="st-focus-label">Limiter aux produits qui… <small class="muted">(facultatif)</small></strong>
       <label class="check"><input type="radio" name="fp_match" value="all"><span>remplissent <strong>toutes</strong> les conditions</span></label>
@@ -96,7 +97,7 @@ foreach (\DeepFind\Rules\CustomResults::fields(\DeepFind\Admin\Auth::lang()) as 
   </div>
 
   <div class="st-focus-block" role="radiogroup" aria-labelledby="st-fq-title">
-    <strong id="st-fq-title">Recherches populaires <small class="muted">(facultatif : boutons au-dessus des produits, ou liste dans la colonne de gauche si ce bloc y est coché)</small></strong>
+    <strong id="st-fq-title">Recherches populaires et dernières recherches <small class="muted">(facultatif : boutons au-dessus des produits, ou liste dans la colonne de gauche si ce bloc y est coché)</small></strong>
     <?php foreach (Suggest::QUERY_MODES as $v => $lbl): ?>
       <label class="radio-line"><input type="radio" name="widget_focus_queries" value="<?= e($v) ?>" <?= $fqMode === $v ? 'checked' : '' ?>>
         <span><strong><?= e($lbl) ?></strong>
@@ -127,6 +128,15 @@ foreach (\DeepFind\Rules\CustomResults::fields(\DeepFind\Admin\Auth::lang()) as 
     <div class="st-fq-list">
       <label for="st-fq-list">Recherches à proposer (une par ligne)</label>
       <textarea id="st-fq-list" name="widget_focus_queries_list" rows="4" placeholder="palmes&#10;masque de plongée&#10;combinaison"><?= e($fqList) ?></textarea>
+    </div>
+    <div class="st-fq-recent">
+      <label class="radio-line"><input type="hidden" name="widget_focus_recent_top_on" value="0"><input type="checkbox" name="widget_focus_recent_top_on" value="1" <?= $fqRecentTop > 0 ? 'checked' : '' ?>>
+        <span><strong>Dernières recherches du visiteur</strong> <small class="muted">— en pastilles au-dessus des produits, avec une croix pour en retirer une et « Tout effacer ».
+          Gardées dans son navigateur seulement (jamais envoyées à DeepFind).</small></span></label>
+      <div class="st-fp-row st-fq-recent-n">
+        <label for="st-fq-recent">Nombre affiché</label>
+        <input id="st-fq-recent" name="widget_focus_recent_top" value="<?= $fqRecentTop ?: 5 ?>" inputmode="numeric" class="st-num"> <span class="st-unit">max. <?= Suggest::SIDE_MAX_RECENT ?></span>
+      </div>
     </div>
   </div>
   <div class="st-focus-block st-fs" data-st-side>

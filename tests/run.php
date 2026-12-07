@@ -2151,7 +2151,7 @@ if ($base) {
     DeepFind\CacheVersion::bump();
     [, $cfSg] = $get("/api/v1/config?key=$key&lang=fr");
     [$sgC, $sgD] = $get("/api/v1/suggest?key=$key&lang=fr");
-    check('champ vide : configuration du widget, recherches de la liste (sans doublon ni texte trop long)', ($cfSg['focus'] ?? null) === ['queries' => true, 'products' => true, 'side' => false, 'recent' => false]
+    check('champ vide : configuration du widget, recherches de la liste (sans doublon ni texte trop long)', ($cfSg['focus'] ?? null) === ['queries' => true, 'products' => true, 'side' => false, 'recent' => false, 'recent_top' => 0]
         && $sgC === 200 && ($sgD['queries'] ?? null) === ['palmes', 'masque'], json_encode([$cfSg['focus'] ?? null, $sgD['queries'] ?? null]));
     // mêmes règles qu'une recherche sans mot : même ordre que l'API de recherche (score métier, règles de boost), en stock
     $sgIds = array_column($sgD['products'] ?? [], 'id');
@@ -2196,6 +2196,24 @@ if ($base) {
         && ($sgOn['products'] ?? []) !== [] && array_filter($sgOn['products'], static fn ($p) => ($p['brand'] ?? '') !== $sgPrBrand) === []
         && array_column($sgOther, 'id') === array_column($SG::products('fr'), 'id'),
         json_encode([$sgPrBrand, array_column($sgOn['products'] ?? [], 'brand')]));
+    // « uniquement à l'ouverture » : appliqué au champ vide (même option décochée), pas à la recherche ; « pendant la recherche » : l'inverse
+    $sgPrRow = $sgPrId ? DeepFind\Rules\PageRules::find($sgPrId, 'fr') : null;
+    $sgScope = static function (string $scope) use ($sgPrRow, $sgPrId) {
+        DeepFind\Rules\PageRules::save('fr', ['scope' => $scope] + $sgPrRow, $sgPrId);
+        return [DeepFind\Rules\PageRules::match('fr', '/rayon-zz/x', 'search')['id'] ?? 0, DeepFind\Rules\PageRules::match('fr', '/rayon-zz/x', 'initial')['id'] ?? 0];
+    };
+    DeepFind\Settings::set('widget_focus_page_rule', '0');
+    $sgInit = $sgPrRow ? $sgScope('initial') : [];
+    $sgInitProducts = $SG::products('fr', '/rayon-zz/conserves');
+    $sgSearch = $sgPrRow ? $sgScope('search') : [];
+    $sgSearchProducts = $SG::products('fr', '/rayon-zz/conserves');
+    [$sgBad] = DeepFind\Rules\PageRules::sanitize(['name' => 'x', 'urls' => [['text' => '/a']], 'scope' => 'zz',
+        'conditions' => [['field' => 'brand', 'op' => 'in', 'values' => ['b']]]], 'fr');
+    check('filtres par page : « uniquement à l\'ouverture » / « uniquement pendant la recherche »',
+        $sgInit === [0, $sgPrId] && $sgSearch === [$sgPrId, 0] && ($sgBad['scope'] ?? '') === 'both'
+        && $sgInitProducts !== [] && array_filter($sgInitProducts, static fn ($p) => ($p['brand'] ?? '') !== $sgPrBrand) === []
+        && array_column($sgSearchProducts, 'id') === array_column($SG::products('fr'), 'id'),
+        json_encode([$sgInit, $sgSearch]));
     if ($sgPrId) {
         DeepFind\Rules\PageRules::delete($sgPrId, 'fr');
     }
