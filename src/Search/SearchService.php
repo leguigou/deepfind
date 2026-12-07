@@ -28,6 +28,8 @@ final class SearchService
         'search_keywords', 'attr', 'attr_values', 'variants', 'created_ts'];
 
     /** @var list<string> mots de la recherche en cours (aperçu interne) */
+    /** Colonne du champ vide : valeurs de tous les filtres (catégories, attributs), même ceux non proposés dans le layer. */
+    public bool $allFacets = false;
     private array $words = [];
     /** @var array<string, true> SKU désactivés partout (aperçu interne : produits signalés « désactivé ») */
     private array $hideAll = [];
@@ -420,7 +422,7 @@ final class SearchService
         foreach ($attrLabels as $code => $label) {
             $facets[] = $this->facet('attr.' . $code, (string) $label, $dist['attr.' . $code] ?? [], $r->attrs[$code] ?? [], false);
         }
-        $facets = self::arrangeFacets($facets, $r->lang);
+        $facets = self::arrangeFacets($facets, $r->lang, $this->allFacets);
         $facets = array_values(array_filter($facets, static fn ($f) => $f['values'] !== []));
 
         $posts = [];
@@ -665,14 +667,15 @@ final class SearchService
      * Ordre, nom affiché et visibilité des filtres (Intégration › Filtres). Un filtre masqué reste appliqué
      * s'il est déjà sélectionné (lien partagé), mais n'est plus proposé.
      */
-    public static function arrangeFacets(array $facets, string $lang): array
+    /** @param bool $keepAll garder aussi les filtres non ajoutés au layer (valeurs proposées dans la colonne du champ vide) */
+    public static function arrangeFacets(array $facets, string $lang, bool $keepAll = false): array
     {
         $conf = [];
         foreach (\DeepFind\Widget\WidgetConfig::filters($lang) as $i => $f) {
             $conf[$f['code']] = [$i, $f['label'], $f['visible'], $f['limit'], $f['order'], $f['hidden'] ?? []];
         }
         // filtre non ajouté ou désactivé : plus proposé (une valeur déjà sélectionnée reste appliquée)
-        $facets = array_values(array_filter($facets, static fn ($f) => ($conf[$f['code']][2] ?? false)));
+        $facets = array_values(array_filter($facets, static fn ($f) => $keepAll || ($conf[$f['code']][2] ?? false)));
         // valeurs renvoyées : réglage « Valeurs max. par filtre », au moins le nombre affiché choisi pour ce filtre.
         // On garde d'abord les valeurs qui ont le plus de produits (et celles choisies par le visiteur), puis on applique
         // l'ordre choisi dans l'extranet : sinon un ordre alphabétique couperait les dernières lettres de l'alphabet.

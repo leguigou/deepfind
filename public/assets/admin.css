@@ -105,7 +105,7 @@ h3 { font-size: 15px; margin: 0 0 10px; }
   background: var(--surface-2); color: var(--side-icon);
 }
 .side a.on .nav-ico, .nav-ico.project-ico { background: var(--accent-grad); }
-.side-nav { min-height: 72px; overflow-y: auto; scrollbar-width: thin; }
+.side-nav { min-height: 72px; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; }
 .nav-groups { display: grid; gap: 4px; margin-top: 12px; padding: 12px 0; border-top: 1px solid var(--border); }
 .nav-group { min-width: 0; }
 .nav-group summary { list-style: none; font-weight: 600; }
@@ -1862,7 +1862,7 @@ dialog.ci-modal { width: min(1040px, calc(100vw - 32px)); height: calc(100vh - 4
 .sb-key { display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
 .sb-key-v { background: color-mix(in srgb, var(--accent) 30%, transparent); }
 .sb-key-c { background: var(--accent); margin-left: 8px; }
-/* Paramètres › Emplacements des bannières */
+/* Paramètres › Emplacements */
 .sbs-help { margin-bottom: 16px; }
 .sbs-help ol { margin: 6px 0 0; padding-left: 20px; }
 .sbs-table input, .sbs-table select { width: 100%; min-width: 140px; }
@@ -1873,3 +1873,6 @@ dialog.ci-modal { width: min(1040px, calc(100vw - 32px)); height: calc(100vh - 4
 .sb-slot-note { display: block; margin-top: 4px; }
 .sb-custom[hidden] { display: none; }
 .sbs-table td:nth-child(2) input { min-width: 220px; }
+.st-fs-check { display: block; margin-top: 4px; font-weight: 600; }
+.st-fs-ok { color: var(--ok, #15803d); }
+.st-fs-ko { color: var(--warn, #b45309); }

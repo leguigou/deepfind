@@ -37,7 +37,7 @@ $fsHelp = [
     'recent' => 'Gardées dans le navigateur du visiteur (jamais envoyées à DeepFind), avec une croix pour en retirer une et « Tout effacer ».',
     'popular' => 'Celles réglées dans « Recherches populaires » ci-dessous, en liste à gauche au lieu des boutons au-dessus des produits.',
     'category' => 'Clic : les produits de la catégorie, filtre coché (le visiteur peut le retirer). Sans liste : les catégories qui ont le plus de produits.',
-    'attr' => 'Ex. Univers. Clic : les produits de cette valeur, filtre coché. Sans liste : les valeurs qui ont le plus de produits. Attributs proposés : ceux affichés en filtres.',
+    'attr' => 'Ex. Univers. Clic : les produits de cette valeur, filtre coché. Sans liste : les valeurs qui ont le plus de produits. Attributs proposés : ceux du mapping, même s\'ils ne sont pas affichés en filtres.',
     'posts' => 'Les plus récents, avec leur image ; clic : l\'article.',
 ];
 // champs proposés dans les conditions (mêmes que les carrousels et les campagnes)
@@ -109,6 +109,9 @@ foreach (\DeepFind\Rules\CustomResults::fields(\DeepFind\Admin\Auth::lang()) as 
           </span>
         </div>
         <small class="muted"><?= e($fsHelp[$ty]) ?></small>
+        <?php if ($b['on'] && ($fsCheck = Suggest::sideCheck($fsLang, $b)) !== null): ?>
+          <small class="st-fs-check <?= $fsCheck['ok'] ? 'st-fs-ok' : 'st-fs-ko' ?>"><?= $fsCheck['ok'] ? '✓' : '⚠' ?> <?= e($fsCheck['text']) ?></small>
+        <?php endif; ?>
         <div class="st-fs-opts">
           <div class="st-fp-row">
             <label for="st-fs-title-<?= e($ty) ?>">Titre</label>
@@ -121,7 +124,7 @@ foreach (\DeepFind\Rules\CustomResults::fields(\DeepFind\Admin\Auth::lang()) as 
                 <option value="">— choisir —</option>
                 <?php foreach ($fsAttrs as $code => $lbl): ?><option value="<?= e((string) $code) ?>" <?= $b['code'] === (string) $code ? 'selected' : '' ?>><?= e((string) $lbl) ?> (<?= e((string) $code) ?>)</option><?php endforeach; ?>
               </select>
-              <?php if (!$fsAttrs): ?><small class="muted">Aucun attribut en filtre : ajoutez-en dans Paramètres › Filtres.</small><?php endif; ?>
+              <?php if (!$fsAttrs): ?><small class="muted">Aucun attribut dans le mapping du flux (Catalogues › Flux &amp; mapping).</small><?php endif; ?>
             </div>
           <?php endif; ?>
           <?php if ($ty !== 'popular'): ?>

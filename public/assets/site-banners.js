@@ -15,7 +15,7 @@
     f('active').checked = b.active !== false;
     f('home').checked = !!b.home;
     f('device').value = b.device || 'all';
-    // emplacement : nommé (Paramètres › Emplacements des bannières) ou « Autre » (sélecteur et position saisis)
+    // emplacement : nommé (Paramètres › Emplacements) ou « Autre » (sélecteur et position saisis)
     var slots = JSON.parse(form.getAttribute('data-slots') || '[]');
     var slotSel = f('slot_id');
     if (b.slot_id && slots.some(function (s) { return s.id === b.slot_id; })) { slotSel.value = String(b.slot_id); }

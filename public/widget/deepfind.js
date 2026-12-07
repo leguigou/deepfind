@@ -130,7 +130,7 @@
   // ------------------------------------------------------------------ Feuille de style
   var css = document.createElement('link');
   css.rel = 'stylesheet';
-  css.href = base + '/widget/deepfind.css?v=44'; // ajoutée seulement si le projet est actif (voir démarrage en bas)
+  css.href = base + '/widget/deepfind.css?v=45'; // ajoutée seulement si le projet est actif (voir démarrage en bas)
 
   // ------------------------------------------------------------------ Utilitaires DOM
   function el(tag, cls, text) {
@@ -1232,6 +1232,27 @@
     zeroSync();
     if (zeroMore.more && !zeroMore.loading && zeroNeedMore()) { loadZeroMore(); }
   }, { passive: true });
+  // Slider : glisser à la souris (le doigt et la molette + Maj défilent nativement) ; un glisser n'ouvre pas le produit
+  var zeroDrag = null;
+  grid.addEventListener('pointerdown', function (ev) {
+    if (!zeroSlider || ev.pointerType !== 'mouse' || ev.button !== 0) { return; }
+    zeroDrag = { x: ev.clientX, left: grid.scrollLeft, moved: false };
+  });
+  window.addEventListener('pointermove', function (ev) {
+    if (!zeroDrag) { return; }
+    var dx = ev.clientX - zeroDrag.x;
+    if (!zeroDrag.moved && Math.abs(dx) > 5) { zeroDrag.moved = true; grid.classList.add('df-dragging'); }
+    if (zeroDrag.moved) { grid.scrollLeft = zeroDrag.left - dx; ev.preventDefault(); }
+  });
+  window.addEventListener('pointerup', function () {
+    if (!zeroDrag) { return; }
+    var moved = zeroDrag.moved;
+    zeroDrag = null;
+    grid.classList.remove('df-dragging');
+    if (moved) { grid.__dfDragged = true; setTimeout(function () { grid.__dfDragged = false; }, 50); }
+  });
+  grid.addEventListener('click', function (ev) { if (grid.__dfDragged) { ev.preventDefault(); ev.stopPropagation(); } }, true);
+  grid.addEventListener('dragstart', function (ev) { if (zeroSlider) { ev.preventDefault(); } }); // images et liens : pas de glisser-déposer du navigateur
   function setZeroSlider(on) {
     zeroSlider = on;
     grid.classList.toggle('df-zero-slider', on);
@@ -1335,7 +1356,7 @@
       } else if (b.type === 'posts') {
         var ps = el('ul', 'df-zc-list df-zc-posts');
         (b.items || []).forEach(function (p) {
-          var url = safeUrl(p.url);
+          var url = typeof p.url === 'string' && /^(https?:\/\/|\/(?!\/))/i.test(p.url) ? p.url : ''; // adresse complète ou relative au site
           if (!url) { return; }
           var li = el('li');
           var a = el('a', 'df-zc-post');

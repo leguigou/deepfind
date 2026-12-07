@@ -7,7 +7,7 @@ namespace DeepFind\Admin;
 use DeepFind\Rules\SiteBannerSlots;
 
 /**
- * Paramètres › Emplacements des bannières : l'administrateur nomme les blocs du site (sélecteur CSS + position) ;
+ * Paramètres › Emplacements : l'administrateur nomme les blocs du site (sélecteur CSS + position) ;
  * le webmaster choisit ensuite l'emplacement par son nom dans la fiche d'une bannière du site.
  */
 final class SiteBannerSlotsController

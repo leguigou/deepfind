@@ -181,7 +181,7 @@ final class SiteBanners
         if ($pages === 'custom' && !$home && $urls === []) {
             $errors[] = 'Choisissez les pages : la page d\'accueil et/ou au moins une adresse (ex. contient « /nautisme/ »).';
         }
-        // emplacement choisi par son nom (Paramètres › Emplacements des bannières) ou « Autre » : sélecteur et position saisis
+        // emplacement choisi par son nom (Paramètres › Emplacements) ou « Autre » : sélecteur et position saisis
         $slotId = (int) ($in['slot_id'] ?? 0);
         $slot = $slotId > 0 ? SiteBannerSlots::find($slotId) : null;
         if ($slotId > 0 && $slot === null) {
