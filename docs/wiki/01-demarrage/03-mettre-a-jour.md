@@ -50,6 +50,7 @@ Le serveur renvoie **toujours le dernier fichier** du widget, quel que soit le n
 | 50 | **Bannières du site** : bannières insérées dans un bloc des pages du site (classe(s) et CSS, lien même onglet ou nouvel onglet, vues et clics comptés) ; bouton Fermer de la même taille que le champ de recherche et centré sur lui ; slider du champ vide défilable au doigt même si un script du site bloque les gestes, et en glissant à la souris ; colonne de gauche : valeurs d'un attribut même s'il n'est pas un filtre du layer, articles de blog à adresse relative acceptés ; barre de défilement du slider masquée, flèches fines comme les carrousels ; dernières recherches du visiteur en pastilles (✕ et « Tout effacer ») au-dessus des produits ; fenêtre du champ vide limitée à la hauteur de son contenu, page grisée dessous (ordinateur) ; feuille de style `?v=48` |
 | 51 | **Interrupteurs** (Paramètres › Interrupteurs) : moteur de recherche coupable seul, la barre de recherche du site reste alors d'origine pendant que bannières, carrousels et popins continuent ; feuille de style `?v=48` |
 | 52 | **Bannières du site** : insérées seulement une fois l'image chargée et la feuille de style du widget appliquée (3 s au plus), pour éviter un bref clignotement à l'affichage |
+| 53 | **Bannières du site** : si le thème reconstruit le bloc après le chargement (la bannière disparaît puis revient sans image), la bannière d'origine est remise aussitôt à sa place pendant 15 s : plus de clignotement |
 
 ## Nouveautés récentes (extranet)
 

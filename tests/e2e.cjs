@@ -1236,6 +1236,19 @@ fs.mkdirSync(OUT, { recursive: true });
   });
   check('bannières du site : insérée après le bloc, classes, CSS et nouvel onglet', sbInfo.afterH1 && sbInfo.cls.includes('df-site-banner-' + sbId)
     && sbInfo.cls.includes('promo-x') && sbInfo.cls.includes('mb-4') && sbInfo.target === '_blank' && sbInfo.outline === 'rgb(255, 0, 0)' && sbInfo.alt === 'Bannière soldes', JSON.stringify(sbInfo));
+  // thème qui recopie le bloc après le chargement (innerHTML) : la bannière d'origine, image chargée, est remise avant l'affichage
+  const sbKeep = await sbp.evaluate(() => new Promise((resolve) => {
+    const b = document.querySelector('.df-site-banner');
+    b.__dfOrig = true;
+    const p = b.parentNode;
+    p.innerHTML = p.innerHTML;
+    requestAnimationFrame(() => {
+      const all = document.querySelectorAll('.df-site-banner');
+      const img = all[0] && all[0].querySelector('img');
+      resolve({ n: all.length, same: !!(all[0] && all[0].__dfOrig), loaded: !!(img && img.complete && img.naturalWidth > 0) });
+    });
+  }));
+  check('bannières du site : bloc reconstruit par le thème → bannière d\'origine remise aussitôt (pas de clignotement)', sbKeep.n === 1 && sbKeep.same && sbKeep.loaded, JSON.stringify(sbKeep));
   await sbp.screenshot({ path: OUT + '/banniere-site.png' });
   const [sbPopup] = await Promise.all([sbc.waitForEvent('page'), sbp.click('.df-site-banner a')]);
   await sbPopup.waitForLoadState();
