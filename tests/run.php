@@ -2086,6 +2086,29 @@ if ($base) {
         json_encode([$sgP0['more'], $sgMd['more'] ?? null, count($sgP2['products']), count(array_unique($sgAll))]));
     DeepFind\Settings::set('widget_focus_more', '0');
     DeepFind\Settings::set('widget_focus_max', '96');
+    // affichage slider transmis au widget ; filtres par page repris selon l'adresse visitée (option)
+    DeepFind\Settings::set('widget_focus_display', 'slider');
+    DeepFind\Settings::set('widget_focus_sort', 'relevance');
+    $sgPrBrand = (string) ($SG::products('fr')[1]['brand'] ?? '');
+    [$sgPrRule] = DeepFind\Rules\PageRules::sanitize(['name' => 'Test champ vide', 'active' => 1, 'urls' => [['match' => 'contains', 'text' => '/rayon-zz']],
+        'action' => 'only', 'conditions' => [['field' => 'brand', 'op' => 'in', 'values' => [$sgPrBrand]]]], 'fr');
+    $sgPrId = $sgPrRule ? DeepFind\Rules\PageRules::save('fr', $sgPrRule, null) : 0;
+    $sgOff = $SG::forWidget('fr', 0, '/rayon-zz/conserves');
+    DeepFind\Settings::set('widget_focus_page_rule', '1');
+    [, $sgOn] = $get("/api/v1/suggest?key=$key&lang=fr&page=" . rawurlencode('/rayon-zz/conserves'));
+    $sgOther = $SG::products('fr', '/autre-page');
+    check('champ vide : slider transmis au widget, filtre par page appliqué selon l\'adresse (option), autres pages inchangées',
+        $sgPrId > 0 && $sgPrBrand !== '' && ($sgOn['display'] ?? '') === 'slider'
+        && array_filter($sgOff['products'], static fn ($p) => ($p['brand'] ?? '') !== $sgPrBrand) !== []
+        && ($sgOn['products'] ?? []) !== [] && array_filter($sgOn['products'], static fn ($p) => ($p['brand'] ?? '') !== $sgPrBrand) === []
+        && array_column($sgOther, 'id') === array_column($SG::products('fr'), 'id'),
+        json_encode([$sgPrBrand, array_column($sgOn['products'] ?? [], 'brand')]));
+    if ($sgPrId) {
+        DeepFind\Rules\PageRules::delete($sgPrId, 'fr');
+    }
+    DeepFind\Settings::set('widget_focus_page_rule', '0');
+    DeepFind\Settings::set('widget_focus_display', 'grid');
+    DeepFind\Settings::set('widget_focus_sort', 'price:asc');
     // conditions sur les produits (comme les carrousels) : uniquement la marque choisie
     $sgBrand = (string) ($sgD['products'][0]['brand'] ?? '');
     DeepFind\Settings::set('widget_focus_rule', DeepFind\Text::json(['match_all' => true, 'conditions' => [['field' => 'brand', 'op' => 'in', 'values' => [$sgBrand]]]]));

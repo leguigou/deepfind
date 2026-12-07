@@ -92,6 +92,9 @@ final class SearchService
                 $base[] = $pageFilter;
             }
         }
+        foreach ($r->extraFilters as $f) {
+            $base[] = $f;
+        }
         if ($only) {
             // Uniquement les produits sélectionnés (un par un ou par règle), quels que soient les mots
             $base[] = [...($plan['include_items'] ? [Filter::in('all_skus', $plan['include_items'])] : []), ...$plan['include_filters']];

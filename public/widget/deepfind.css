@@ -82,6 +82,22 @@ html.df-lock { overflow: hidden; }
   font: inherit; font-size: 14px; cursor: pointer;
 }
 .df-zero-q:hover, .df-zero-q:focus-visible { border-color: var(--df-accent); outline: none; }
+/* Produits proposés en slider : une rangée qui défile (doigt, molette + Maj, flèches du titre), colonnes du layer */
+.df-zero-nav { display: flex; gap: 8px; margin-left: auto; }
+.df-zero-nav[hidden] { display: none; }
+.df-zero-arrow {
+  display: grid; place-items: center; width: 36px; height: 36px; padding: 0 0 3px; border: 1px solid var(--df-border); border-radius: 50%;
+  background: #fff; color: var(--df-text); font: inherit; font-size: 24px; line-height: 1; cursor: pointer;
+}
+.df-zero-arrow:hover:not(:disabled) { border-color: var(--df-accent); color: var(--df-accent); }
+.df-zero-arrow:disabled { opacity: .35; cursor: default; }
+.df-grid.df-zero-slider {
+  grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(200px, 240px);
+  overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-behavior: smooth;
+  padding: 4px 4px 14px; margin: -4px -4px 0; scrollbar-width: thin;
+}
+.df-has-cols .df-grid.df-zero-slider { grid-auto-columns: calc((100% - (var(--df-cols) - 1) * 24px) / var(--df-cols)); }
+.df-grid.df-zero-slider > * { scroll-snap-align: start; }
 .df-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 40px 16px 0; }
 .df-title { font-size: 19px; font-weight: 700; margin: 0; color: var(--df-text); }
 .df-tools { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; font-size: 14px; }
@@ -172,6 +188,8 @@ html.df-lock { overflow: hidden; }
   .df-see-all { display: flex; flex: none; align-items: center; margin-inline-start: auto; font-weight: 600; }
   .df-main { padding: 14px 16px 40px; }
   .df-grid, .df-has-cols .df-grid { grid-template-columns: repeat(var(--df-cols-m, 2), minmax(0, 1fr)); gap: 12px; }
+  /* slider sur mobile : un peu plus que les colonnes du layer, pour montrer qu'on peut faire défiler */
+  .df-grid.df-zero-slider, .df-has-cols .df-grid.df-zero-slider { grid-template-columns: none; grid-auto-columns: calc((100% - 12px) / (var(--df-cols-m, 2) + .3)); }
   .df-name { font-size: 14px; }
   .df-price { font-size: 16px; }
   .df-head { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin: 0 0 16px; }

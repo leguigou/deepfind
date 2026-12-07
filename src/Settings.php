@@ -96,6 +96,9 @@ final class Settings
         // produits suivants chargés au défilement (comme les résultats), jusqu'à un total maximum
         'widget_focus_more' => '0',
         'widget_focus_max' => '96',
+        // affichage des produits proposés (grid | slider) ; filtre par page appliqué selon l'adresse visitée
+        'widget_focus_display' => 'grid',
+        'widget_focus_page_rule' => '0',
         'widget_focus_queries_days' => '30',
         'widget_focus_queries_min' => '3',
         'widget_focus_queries_exclude' => '',

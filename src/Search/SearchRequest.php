@@ -38,6 +38,8 @@ final class SearchRequest
     public bool $pageRuleOff = false;
     /** Filtre par page qui s'applique (résolue par l'appelant avec PageRules::match), ou null. */
     public ?array $pageRule = null;
+    /** Filtres moteur imposés en plus (usage interne, jamais lus dans l'adresse) : ex. conditions des produits proposés au clic dans le champ vide. @var list<string> */
+    public array $extraFilters = [];
 
     public static function fromArray(array $p, bool $internal = false): self
     {
