@@ -155,6 +155,16 @@
     var info = q('[data-pv-info]');
     var showOthers = q('[data-pv-others]');
     var current = 0;
+    var matched = parseInt(form.getAttribute('data-matched') || '0', 10) || 0;
+    var hasConds = !!(label.conditions && label.conditions.length);
+    var matchedBox = q('[data-pv-matched]');
+    function showMatched() {
+      if (!matchedBox) { return; }
+      matchedBox.textContent = !hasConds ? 'Ajoutez des conditions : les produits concernés apparaîtront ici en premier.'
+        : matched === 0 ? 'Aucun produit (parmi les 1000 plus vendus) ne remplit les conditions.'
+        : matched + (matched >= 1000 ? '+' : '') + ' produit(s) concerné(s) parmi les 1000 plus vendus : affichés en premier.';
+      matchedBox.classList.toggle('lb-matched-none', hasConds && matched === 0);
+    }
     // même nettoyage que le serveur pour l'essentiel : déclarations seulement
     function cleanCss(css) {
       return String(css || '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/[{}<>@\\]/g, '');
@@ -189,7 +199,7 @@
         q('[data-pv-brand]').textContent = p.brand;
         q('[data-pv-name]').textContent = p.name;
         q('[data-pv-price]').textContent = p.price ? p.price.toFixed(2).replace('.', ',') + ' €' : '';
-        info.textContent = 'Produit ' + (current + 1) + ' / ' + samples.length + (label.id ? (p.match ? ' · porte ce libellé' : ' · ne remplit pas les conditions') : '');
+        info.textContent = 'Produit ' + (current + 1) + ' / ' + samples.length + (hasConds ? (p.match ? ' · porte ce libellé' : ' · ne remplit pas les conditions') : '');
       } else {
         info.textContent = 'Aucun produit avec image dans le catalogue : aperçu sur une image vide.';
       }
@@ -234,7 +244,7 @@
         info.textContent = 'Ce libellé n\'est pas affiché ici : ' + (maxes[pos] || 2) + ' libellé(s) plus prioritaire(s) occupent déjà « ' + POS[pos].toLowerCase() + ' ».';
       } else if (samples[current]) {
         var p = samples[current];
-        info.textContent = 'Produit ' + (current + 1) + ' / ' + samples.length + (label.id ? (p.match ? ' · porte ce libellé' : ' · ne remplit pas les conditions') : '')
+        info.textContent = 'Produit ' + (current + 1) + ' / ' + samples.length + (hasConds ? (p.match ? ' · porte ce libellé' : ' · ne remplit pas les conditions') : '')
           + (lastMissing.length ? ' · ' + lastMissing.map(function (c) { return '{' + c + '}'; }).join(', ') + ' vide pour ce produit : libellé non affiché sur le site' : '');
       }
     }
@@ -261,6 +271,43 @@
 
     syncQuick();
     showProduct();
+    showMatched();
+
+    // ---------------------------------------------------------------- Aperçu selon les conditions en cours de saisie (sans enregistrer)
+    var samplesTimer = null;
+    var samplesSeq = 0;
+    function currentConds() {
+      var conds = [];
+      condsBox.querySelectorAll('.br-cond').forEach(function (r) { var c = r.getCondition && r.getCondition(); if (c) { conds.push(c); } });
+      return conds;
+    }
+    function refreshSamples() {
+      clearTimeout(samplesTimer);
+      samplesTimer = setTimeout(function () {
+        var seq = ++samplesSeq;
+        var body = new FormData();
+        body.append('_csrf', (q('input[name=_csrf]') || {}).value || '');
+        body.append('payload', JSON.stringify({ text: f('text').value, match: (q('input[name=lb_match]:checked') || {}).value || 'all', conditions: currentConds() }));
+        matchedBox.textContent = 'Recherche des produits concernés…';
+        fetch(form.getAttribute('data-samples-url'), { method: 'POST', body: body, credentials: 'same-origin', headers: { Accept: 'application/json' } })
+          .then(function (r) { return r.json(); })
+          .then(function (d) {
+            if (seq !== samplesSeq || !d || !Array.isArray(d.samples)) { return; }
+            samples = d.samples;
+            matched = d.matched || 0;
+            hasConds = (d.conditions || 0) > 0;
+            current = 0;
+            showProduct();
+            showMatched();
+          })
+          .catch(function () { if (seq === samplesSeq) { showMatched(); } });
+      }, 500);
+    }
+    ['change', 'input'].forEach(function (t) { condsBox.addEventListener(t, refreshSamples); });
+    condsBox.addEventListener('click', function (ev) { if (ev.target.closest('button, input, label')) { refreshSamples(); } });
+    form.querySelectorAll('input[name=lb_match]').forEach(function (r) { r.addEventListener('change', refreshSamples); });
+    f('text').addEventListener('input', function () { if (/\{[a-z0-9_]+/i.test(f('text').value)) { refreshSamples(); } });
+    if (varBtn) { varBtn.addEventListener('click', refreshSamples); }
 
     // ---------------------------------------------------------------- Enregistrement
     form.addEventListener('submit', function (ev) {

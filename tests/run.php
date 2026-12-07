@@ -2415,6 +2415,15 @@ if ($base) {
         && $LB::render('{vide}', $lbDocVar) === null && $LB::render('Exclu web', []) === 'Exclu web' && !$LB::hasVars('Exclu web') && $LB::hasVars('{a|maj}')
         && $LB::textsFor([['id' => 7, 'text' => '{bon_achat}'], ['id' => 8, 'text' => 'Fixe']], [7, 8], $lbDocVar) === [7 => '10 €']
         && $LB::forDoc([['id' => 7, 'text' => '{bon_achat}', 'position' => 'tl', 'match_all' => true, 'conditions' => []]], ['attr' => []], 9) === []);
+    check('libellés : aperçu selon les conditions en cours de saisie (route protégée)', str_contains((string) file_get_contents(APP_ROOT . '/src/Admin/App.php'), "'POST /admin/labels/samples'"));
+    $lbInset0 = $LB::inset('fr');
+    $LB::setInset('fr', 0);
+    $lbInsetCfg = $LB::widgetConfig('fr');
+    $LB::setInset('fr', 99);
+    $lbInset99 = $LB::inset('fr');
+    $LB::setInset('fr', 6);
+    check('libellés : marge autour des libellés (6 par défaut, 0 = alignés sur le texte, 30 au plus, envoyée au widget)',
+        $lbInset0 === 6 && is_array($lbInsetCfg) && $lbInsetCfg['inset'] === 0 && $lbInset99 === 30, json_encode([$lbInset0, $lbInset99]));
     $LB::reorder('fr', [$idLb5, $idLb3, $idLb1, 99999]);
     $LB::setMax('fr', 'tl', 1);
     $LB::setMax('fr', 'zz', 5);

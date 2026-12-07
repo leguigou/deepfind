@@ -33,7 +33,7 @@ En haut, le **nom interne** (facultatif, par défaut le texte affiché) : il ser
    - **réglages rapides** : couleur du fond, du texte, arrondi, taille ;
    - **CSS du libellé** : déclarations CSS, une par ligne (`background: #e30613;`, `border: 1px solid #fff;`, `text-transform: uppercase;`…). Elles s'appliquent à ce libellé seulement.
 
-L'**aperçu en direct**, à droite, montre le libellé sur une carte produit pendant la saisie (texte, emplacement, style). Les flèches **‹ ›** passent d'un produit d'exemple à l'autre ; en premier, ceux qui portent le libellé d'après les conditions **enregistrées**. **Afficher aussi les autres libellés actifs** montre les chevauchements et la limite par produit.
+L'**aperçu en direct**, à droite, montre le libellé sur une carte produit pendant la saisie (texte, emplacement, style). Les flèches **‹ ›** passent d'un produit d'exemple à l'autre ; en premier, ceux qui remplissent les conditions **en cours de saisie** : l'aperçu se met à jour à chaque changement de condition, sans enregistrer, et indique combien de produits sont concernés (parmi les 1000 plus vendus). Un libellé à variable (`{bon_achat}`) ne compte que les produits où la variable a une valeur. **Afficher aussi les autres libellés actifs** montre les chevauchements et la limite par produit.
 
 > ⚠️ Le CSS est nettoyé à l'enregistrement : pas d'accolade, pas de `@` (`@import`, `@media`), pas de balise, `url()` seulement en `https://`. Un message prévient si une partie a été retirée. Le rendu final dépend aussi du thème du site : vérifiez sur la **recette** ([Tester sur le site](../affichage-du-widget/tester-sur-le-site)).
 
@@ -62,3 +62,7 @@ Les libellés et le maximum de chaque emplacement font partie de **Projets › C
 ## Ce que reçoit le site
 
 Le widget reçoit le **texte, l'emplacement et le style** des libellés actifs, et chaque produit ne porte que les **numéros** de ses libellés. Les conditions (marge, ventes…) restent sur le serveur.
+
+## Aligner les libellés sur le texte
+
+Par défaut, les libellés sont à 6 px du bord de l'image. Dans **Recommandations › Libellés produits**, **Marge autour des libellés** : choisissez **0 px** pour les aligner sur la marque et le nom du produit (ou une autre valeur, jusqu'à 20 px). Le réglage vaut pour tous les libellés du site (widget v55).

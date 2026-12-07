@@ -16,6 +16,9 @@
     var valuesCache = {};
 
   function isEmptyOp(v) { return v === 'empty' || v === 'not_empty'; }
+  function emptyNote(v) {
+    return el('span', 'br-empty-note', v === 'empty' ? 'aucune valeur, ou absent du flux' : 'au moins une valeur renseignée dans le flux');
+  }
 
   function el(tag, cls, text) {
     var n = document.createElement(tag);
@@ -333,7 +336,7 @@
         var renderSlot = function () {
           slot.textContent = '';
           // est vide / n'est pas vide : rien à saisir (attribut absent du flux = vide)
-          if (isEmptyOp(top.value)) { slot.appendChild(el('span', 'br-empty-note', 'aucune valeur, ou absent du flux')); return; }
+          if (isEmptyOp(top.value)) { slot.appendChild(emptyNote(top.value)); return; }
           if (top.value === 'is') {
             if (!tms) { tms = multiSelect(def.code, init && init.values ? init.values : []); }
             slot.appendChild(tms);
@@ -371,7 +374,7 @@
         var tags = null;
         var renderSlot2 = function () {
           slot2.textContent = '';
-          if (isEmptyOp(lop.value)) { slot2.appendChild(el('span', 'br-empty-note', 'aucune valeur, ou absent du flux')); return; }
+          if (isEmptyOp(lop.value)) { slot2.appendChild(emptyNote(lop.value)); return; }
           if (!isText(lop.value)) { slot2.appendChild(ms); return; }
           if (!tags) { tags = tagInput(init && isText(init.op) ? (init.values || []) : []); }
           slot2.appendChild(tags);

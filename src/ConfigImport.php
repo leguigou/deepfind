@@ -24,7 +24,7 @@ final class ConfigImport
     public const SETTING_SECTIONS = [
         'relevance' => 'Pertinence & score métier',
         'search' => 'Paramètres de recherche et d\'import',
-        'labels_max' => 'Libellés : nombre maximum par emplacement',
+        'labels_max' => 'Libellés : nombre maximum par emplacement et marge',
     ];
 
     /** Rubriques de listes : nom => [table, champs qui reconnaissent un élément, libellé] */
@@ -171,7 +171,7 @@ final class ConfigImport
         $allowed = static fn (string $n): bool => match ($sec) {
             'relevance' => in_array($n, ConfigTransfer::RELEVANCE_SETTINGS, true),
             'search' => in_array($n, ConfigTransfer::SEARCH_SETTINGS, true),
-            default => (bool) preg_match('/^labels_max_[a-z0-9_]{1,40}$/', $n),
+            default => (bool) preg_match('/^labels_(max|inset)_[a-z0-9_]{1,40}$/', $n),
         };
         $names = $what === 'all' ? array_keys($values) : array_keys($what);
         $n = 0;

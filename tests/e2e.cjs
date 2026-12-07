@@ -852,6 +852,22 @@ fs.mkdirSync(OUT, { recursive: true });
   await page.click('.ms-toggle');
   await page.locator('.ms-list .ms-item', { hasText: 'C4' }).first().click();
   await page.click('[data-f=text]');
+  await page.waitForFunction(() => /concerné/.test((document.querySelector('[data-pv-matched]') || {}).textContent || ''), null, { timeout: 8000 }).catch(() => {});
+  const lbMatched = await page.textContent('[data-pv-matched]');
+  const lbInfo = await page.textContent('[data-pv-info]');
+  const lbEmptyOps = await page.$$eval('.br-cond .br-op option', o => o.map(x => x.value));
+  check('libellés : aperçu selon les conditions en cours de saisie (produits concernés en premier), choix « est vide / n\'est pas vide »',
+    /\d+ produit\(s\) concerné/.test(lbMatched) && /porte ce libellé/.test(lbInfo) && lbEmptyOps.includes('empty') && lbEmptyOps.includes('not_empty'),
+    JSON.stringify([lbMatched, lbInfo, lbEmptyOps]));
+  await page.selectOption('[data-var-code]', 'marque');
+  await page.selectOption('[data-var-case]', 'majuscules');
+  await page.evaluate(() => { const i = document.querySelector('[data-f=text]'); i.setSelectionRange(i.value.length, i.value.length); });
+  await page.click('[data-var-insert]');
+  const lbVarVal = await page.inputValue('[data-f=text]');
+  const lbVarLive = await page.textContent('.lb-preview .lb-live');
+  check('libellés : bouton « Insérer la variable » (casse) et valeur du produit dans l\'aperçu', lbVarVal === 'Exclu e2e{marque|majuscules}' && lbVarLive === 'Exclu e2eC4',
+    JSON.stringify([lbVarVal, lbVarLive]));
+  await page.fill('[data-f=text]', 'Exclu e2e');
   await page.click('.lb-cell:has(input[value=tr])');
   await page.click('[data-preset]:has-text("Noir")');
   const lbBg = () => page.evaluate(() => getComputedStyle(document.querySelector('.lb-preview .lb-live')).backgroundColor);

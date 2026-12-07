@@ -703,6 +703,8 @@ input.cr-search { width: 100%; margin: 0 0 12px; }
 .br-list-line { display: grid; grid-template-columns: minmax(120px, 160px) 1fr; gap: 8px; }
 .br-list-line select, .br-text-slot .br-text { margin: 0; }
 .br-text-slot .br-text { width: 100%; }
+.lb-matched { margin: 8px 0 0; padding: 8px 10px; border-radius: 8px; background: color-mix(in srgb, #22c55e 14%, transparent); font-size: 13px; text-align: center; }
+.lb-matched.lb-matched-none { background: color-mix(in srgb, #f59e0b 16%, transparent); }
 .lb-vars { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0 4px; }
 .lb-vars select { margin: 0; width: auto; min-width: 0; max-width: 100%; flex: 0 1 auto; }
 .br-empty-note { display: flex; align-items: center; min-height: 38px; color: var(--muted, #6b7280); font-size: 13px; font-style: italic; }
