@@ -369,7 +369,7 @@ final class ApiController
         if ($key === null) {
             return;
         }
-        $none = ['queries' => [], 'products' => [], 'more' => false];
+        $none = ['queries' => [], 'products' => [], 'more' => false, 'display' => 'grid'];
         if (!\DeepFind\Project::isActive()) {
             Response::json($none, 200, $cors);
             return;
@@ -381,7 +381,8 @@ final class ApiController
         }
         // même réponse pour tous les visiteurs du projet (cache serveur, réglages pris en compte en 5 min au plus)
         $offset = max(0, min(\DeepFind\Widget\Suggest::MAX_TOTAL, (int) ($_GET['offset'] ?? 0)));
-        Response::json(\DeepFind\Widget\Suggest::forWidget($lang, $offset), 200, $cors + ['Cache-Control' => 'private, max-age=60']);
+        $page = mb_substr((string) ($_GET['page'] ?? ''), 0, 500);
+        Response::json(\DeepFind\Widget\Suggest::forWidget($lang, $offset, $page), 200, $cors + ['Cache-Control' => 'private, max-age=60']);
     }
 
     /** Événement d'un carrousel (vu à l'écran, clic sur un produit) : réponse immédiate, comptage après l'envoi. */

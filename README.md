@@ -214,7 +214,7 @@ Ajoutez ensuite les lignes de `deploy/crontab` dans la crontab de `www-data` (`c
 Le code exact (avec votre clé et le bon numéro de version) est donné dans **Paramètres › Intégration › Layers › Code à ajouter sur le site**. Sur Magento, ajoutez-le avant `</body>`, par exemple dans *Contenu › Design › Configuration › HTML Head › Scripts et feuilles de style* ou dans un bloc du thème :
 
 ```html
-<script src="https://search.example.com/widget/deepfind.js?v=47" defer
+<script src="https://search.example.com/widget/deepfind.js?v=48" defer
   data-key="pk_VOTRE_CLE_PUBLIQUE"
   data-lang="fr"
   data-input="#search"
@@ -247,7 +247,7 @@ Le code exact (avec votre clé et le bon numéro de version) est donné dans **P
 | `data-currency`, `data-locale` | Format des prix (`EUR`, `fr-FR` par défaut) |
 | `data-min-chars`, `data-page-size` | Caractères avant recherche, produits chargés à la fois (sinon : réglages du layer) |
 
-> Après une mise à jour du widget, changez le numéro `?v=` (ex. `?v=46` en `?v=47`) pour forcer le rechargement par les navigateurs. Le numéro à jour est toujours celui du code donné dans **Intégration**.
+> Après une mise à jour du widget, changez le numéro `?v=` (ex. `?v=47` en `?v=48`) pour forcer le rechargement par les navigateurs. Le numéro à jour est toujours celui du code donné dans **Intégration**.
 
 ## 5. Formats des flux et mapping
 
@@ -554,7 +554,7 @@ Les valeurs sont envoyées au widget avec sa configuration (visibles sur le site
 Un bloc par thème, une ligne par réglage (valeur par défaut rappelée) :
 - **Anti-robots** (commun à tous les projets) : seuils par IP, blocage automatique, user-agents refusés, IP jamais limitées (section 9).
 - **Recherche** : articles de blog affichés, produits max. par page, cache des réponses, valeurs max. par filtre.
-- **Moteur de recherche** (page à part, Paramètres › Moteur de recherche) : **clic dans le champ vide** (recherches populaires automatiques ou choisies, et/ou N premiers produits classés comme une recherche — score métier, règles de boost — ou selon un tri choisi, limités par des conditions comme les carrousels, avant toute saisie ; suite chargée au défilement en option ; API `GET /api/v1/suggest`, widget `?v=47`), **touche Entrée** (voir ci-dessous), réglages des résultats, blocage de l'autocomplétion d'origine du site, changement de photo au survol d'un produit (deuxième image, activé par défaut).
+- **Moteur de recherche** (page à part, Paramètres › Moteur de recherche) : **clic dans le champ vide** (recherches populaires automatiques ou choisies, et/ou N premiers produits classés comme une recherche — score métier, règles de boost — ou selon un tri choisi, limités par des conditions comme les carrousels, avant toute saisie ; en grille ou en slider, suite chargée au défilement en option, filtres par page repris selon l'adresse en option ; API `GET /api/v1/suggest`, widget `?v=48`), **touche Entrée** (voir ci-dessous), réglages des résultats, blocage de l'autocomplétion d'origine du site, changement de photo au survol d'un produit (deuxième image, activé par défaut).
 - **Touche Entrée**, trois choix :
   1. **Ouvrir la page de résultats du site** (par défaut) : la recherche du site s'affiche (ou la page `data-results-url`).
   2. **Rester dans la fenêtre DeepFind** : les résultats s'affichent tout de suite dans le layer en cours.

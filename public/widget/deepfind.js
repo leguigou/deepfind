@@ -128,7 +128,7 @@
   // ------------------------------------------------------------------ Feuille de style
   var css = document.createElement('link');
   css.rel = 'stylesheet';
-  css.href = base + '/widget/deepfind.css?v=39'; // ajoutée seulement si le projet est actif (voir démarrage en bas)
+  css.href = base + '/widget/deepfind.css?v=40'; // ajoutée seulement si le projet est actif (voir démarrage en bas)
 
   // ------------------------------------------------------------------ Utilitaires DOM
   function el(tag, cls, text) {
@@ -1147,7 +1147,7 @@
   function loadZero() {
     if (zeroData) { return Promise.resolve(zeroData); }
     if (zeroLoading) { return zeroLoading; }
-    var p = new URLSearchParams({ key: cfg.key, vt: cfg.vt || '', lang: cfg.lang });
+    var p = new URLSearchParams({ key: cfg.key, vt: cfg.vt || '', lang: cfg.lang, page: location.pathname || '/' });
     zeroLoading = fetch(cfg.api + '/suggest?' + p.toString(), { credentials: 'omit', headers: { Accept: 'application/json' } })
       .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)); })
       .then(function (d) { zeroData = d; return d; })
@@ -1161,7 +1161,7 @@
     zeroMore.loading = true;
     loader.hidden = false;
     var token = zeroMore.token;
-    var p = new URLSearchParams({ key: cfg.key, vt: cfg.vt || '', lang: cfg.lang, offset: String(zeroMore.offset) });
+    var p = new URLSearchParams({ key: cfg.key, vt: cfg.vt || '', lang: cfg.lang, page: location.pathname || '/', offset: String(zeroMore.offset) });
     fetch(cfg.api + '/suggest?' + p.toString(), { credentials: 'omit', headers: { Accept: 'application/json' } })
       .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)); })
       .then(function (d) {
@@ -1177,7 +1177,8 @@
         zeroMore.loading = false;
         loader.hidden = true;
         // panneau pas encore rempli : lot suivant tout de suite
-        requestAnimationFrame(function () { if (zeroMore.more && needMore()) { loadZeroMore(); } });
+        requestAnimationFrame(function () { if (zeroMore.more && zeroNeedMore()) { loadZeroMore(); } });
+        zeroSync();
       });
   }
   function appendZeroProducts(products, offset) {
@@ -1191,8 +1192,41 @@
     grid.appendChild(frag);
   }
   // fin de liste atteinte (sentinelle visible, défilement) : résultats suivants ou produits proposés suivants
+  // Slider : rangée qui défile ; la suite se charge en approchant du bout (et non en bas de la fenêtre)
+  var zeroSlider = false;
+  var zeroNav = el('div', 'df-zero-nav');
+  var zeroPrev = el('button', 'df-zero-arrow df-zero-prev', '‹');
+  var zeroNext = el('button', 'df-zero-arrow df-zero-next', '›');
+  [[zeroPrev, t.prev, -1], [zeroNext, t.next, 1]].forEach(function (b) {
+    b[0].type = 'button';
+    b[0].setAttribute('aria-label', b[1]);
+    b[0].addEventListener('click', function () { grid.scrollBy({ left: b[2] * grid.clientWidth * 0.9, behavior: 'smooth' }); });
+  });
+  zeroNav.appendChild(zeroPrev);
+  zeroNav.appendChild(zeroNext);
+  zeroNav.hidden = true;
+  head.appendChild(zeroNav);
+  function zeroNeedMore() {
+    return zeroSlider ? grid.scrollLeft + grid.clientWidth >= grid.scrollWidth - grid.clientWidth : needMore();
+  }
+  function zeroSync() {
+    if (!zeroSlider) { return; }
+    zeroPrev.disabled = grid.scrollLeft <= 4;
+    zeroNext.disabled = !zeroMore.more && grid.scrollLeft + grid.clientWidth >= grid.scrollWidth - 4;
+  }
+  grid.addEventListener('scroll', function () {
+    if (!zeroSlider) { return; }
+    zeroSync();
+    if (zeroMore.more && !zeroMore.loading && zeroNeedMore()) { loadZeroMore(); }
+  }, { passive: true });
+  function setZeroSlider(on) {
+    zeroSlider = on;
+    grid.classList.toggle('df-zero-slider', on);
+    zeroNav.hidden = !on;
+    grid.scrollLeft = 0;
+  }
   function moreTick() {
-    if (layer.classList.contains('df-zero-on')) { loadZeroMore(); return; }
+    if (layer.classList.contains('df-zero-on')) { if (!zeroSlider) { loadZeroMore(); } return; }
     if (state.hasMore && !state.loading) { search(true); }
   }
   function zeroHas(d) { return !!d && ((d.queries || []).length > 0 || (d.products || []).length > 0); }
@@ -1234,9 +1268,10 @@
     head.hidden = !products.length;
     grid.textContent = '';
     zeroMore = { more: !!d.more && products.length > 0, offset: products.length, loading: false, token: zeroMore.token + 1 };
+    setZeroSlider(d.display === 'slider' && products.length > 0);
     appendZeroProducts(products, 0);
     main.scrollTop = 0;
-    requestAnimationFrame(function () { if (zeroMore.more && needMore()) { loadZeroMore(); } });
+    requestAnimationFrame(function () { zeroSync(); if (zeroMore.more && zeroNeedMore()) { loadZeroMore(); } });
   }
   function leaveZero() {
     if (!layer.classList.contains('df-zero-on')) { return; }
@@ -1244,6 +1279,7 @@
     zeroMore.more = false;
     if (zeroMore.loading) { zeroMore.loading = false; loader.hidden = true; }
     layer.classList.remove('df-zero-on');
+    setZeroSlider(false);
     zeroBox.hidden = true;
     zeroBox.textContent = '';
     head.hidden = false;

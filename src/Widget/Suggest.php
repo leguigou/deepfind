@@ -39,6 +39,7 @@ final class Suggest
     public const MAX_PRODUCTS = 24;
     /** Total maximum avec le chargement au défilement. */
     public const MAX_TOTAL = 240;
+    public const DISPLAYS = ['grid' => 'Grille (comme les résultats)', 'slider' => 'Slider (rangée qui défile, avec flèches)'];
 
     public static function queryMode(): string
     {
@@ -58,6 +59,21 @@ final class Suggest
             return 0;
         }
         return max(self::productCount(), min(self::MAX_TOTAL, Settings::int('widget_focus_max') ?: 96));
+    }
+
+    public static function display(): string
+    {
+        $d = Settings::get('widget_focus_display');
+        return isset(self::DISPLAYS[$d]) ? $d : 'grid';
+    }
+
+    /** Filtre par page (Optimisations › Filtres par page) de l'adresse visitée, si l'option est active. */
+    public static function pageRule(string $lang, string $page): ?array
+    {
+        if (Settings::int('widget_focus_page_rule') !== 1 || trim($page) === '') {
+            return null;
+        }
+        return \DeepFind\Rules\PageRules::match($lang, $page);
     }
 
     public static function sort(): string
@@ -188,16 +204,16 @@ final class Suggest
      * Les N premiers produits pour une recherche sans mot : même moteur, mêmes règles qu'une recherche (pas de journal).
      * @return list<array> produits publics (avec leurs libellés)
      */
-    public static function products(string $lang): array
+    public static function products(string $lang, string $page = ''): array
     {
-        return self::productsPage($lang, 0)['products'];
+        return self::productsPage($lang, 0, $page)['products'];
     }
 
     /**
      * Une page de produits proposés : la première (offset 0), puis les suivantes au défilement si l'option est active.
      * @return array{products: list<array>, more: bool}
      */
-    public static function productsPage(string $lang, int $offset): array
+    public static function productsPage(string $lang, int $offset, string $page = ''): array
     {
         $n = self::productCount();
         $max = self::maxTotal();
@@ -208,8 +224,10 @@ final class Suggest
             $n = min($n, $max - $offset);
         }
         $stock = Settings::int('widget_focus_in_stock') === 1;
+        $pageRule = self::pageRule($lang, $page);
         $store = Store::get();
-        $key = 'suggestp:' . \DeepFind\Project::id() . ':' . $lang . ':' . $n . ':' . $offset . ':' . $max . ':' . self::sort() . ':' . (int) $stock . ':' . \DeepFind\CacheVersion::get()
+        // une entrée de cache par filtre par page (et non par adresse)
+        $key = 'suggestp:' . \DeepFind\Project::id() . ':' . $lang . ':' . $n . ':' . $offset . ':' . $max . ':pr' . (int) ($pageRule['id'] ?? 0) . ':' . self::sort() . ':' . (int) $stock . ':' . \DeepFind\CacheVersion::get()
             . ':' . \DeepFind\Rules\RulesRepository::version() . ':' . md5((string) json_encode(self::rule()));
         $cached = $store->get($key);
         if (is_array($cached) && isset($cached['products'])) {
@@ -220,9 +238,14 @@ final class Suggest
         $req->offset = $offset;
         $rule = self::rule();
         if ($rule !== null) {
-            // conditions imposées, comme un filtre par page « afficher uniquement ces produits »
-            $req->pageRule = ['id' => 0, 'action' => 'only', 'name' => '', 'label' => ''] + $rule;
+            // conditions imposées (comme « Limiter aux produits qui… » des carrousels)
+            $f = \DeepFind\Rules\PageRules::filter($rule, $lang);
+            if ($f !== null) {
+                $req->extraFilters[] = $f;
+            }
         }
+        // page de catégorie… : mêmes produits que le filtre par page appliqué à la recherche (uniquement / pré-coché / exclure)
+        $req->pageRule = $pageRule;
         $data = (new SearchService(MeiliClient::search()))->search($req);
         $list = array_slice(array_values((array) ($data['products'] ?? [])), 0, $n);
         $page = ['products' => $list, 'more' => $max > 0 && $offset + count($list) < $max && !empty($data['has_more']) && count($list) === $n];
@@ -230,10 +253,10 @@ final class Suggest
         return $page;
     }
 
-    /** Réponse de /api/v1/suggest (offset > 0 : produits suivants seulement). @return array{queries: list<string>, products: list<array>, more: bool} */
-    public static function forWidget(string $lang, int $offset = 0): array
+    /** Réponse de /api/v1/suggest (offset > 0 : produits suivants seulement ; $path = adresse de la page visitée). @return array{queries: list<string>, products: list<array>, more: bool, display: string} */
+    public static function forWidget(string $lang, int $offset = 0, string $path = ''): array
     {
-        $page = self::productsPage($lang, $offset);
-        return ['queries' => $offset === 0 ? self::queries($lang) : [], 'products' => $page['products'], 'more' => $page['more']];
+        $page = self::productsPage($lang, $offset, $path);
+        return ['queries' => $offset === 0 ? self::queries($lang) : [], 'products' => $page['products'], 'more' => $page['more'], 'display' => self::display()];
     }
 }
