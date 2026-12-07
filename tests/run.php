@@ -2408,6 +2408,13 @@ if ($base) {
         $LB::forDoc($lbAct, $docSale, 9) === [$idLb1, $idLb2, $idLb3, $idLb5] && $LB::forDoc($lbAct, $docSale, ['tl' => 1]) === [$idLb1, $idLb2, $idLb3]
         && $LB::forDoc($lbAct, $docSale, 1) === [$idLb1, $idLb2, $idLb3]
         && $LB::forDoc($lbAct, $docNoSale, 9) === [$idLb1, $idLb2, $idLb5] && $LB::forDoc($lbAct, ['brand' => 'Cressi', 'in_stock' => 0], 9) === []);
+    $lbDocVar = ['brand' => 'cressi', 'name' => 'Palmes', 'discount_percent' => 12.5, 'attr' => ['bon_achat' => ['10 €'], 'usage' => ['chasse', 'Plongée'], 'vide' => ['']]];
+    check('libellés : variables du flux dans le texte, casse, plusieurs valeurs, vide ou absent = non affiché',
+        $LB::render('{bon_achat} EN BON ACHAT', $lbDocVar) === '10 € EN BON ACHAT' && $LB::render('{marque|majuscules} {usage|capitale}', $lbDocVar) === 'CRESSI Chasse, Plongée'
+        && $LB::render('{NOM|minuscules} -{remise}%', $lbDocVar) === 'palmes -12,5%' && $LB::render('{bon_achat}', ['attr' => []]) === null
+        && $LB::render('{vide}', $lbDocVar) === null && $LB::render('Exclu web', []) === 'Exclu web' && !$LB::hasVars('Exclu web') && $LB::hasVars('{a|maj}')
+        && $LB::textsFor([['id' => 7, 'text' => '{bon_achat}'], ['id' => 8, 'text' => 'Fixe']], [7, 8], $lbDocVar) === [7 => '10 €']
+        && $LB::forDoc([['id' => 7, 'text' => '{bon_achat}', 'position' => 'tl', 'match_all' => true, 'conditions' => []]], ['attr' => []], 9) === []);
     $LB::reorder('fr', [$idLb5, $idLb3, $idLb1, 99999]);
     $LB::setMax('fr', 'tl', 1);
     $LB::setMax('fr', 'zz', 5);

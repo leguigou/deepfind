@@ -22,6 +22,10 @@ En haut, le **nom interne** (facultatif, par défaut le texte affiché) : il ser
 - **Définir une période** : date de début et date de fin dans le calendrier (incluses, heure de Paris). Hors période, le libellé n'est pas affiché ; il s'arrête tout seul le lendemain de la date de fin.
 
 1. **Texte affiché** sur l'image (60 caractères au plus). `{remise}` est remplacé par la remise du produit : « -{remise}% » donne « -20% ». Un produit **sans remise** n'affiche pas ce libellé (et il ne compte pas dans le maximum de son emplacement).
+   - **Variables du flux** : `{marque}`, `{nom}` ou n'importe quel **attribut du flux par son code**, ex. `{bon_achat} EN BON ACHAT` donne « 10 € EN BON ACHAT ». Plusieurs valeurs : séparées par une virgule.
+   - **Majuscules / minuscules** : `{bon_achat|majuscules}`, `{marque|minuscules}`, `{usage|capitale}` (première lettre en majuscule).
+   - **Bouton « + Insérer la variable »** sous le champ : choisissez la variable et la casse, elle est insérée à l'endroit du curseur.
+   - Si la variable est **vide ou absente du flux** pour un produit, le libellé n'y est pas affiché (comme `{remise}` sans remise). L'aperçu l'indique (« [bon_achat vide] »). Astuce : ajoutez la condition *Bon d'achat n'est pas vide*.
 2. **Produits concernés** : mêmes conditions que les [règles de boost](../recherche-et-pertinence/regles-de-boost) — marque, catégorie, type, SKU, nom du produit, disponibilité, promotion, nouveauté, prix, remise, marge, ventes, **attributs du flux** (ex. *Exclusivité est « Web »*) ; *est*, *contient*, *ne contient pas*, *commence par*, *finit par*, *est vide*, *n'est pas vide* (attribut absent du flux = vide), *≥*, *≤* ; **toutes** les conditions ou **au moins une**.
 3. **Emplacement sur l'image** : cliquez sur l'une des **9 cases** (en haut à gauche, au centre, en bas à droite…). Plusieurs libellés au même emplacement s'empilent, dans l'ordre de priorité, avec **la même largeur** (celle du plus long, texte centré).
 4. **Style** :

@@ -51,6 +51,7 @@ Le serveur renvoie **toujours le dernier fichier** du widget, quel que soit le n
 | 51 | **Interrupteurs** (Paramètres › Interrupteurs) : moteur de recherche coupable seul, la barre de recherche du site reste alors d'origine pendant que bannières, carrousels et popins continuent ; feuille de style `?v=48` |
 | 52 | **Bannières du site** : insérées seulement une fois l'image chargée et la feuille de style du widget appliquée (3 s au plus), pour éviter un bref clignotement à l'affichage |
 | 53 | **Bannières du site** : si le thème reconstruit le bloc après le chargement (la bannière disparaît puis revient sans image), la bannière d'origine est remise aussitôt à sa place pendant 15 s : plus de clignotement |
+| 54 | **Libellés produits** : variables du flux dans le texte (`{bon_achat}`, `{marque|majuscules}`…), remplacées pour chaque produit |
 
 ## Nouveautés récentes (extranet)
 
