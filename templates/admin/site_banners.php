@@ -1,7 +1,7 @@
 <?php
 /**
  * @var array $list @var array $stats @var int $days @var array $dayChoices @var string $lang
- * @var string $q @var string $status @var array $counts @var bool $sortable
+ * @var string $q @var string $status @var array $counts @var bool $sortable @var array<int,string> $slotNames
  */
 use DeepFind\Rules\PageRules;
 use DeepFind\Rules\SiteBanners;
@@ -61,7 +61,8 @@ $tabUrl = static fn (string $s) => url('/admin/site-banners', array_filter(['sta
           <br><small class="muted"><?= e($devices[$b['device']]) ?> · lien <?= $b['link_target'] === '_blank' ? 'nouvel onglet' : 'même onglet' ?><?= $b['css_class'] !== '' ? ' · <code>.' . e(str_replace(' ', ' .', $b['css_class'])) . '</code>' : '' ?><?= $b['custom_css'] !== '' ? ' · CSS' : '' ?></small></span>
       </td>
       <td class="nowrap"><span class="badge <?= $badges[$st] ?>"><?= e(SiteBanners::STATUSES[$st]) ?></span><br><small class="muted"><?= e(SiteBanners::describePeriod($b)) ?></small></td>
-      <td><code class="sb-sel"><?= e($b['selector']) ?></code><br><small class="muted"><?= e(SiteBanners::INSERTS[$b['insert_mode']]) ?></small></td>
+      <td><?php if (isset($slotNames[$b['slot_id']])): ?><strong><?= e($slotNames[$b['slot_id']]) ?></strong><br><small class="muted" title="<?= e($b['selector']) ?>"><?= e(SiteBanners::INSERTS[$b['insert_mode']]) ?></small>
+        <?php else: ?><code class="sb-sel"><?= e($b['selector']) ?></code><br><small class="muted"><?= e(SiteBanners::INSERTS[$b['insert_mode']]) ?></small><?php endif; ?></td>
       <td>
         <?php if ($b['pages'] !== 'custom'): ?><span class="muted">Toutes les pages</span><?php else: ?>
           <div class="chips"><?php if ($b['home']): ?><span class="chip">Accueil</span><?php endif; ?><?php foreach ($b['urls'] as $u): ?><span class="chip"><span class="muted"><?= e(PageRules::URL_OPS[$u['match']] ?? $u['match']) ?></span> <?= e($u['text']) ?></span><?php endforeach; ?></div>

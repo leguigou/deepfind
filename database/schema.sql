@@ -621,6 +621,7 @@ CREATE TABLE IF NOT EXISTS site_banners (
   exclude_urls TEXT NOT NULL,
   segments TEXT NULL,
   device ENUM('all','desktop','mobile') NOT NULL DEFAULT 'all',
+  slot_id INT UNSIGNED NULL,
   selector VARCHAR(300) NOT NULL DEFAULT '',
   insert_mode ENUM('append','prepend','before','after','replace') NOT NULL DEFAULT 'prepend',
   css_class VARCHAR(500) NOT NULL DEFAULT '',
@@ -635,6 +636,21 @@ CREATE TABLE IF NOT EXISTS site_banners (
   created_at DATETIME NOT NULL,
   updated_at DATETIME NOT NULL,
   KEY idx_project_lang (project_id, lang, position)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Emplacements des bannières du site (Paramètres) : un nom compréhensible pour un bloc de la page (sélecteur CSS + position),
+-- choisi dans la fiche d'une bannière. Les bannières gardent une copie du sélecteur et de la position (mise à jour avec l'emplacement).
+CREATE TABLE IF NOT EXISTS site_banner_slots (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  project_id INT UNSIGNED NOT NULL DEFAULT 1,
+  name VARCHAR(120) NOT NULL,
+  note VARCHAR(300) NOT NULL DEFAULT '',
+  selector VARCHAR(300) NOT NULL,
+  insert_mode ENUM('append','prepend','before','after','replace') NOT NULL DEFAULT 'prepend',
+  position INT UNSIGNED NOT NULL DEFAULT 0,
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL,
+  KEY idx_project (project_id, position)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Statistiques des bannières du site, agrégées par jour (aucune donnée personnelle) : vues (au moins à moitié à l'écran), clics.

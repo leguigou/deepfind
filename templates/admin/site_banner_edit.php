@@ -1,5 +1,5 @@
 <?php
-/** @var array $b @var int $maxKb @var array $urlOps @var ?array $stats @var array $daily */
+/** @var array $b @var int $maxKb @var array $urlOps @var ?array $stats @var array $daily @var array $slots */
 use DeepFind\Rules\SiteBanners;
 
 $st = $b['id'] ? SiteBanners::status($b) : null;
@@ -10,6 +10,7 @@ $maxDay = max(1, ...array_map(static fn ($d) => $d['views'], $daily ?: [['views'
 
 <form method="post" action="<?= e(url('/admin/site-banners/save')) ?>" class="form cr-form pp-form sb-form" data-site-banner-form data-max-kb="<?= $maxKb ?>"
       data-banner="<?= e(\DeepFind\Text::json($b)) ?>" data-url-ops="<?= e(\DeepFind\Text::json($urlOps)) ?>"
+      data-slots="<?= e(\DeepFind\Text::json(array_map(static fn ($sl) => ['id' => $sl['id'], 'note' => $sl['note'], 'where' => SiteBanners::INSERTS[$sl['insert_mode']] . ' ' . $sl['selector']], $slots))) ?>"
       data-upload-url="<?= e(url('/admin/site-banners/upload')) ?>" data-csrf="<?= e(\DeepFind\Admin\Auth::csrf()) ?>">
   <?= csrf_field() ?><input type="hidden" name="payload" value="">
 
@@ -54,16 +55,28 @@ $maxDay = max(1, ...array_map(static fn ($d) => $d['views'], $daily ?: [['views'
 
     <div class="cr-section">
       <strong>2. Emplacement sur la page</strong>
-      <p class="muted small">Le bloc de la page où insérer la bannière, désigné par son <strong>identifiant</strong> (<code>#maincontent</code>) ou sa <strong>classe</strong>
-        (<code>.category-view</code>). Pour le trouver : clic droit sur la zone de la page › <em>Inspecter</em>, puis relevez l'attribut <code>id</code> ou <code>class</code>.
-        Le plus fiable : demandez à ajouter dans le thème un bloc vide dédié, ex. <code>&lt;div id="deepfind-banniere"&gt;&lt;/div&gt;</code>.</p>
       <div class="grid2 ca-grid">
-        <label>Sélecteur CSS du bloc
-          <input data-f="selector" maxlength="300" placeholder="#deepfind-banniere" spellcheck="false" autocomplete="off"></label>
-        <label>Position
-          <select data-f="insert_mode"><?php foreach (SiteBanners::INSERTS as $v => $l): ?><option value="<?= e($v) ?>"><?= e($l) ?></option><?php endforeach; ?></select></label>
+        <label>Emplacement
+          <select data-f="slot_id">
+            <?php foreach ($slots as $sl): ?><option value="<?= (int) $sl['id'] ?>"><?= e($sl['name']) ?></option><?php endforeach; ?>
+            <option value="0">Autre (avancé) : saisir le sélecteur CSS</option>
+          </select>
+          <small class="muted sb-slot-note" data-slot-note></small></label>
         <label>Appareils
           <select data-f="device"><?php foreach (SiteBanners::DEVICES as $v => $l): ?><option value="<?= e($v) ?>"><?= e($l) ?></option><?php endforeach; ?></select></label>
+      </div>
+      <?php if (!$slots): ?><p class="muted small">Aucun emplacement nommé pour l'instant : un administrateur peut les créer dans
+        <a href="<?= e(url('/admin/site-banner-slots')) ?>">Paramètres › Emplacements des bannières</a> (bloc et position), pour qu'il suffise ensuite de choisir un nom.</p><?php endif; ?>
+      <div class="sb-custom" data-sb-custom hidden>
+        <p class="muted small">Le bloc de la page où insérer la bannière, désigné par son <strong>identifiant</strong> (<code>#maincontent</code>) ou sa <strong>classe</strong>
+          (<code>.category-view</code>). Pour le trouver : clic droit sur la zone de la page › <em>Inspecter</em>, puis relevez l'attribut <code>id</code> ou <code>class</code>.
+          Pour un bloc utilisé souvent, mieux vaut créer un emplacement nommé dans <a href="<?= e(url('/admin/site-banner-slots')) ?>">Paramètres › Emplacements des bannières</a>.</p>
+        <div class="grid2 ca-grid">
+          <label>Sélecteur CSS du bloc
+            <input data-f="selector" maxlength="300" placeholder="#deepfind-banniere" spellcheck="false" autocomplete="off"></label>
+          <label>Position par rapport au bloc
+            <select data-f="insert_mode"><?php foreach (SiteBanners::INSERTS as $v => $l): ?><option value="<?= e($v) ?>"><?= e($l) ?></option><?php endforeach; ?></select></label>
+        </div>
       </div>
       <small class="muted">Si le bloc n'existe pas sur une page, la bannière n'y est pas affichée (le widget l'attend 10 secondes, le temps que la page se construise).
         Plusieurs bannières au même emplacement : dans l'ordre de la liste.</small>

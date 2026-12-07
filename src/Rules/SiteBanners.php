@@ -12,7 +12,8 @@ use DeepFind\Text;
 /**
  * Bannières du site (Recommandations › Bannières du site) : bannière insérée par le widget dans les pages du site,
  * à distinguer des bannières de recherche (Banners, en haut des résultats selon les mots recherchés).
- *   - emplacement : sélecteur CSS + position (comme les carrousels) ; classe(s) CSS et CSS personnalisé ;
+ *   - emplacement : choisi par son nom parmi les emplacements créés dans Paramètres (SiteBannerSlots), ou « Autre » :
+ *     sélecteur CSS + position saisis (comme les carrousels) ; classe(s) CSS et CSS personnalisé ;
  *   - pages : toutes, ou au choix (accueil, adresses ; adresses exclues), appareil, provenance du visiteur ;
  *   - période : en continu ou dates (statut : en ligne, programmée, terminée, désactivée) ;
  *   - contenu : image ordinateur / mobile + lien (même onglet ou nouvel onglet) ou HTML nettoyé (HtmlSanitizer) ;
@@ -46,7 +47,7 @@ final class SiteBanners
         return [
             'id' => 0, 'name' => '', 'active' => true, 'position' => 0, 'starts_at' => null, 'ends_at' => null,
             'pages' => 'all', 'home' => false, 'urls' => [], 'exclude_urls' => [], 'segments' => Segments::sanitize([]), 'device' => 'all',
-            'selector' => '', 'insert_mode' => 'prepend', 'css_class' => '', 'custom_css' => '',
+            'slot_id' => null, 'selector' => '', 'insert_mode' => 'prepend', 'css_class' => '', 'custom_css' => '',
             'mode' => 'visual', 'image_desktop' => '', 'image_mobile' => '', 'alt' => '', 'link_url' => '', 'link_target' => '_self', 'html' => '',
             'created_at' => null, 'updated_at' => null,
         ];
@@ -62,6 +63,7 @@ final class SiteBanners
             'urls' => json_decode((string) $r['urls'], true) ?: [], 'exclude_urls' => json_decode((string) $r['exclude_urls'], true) ?: [],
             'segments' => Segments::sanitize(json_decode((string) ($r['segments'] ?? ''), true) ?: []),
             'device' => $pick(self::DEVICES, $r['device'], 'all'),
+            'slot_id' => isset($r['slot_id']) ? (int) $r['slot_id'] : null,
             'selector' => (string) $r['selector'], 'insert_mode' => $pick(self::INSERTS, $r['insert_mode'], 'prepend'),
             'css_class' => (string) $r['css_class'], 'custom_css' => (string) ($r['custom_css'] ?? ''),
             'mode' => $r['mode'] === 'code' ? 'code' : 'visual', 'image_desktop' => (string) $r['image_desktop'], 'image_mobile' => (string) $r['image_mobile'],
@@ -91,14 +93,15 @@ final class SiteBanners
     {
         $q = mb_strtolower(trim($q), 'UTF-8');
         $today = date('Y-m-d');
-        return array_values(array_filter(self::all($lang), static function (array $b) use ($q, $status, $today) {
+        $slots = array_column(SiteBannerSlots::all(), 'name', 'id');
+        return array_values(array_filter(self::all($lang), static function (array $b) use ($q, $status, $today, $slots) {
             if ($status !== '' && self::status($b, $today) !== $status) {
                 return false;
             }
             if ($q === '') {
                 return true;
             }
-            $hay = mb_strtolower(implode(' ', [$b['name'], $b['selector'], $b['link_url'], $b['css_class'], $b['alt'], '#' . $b['id']]), 'UTF-8');
+            $hay = mb_strtolower(implode(' ', [$b['name'], $slots[$b['slot_id']] ?? '', $b['selector'], $b['link_url'], $b['css_class'], $b['alt'], '#' . $b['id']]), 'UTF-8');
             return str_contains($hay, $q);
         }));
     }
@@ -178,9 +181,19 @@ final class SiteBanners
         if ($pages === 'custom' && !$home && $urls === []) {
             $errors[] = 'Choisissez les pages : la page d\'accueil et/ou au moins une adresse (ex. contient « /nautisme/ »).';
         }
-        $selector = Carousels::selector((string) ($in['selector'] ?? ''));
-        if ($selector === '') {
-            $errors[] = 'Indiquez l\'emplacement : le sélecteur CSS du bloc de la page (ex. #content, .main-banner).';
+        // emplacement choisi par son nom (Paramètres › Emplacements des bannières) ou « Autre » : sélecteur et position saisis
+        $slotId = (int) ($in['slot_id'] ?? 0);
+        $slot = $slotId > 0 ? SiteBannerSlots::find($slotId) : null;
+        if ($slotId > 0 && $slot === null) {
+            $errors[] = 'Cet emplacement n\'existe plus : choisissez-en un autre.';
+            $selector = '';
+        } else {
+            $selector = $slot !== null ? $slot['selector'] : Carousels::selector((string) ($in['selector'] ?? ''));
+        }
+        if ($slotId > 0 && $slot === null) {
+            // erreur déjà signalée
+        } elseif ($selector === '') {
+            $errors[] = 'Choisissez l\'emplacement de la bannière (ou, en « Autre », le sélecteur CSS du bloc de la page, ex. #content).';
         } elseif ($selector === null) {
             $errors[] = 'Emplacement : sélecteur CSS non valide (accolades, point-virgule, « < » et guillemets non fermés refusés).';
         }
@@ -214,8 +227,8 @@ final class SiteBanners
             'pages' => $pages, 'home' => $pages === 'custom' && $home, 'urls' => $pages === 'custom' ? $urls : [],
             'exclude_urls' => PageRules::sanitizeUrls((array) ($in['exclude_urls'] ?? [])),
             'segments' => Segments::sanitize($in['segments'] ?? []),
-            'device' => $pick(self::DEVICES, 'device', 'all'),
-            'selector' => (string) $selector, 'insert_mode' => $pick(self::INSERTS, 'insert_mode', 'prepend'),
+            'device' => $pick(self::DEVICES, 'device', 'all'), 'slot_id' => $slot !== null ? $slot['id'] : null,
+            'selector' => (string) $selector, 'insert_mode' => $slot !== null ? $slot['insert_mode'] : $pick(self::INSERTS, 'insert_mode', 'prepend'),
             'css_class' => Carousels::classes((string) ($in['css_class'] ?? '')), 'custom_css' => Carousels::css((string) ($in['custom_css'] ?? '')),
             'mode' => $mode, 'image_desktop' => $mode === 'visual' ? $desktop : '', 'image_mobile' => $mode === 'visual' ? $mobile : '',
             'alt' => mb_substr(trim((string) ($in['alt'] ?? '')), 0, 190, 'UTF-8'), 'link_url' => $mode === 'visual' ? $link : '',
@@ -236,7 +249,7 @@ final class SiteBanners
             'name' => $b['name'], 'active' => $b['active'] ? 1 : 0, 'starts_at' => $b['starts_at'], 'ends_at' => $b['ends_at'],
             'pages' => $b['pages'], 'home' => $b['home'] ? 1 : 0, 'urls' => Text::json($b['urls']), 'exclude_urls' => Text::json($b['exclude_urls']),
             'segments' => Segments::isEmpty($b['segments'] ?? null) ? null : Text::json($b['segments']),
-            'device' => $b['device'], 'selector' => $b['selector'], 'insert_mode' => $b['insert_mode'],
+            'device' => $b['device'], 'slot_id' => $b['slot_id'] ?? null, 'selector' => $b['selector'], 'insert_mode' => $b['insert_mode'],
             'css_class' => $b['css_class'], 'custom_css' => $b['custom_css'],
             'mode' => $b['mode'], 'image_desktop' => $b['image_desktop'], 'image_mobile' => $b['image_mobile'], 'alt' => $b['alt'],
             'link_url' => $b['link_url'], 'link_target' => $b['link_target'], 'html' => $b['html'], 'updated_at' => date('Y-m-d H:i:s'),

@@ -27,6 +27,7 @@ final class SiteBannersController
         $list = SiteBanners::search($lang, $q, $status);
         View::render('site_banners', [
             'active' => 'site_banners', 'lang' => $lang, 'list' => $list, 'days' => $days, 'dayChoices' => self::DAYS,
+            'slotNames' => array_column(\DeepFind\Rules\SiteBannerSlots::all(), 'name', 'id'),
             'q' => $q, 'status' => $status, 'counts' => SiteBanners::counts($lang),
             'stats' => SiteBanners::stats(array_column($list, 'id'), $days),
             // glisser-déposer seulement sur la liste complète (un ordre partiel mélangerait les rangs)
@@ -47,6 +48,7 @@ final class SiteBannersController
         $b ??= SiteBanners::blank();
         View::render('site_banner_edit', [
             'active' => 'site_banners', 'b' => $b, 'maxKb' => (int) (Banners::MAX_UPLOAD / 1024), 'urlOps' => PageRules::URL_OPS,
+            'slots' => \DeepFind\Rules\SiteBannerSlots::all(),
             'stats' => $b['id'] ? SiteBanners::stats([$b['id']], 30)[$b['id']] : null,
             'daily' => $b['id'] ? SiteBanners::daily($b['id'], 30) : [],
         ], $b['id'] ? 'Bannière du site « ' . $b['name'] . ' »' : 'Nouvelle bannière du site');

@@ -42,6 +42,7 @@ L'extranet s'utilise depuis `/admin`, avec le jeton `ADMIN_TOKEN`. La connexion 
 |  | [Clés](integrer-le-widget) | Clés publiques et domaines autorisés |
 |  | [Intégration](../affichage-du-widget/layers-filtres-et-tris) | Layers, filtres, options de tri, code du site, favori de test |
 |  | [Variables](../affichage-du-widget/variables-et-textes) | Variables système (lecture seule), textes du widget modifiables par langue, variables personnalisées `{{code}}` |
+|  | [Emplacements des bannières](../recommandations/bannieres-du-site) | Blocs du site nommés (sélecteur CSS + position) que le webmaster choisit par leur nom dans la fiche d'une bannière du site |
 |  | [Notifications](../recommandations/notifications) | Invitation à recevoir les notifications : forme (bandeau, popin, cloche, bloc), appareils (téléphones seulement…), exclusion des iPhone, contenu, style, installation du sw.js |
 |  | [Cache](../exploitation/cache) | État et purge des caches |
 |  | [Données enregistrées](../exploitation/donnees-enregistrees) | Volume enregistré (recherches, clics, parcours, statistiques…), place en base, plus ancienne donnée, conservation automatique ; purge par type (plus de 30 jours… ou tout) et compactage |

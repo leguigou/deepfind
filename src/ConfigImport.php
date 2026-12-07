@@ -36,6 +36,7 @@ final class ConfigImport
         'banners' => ['banners', ['lang', 'name'], 'Bannières'],
         'popins' => ['popins', ['lang', 'name'], 'Popins'],
         'site_banners' => ['site_banners', ['lang', 'name'], 'Bannières du site'],
+        'site_banner_slots' => ['site_banner_slots', ['name'], 'Emplacements des bannières du site'],
         'carousels' => ['carousels', ['lang', 'name'], 'Carrousels'],
         'campaigns' => ['campaigns', ['lang', 'name'], 'Campagnes'],
         'labels' => ['product_labels', ['lang', 'name'], 'Libellés produits'],
@@ -105,6 +106,9 @@ final class ConfigImport
                 $msgs = array_merge($msgs, isset(self::SETTING_SECTIONS[$sec])
                     ? self::applySettings($pid, $sec, (array) ($data[$sec] ?? []), $what, $keepMissing)
                     : self::applyList($pid, $sec, (array) ($data[$sec] ?? []), $what, $keepMissing));
+            }
+            if (isset($plan['site_banners']) || isset($plan['site_banner_slots'])) {
+                \DeepFind\Rules\SiteBannerSlots::relink($pid); // numéros d'emplacement propres à chaque projet
             }
             $pdo->commit();
         } catch (\Throwable $e) {
