@@ -1825,6 +1825,16 @@ dialog.ci-modal { width: min(1040px, calc(100vw - 32px)); height: calc(100vh - 4
 .st-fp-rule .br-add-cond { justify-self: start; }
 .st-focus:not(:has(input[name=widget_focus_more][type=checkbox]:checked)) .st-fp-max { display: none; }
 .st-fp-off { color: var(--warn, #b45309); font-weight: 600; }
+/* Clic dans le champ vide › colonne de gauche : un cadre par bloc, options masquées quand le bloc n'est pas coché */
+.st-fs { grid-column: 1 / -1; }
+.st-fs-block { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--card, transparent); }
+.st-fs-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.st-fs-move { display: flex; gap: 4px; }
+.st-fs-move .btn { min-width: 34px; padding: 4px 8px; }
+.st-fs-opts { display: grid; gap: 8px; padding-top: 4px; }
+.st-fs-opts > label { font-weight: 600; margin: 0; }
+.st-fs-opts input:not(.st-num), .st-fs-opts select, .st-fs-opts textarea { margin: 0; max-width: 420px; flex: 1 1 220px; }
+.st-fs-off .st-fs-opts, .st-fs-off > small { display: none; }
 .st-see-all { display: grid; gap: 6px; padding-top: 6px; }
 .st-see-all .radio-line { display: flex; gap: 10px; margin: 0 !important; font-weight: 400; }
 .st-enter-url label { font-weight: 600; margin: 0; }

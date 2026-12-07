@@ -2058,7 +2058,7 @@ if ($base) {
     DeepFind\CacheVersion::bump();
     [, $cfSg] = $get("/api/v1/config?key=$key&lang=fr");
     [$sgC, $sgD] = $get("/api/v1/suggest?key=$key&lang=fr");
-    check('champ vide : configuration du widget, recherches de la liste (sans doublon ni texte trop long)', ($cfSg['focus'] ?? null) === ['queries' => true, 'products' => true]
+    check('champ vide : configuration du widget, recherches de la liste (sans doublon ni texte trop long)', ($cfSg['focus'] ?? null) === ['queries' => true, 'products' => true, 'side' => false, 'recent' => false]
         && $sgC === 200 && ($sgD['queries'] ?? null) === ['palmes', 'masque'], json_encode([$cfSg['focus'] ?? null, $sgD['queries'] ?? null]));
     // mêmes règles qu'une recherche sans mot : même ordre que l'API de recherche (score métier, règles de boost), en stock
     $sgIds = array_column($sgD['products'] ?? [], 'id');
@@ -2109,6 +2109,48 @@ if ($base) {
     DeepFind\Settings::set('widget_focus_page_rule', '0');
     DeepFind\Settings::set('widget_focus_display', 'grid');
     DeepFind\Settings::set('widget_focus_sort', 'price:asc');
+    // colonne de gauche : blocs dans l'ordre choisi ; recherches populaires en liste ; catégorie = parcours filtré, non journalisé
+    $sgSide = $SG::sanitizeSide([['type' => 'posts', 'on' => 1, 'count' => 3], ['type' => 'zz'], ['type' => 'category', 'on' => 1, 'count' => 4],
+        ['type' => 'posts', 'on' => 0], ['type' => 'popular', 'on' => 1], ['type' => 'recent', 'on' => 1, 'count' => 99]]);
+    DeepFind\Settings::set('widget_focus_side', DeepFind\Text::json($sgSide));
+    $sgQm = DeepFind\Settings::get('widget_focus_queries');
+    $sgQl = DeepFind\Settings::get('widget_focus_queries_list');
+    DeepFind\Settings::set('widget_focus_queries', 'list');
+    DeepFind\Settings::set('widget_focus_queries_list', "palmes\nmasque");
+    [, $sgS] = $get("/api/v1/suggest?key=$key&lang=fr");
+    $sgTypes = array_column($sgS['side'] ?? [], 'type');
+    $sgCat = null;
+    foreach ($sgS['side'] ?? [] as $b) {
+        if ($b['type'] === 'facet') {
+            $sgCat = $b;
+        }
+    }
+    $sgCfg = $SG::widgetConfig();
+    check('champ vide : colonne de gauche (ordre choisi, populaires en liste, catégories, articles, dernières recherches)',
+        array_column($sgSide, 'type') === ['posts', 'category', 'popular', 'recent', 'attr'] && $sgSide[3]['count'] === 10 && !$sgSide[4]['on']
+        && $sgTypes === ['posts', 'facet', 'popular', 'recent'] && ($sgS['queries'] ?? null) === []
+        && ($sgS['side'][2]['items'] ?? []) === ['palmes', 'masque'] && $sgCat !== null && $sgCat['code'] === 'category'
+        && count($sgCat['items']) >= 1 && count($sgCat['items']) <= 4
+        && count($sgS['side'][0]['items'] ?? []) >= 1 && str_starts_with((string) ($sgS['side'][0]['items'][0]['url'] ?? ''), 'http')
+        && is_array($sgCfg) && $sgCfg['recent'] === true && $sgCfg['side'] === true,
+        json_encode($sgS['side'] ?? null));
+    $sgLogs = (int) DeepFind\Db::value("SELECT COUNT(*) FROM search_logs WHERE query_norm = ''");
+    [, $sgAll] = $get("/api/v1/search?key=$key&lang=fr&q=&posts=0");
+    [, $sgBr] = $get("/api/v1/search?key=$key&lang=fr&q=&posts=0&category[]=" . rawurlencode((string) ($sgCat['items'][0] ?? '')));
+    $sgSel = [];
+    foreach ($sgBr['facets'] ?? [] as $f) {
+        if ($f['code'] === 'category') {
+            $sgSel = array_column(array_filter($f['values'], static fn ($v) => $v['selected']), 'value');
+        }
+    }
+    check('champ vide : clic sur une catégorie = produits filtrés sans mot (filtre coché, pas de recherche journalisée)',
+        ($sgBr['total'] ?? 0) > 0 && ($sgBr['total'] ?? 0) < ($sgAll['total'] ?? 0) && $sgSel === [($sgCat['items'][0] ?? '')]
+        && (int) DeepFind\Db::value("SELECT COUNT(*) FROM search_logs WHERE query_norm = ''") === $sgLogs,
+        json_encode([$sgBr['total'] ?? null, $sgAll['total'] ?? null, $sgSel]));
+    DeepFind\Settings::set('widget_focus_side', '');
+    DeepFind\Settings::set('widget_focus_queries', $sgQm);
+    DeepFind\Settings::set('widget_focus_queries_list', $sgQl);
+    check('champ vide : sans bloc coché, pas de colonne', $SG::side('fr') === [] && !isset(($SG::widgetConfig() ?: [])['recent']) || (($SG::widgetConfig() ?: [])['recent'] ?? false) === false);
     // conditions sur les produits (comme les carrousels) : uniquement la marque choisie
     $sgBrand = (string) ($sgD['products'][0]['brand'] ?? '');
     DeepFind\Settings::set('widget_focus_rule', DeepFind\Text::json(['match_all' => true, 'conditions' => [['field' => 'brand', 'op' => 'in', 'values' => [$sgBrand]]]]));
@@ -2284,7 +2326,7 @@ if ($base) {
         }
     }
     $groupKeys = array_merge(...array_map('array_keys', array_values($WT::GROUPS)));
-    check('variables : textes d\'origine identiques à ceux du widget, tous présentés à l\'écran', $missing === [] && count($WT::DEFAULTS['fr']) === 48
+    check('variables : textes d\'origine identiques à ceux du widget, tous présentés à l\'écran', $missing === [] && count($WT::DEFAULTS['fr']) === 52
         && array_diff(array_keys($WT::DEFAULTS['fr']), $groupKeys) === [] && array_keys($WT::DEFAULTS['fr']) === array_keys($WT::DEFAULTS['en']), json_encode($missing));
     $WT::saveTexts('fr', ['from' => '  À partir de :  ', 'isNew' => 'Nouveau', 'clear' => '<b>Tout effacer</b>', 'inconnu' => 'x', 'filters' => '']);
     $wErr = $WT::saveCustom('fr', [['code' => '{{ livraison }}', 'value' => 'Livraison offerte', 'description' => 'Bandeau'], ['code' => 'name', 'value' => 'x'],

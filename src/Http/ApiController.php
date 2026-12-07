@@ -138,7 +138,7 @@ final class ApiController
                 error_log('[deepfind] audience : ' . $e->getMessage());
             }
         }
-        if ($req->offset === 0) {
+        if ($req->offset === 0 && $req->qNorm !== '') {
             (new SearchLogger($store))->log([
                 'api_key_id' => (int) $key['id'], 'lang' => $req->lang, 'query' => $req->q, 'query_norm' => $req->qNorm,
                 'filters' => $req->filtersSummary(), 'results' => (int) $data['total'], 'approx' => !empty($data['approximate']), 'took_ms' => $tookMs,
@@ -369,7 +369,7 @@ final class ApiController
         if ($key === null) {
             return;
         }
-        $none = ['queries' => [], 'products' => [], 'more' => false, 'display' => 'grid'];
+        $none = ['queries' => [], 'products' => [], 'more' => false, 'display' => 'grid', 'side' => []];
         if (!\DeepFind\Project::isActive()) {
             Response::json($none, 200, $cors);
             return;

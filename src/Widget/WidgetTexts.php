@@ -33,6 +33,7 @@ final class WidgetTexts
             'freeShippingLeft' => 'Plus que %s pour profiter de la livraison offerte', 'freeShippingDone' => 'La livraison vous est offerte !',
             'pushError' => 'Inscription impossible pour le moment, réessayez plus tard.',
             'popular' => 'Recherches populaires', 'suggestions' => 'Nos suggestions',
+            'recent' => 'Dernières recherches', 'clearRecent' => 'Tout effacer', 'removeRecent' => 'Retirer', 'categories' => 'Catégories',
             'blocked' => 'Trop de sollicitations depuis votre connexion : la recherche est momentanément indisponible. Réessayez un peu plus tard.',
         ],
         'en' => [
@@ -49,6 +50,7 @@ final class WidgetTexts
             'freeShippingLeft' => 'Only %s away from free delivery', 'freeShippingDone' => 'You get free delivery!',
             'pushError' => 'Sign-up failed, please try again later.',
             'popular' => 'Popular searches', 'suggestions' => 'Our suggestions',
+            'recent' => 'Recent searches', 'clearRecent' => 'Clear all', 'removeRecent' => 'Remove', 'categories' => 'Categories',
             'blocked' => 'Too many requests from your connection: search is temporarily unavailable. Please try again later.',
         ],
     ];
@@ -72,6 +74,10 @@ final class WidgetTexts
             'blocked' => 'Visiteur bloqué par la sécurité (choix « Afficher un message » dans Sécurité › Robots & limites)',
             'goTo' => 'Lien vers une page (redirection proposée)',
             'popular' => 'Clic dans le champ vide : titre des recherches populaires',
+            'recent' => 'Clic dans le champ vide : titre des dernières recherches du visiteur',
+            'clearRecent' => 'Clic dans le champ vide : bouton qui efface les dernières recherches',
+            'removeRecent' => 'Clic dans le champ vide : croix qui retire une dernière recherche (lecteurs d\'écran)',
+            'categories' => 'Clic dans le champ vide : titre du bloc des catégories',
             'suggestions' => 'Clic dans le champ vide : titre des produits proposés',
         ],
         'Filtres et tri' => [

@@ -99,6 +99,8 @@ final class Settings
         // affichage des produits proposés (grid | slider) ; filtre par page appliqué selon l'adresse visitée
         'widget_focus_display' => 'grid',
         'widget_focus_page_rule' => '0',
+        // colonne de gauche (blocs dans l'ordre, JSON : Suggest::sideConfig)
+        'widget_focus_side' => '',
         'widget_focus_queries_days' => '30',
         'widget_focus_queries_min' => '3',
         'widget_focus_queries_exclude' => '',

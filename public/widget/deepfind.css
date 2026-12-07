@@ -30,10 +30,15 @@ html.df-lock { overflow: hidden; }
   animation: df-rise .18s ease-out;
 }
 @keyframes df-rise { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+/* Fermer : bien visible (plus grand, contrasté) */
 .df-close {
-  position: absolute; top: 8px; right: 14px; z-index: 3; width: 34px; height: 34px; border: 0; border-radius: 50%;
-  background: var(--df-hover); color: var(--df-text); font-size: 22px; line-height: 1; cursor: pointer;
+  position: absolute; top: 8px; right: 14px; z-index: 3; width: 44px; height: 44px; border: 0; border-radius: 50%;
+  display: grid; place-items: center; padding: 0 0 3px;
+  background: var(--df-text); color: #fff; font-size: 30px; font-weight: 300; line-height: 1; cursor: pointer;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .25); transition: transform .12s ease;
 }
+.df-close:hover { transform: scale(1.08); }
+.df-close:focus-visible { outline: 3px solid var(--df-accent); outline-offset: 2px; }
 .df-side { border-right: 1px solid var(--df-border); overflow-y: auto; padding: 24px 16px 40px; }
 .df-side-head, .df-side-backdrop { display: none; }
 .df-sec { margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid var(--df-border); }
@@ -71,10 +76,35 @@ html.df-lock { overflow: hidden; }
 .df-card img { max-width: 100%; }
 /* Clic dans le champ vide : recherches populaires et produits proposés, sans filtres ni tri */
 .df-zero-on.df-layer { grid-template-columns: minmax(0, 1fr); }
+/* Colonne de gauche du champ vide : dernières recherches, populaires, catégories, attribut, articles */
+.df-zero-on.df-zero-col-on.df-layer { grid-template-columns: 280px minmax(0, 1fr); }
+.df-zero-col { overflow-y: auto; padding: 24px 18px 40px 24px; border-right: 1px solid var(--df-border); }
+.df-zero-col[hidden], .df-layer:not(.df-zero-on) .df-zero-col { display: none; }
+.df-zc-sec + .df-zc-sec { margin-top: 22px; }
+.df-zc-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.df-zc-head .df-zero-title { white-space: nowrap; }
+.df-zc-clear { flex: none; white-space: nowrap; padding: 0; border: 0; background: none; color: var(--df-muted, #6b7280); font: inherit; font-size: 12.5px; text-decoration: underline; cursor: pointer; }
+.df-zc-clear:hover { color: var(--df-accent); }
+.df-zc-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.df-zc-list li { display: flex; align-items: center; gap: 4px; }
+.df-zc-link {
+  flex: 1; min-width: 0; padding: 6px 8px; margin-left: -8px; border: 0; border-radius: 8px; background: none; color: var(--df-text);
+  font: inherit; font-size: 14px; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer;
+}
+.df-zc-link:hover, .df-zc-link:focus-visible { background: var(--df-hover); color: var(--df-accent); outline: none; }
+.df-zc-x {
+  flex: none; display: grid; place-items: center; width: 26px; height: 26px; padding: 0 0 2px; border: 1px solid var(--df-border); border-radius: 50%;
+  background: #fff; color: var(--df-text); font-size: 16px; line-height: 1; cursor: pointer;
+}
+.df-zc-x:hover, .df-zc-x:focus-visible { border-color: var(--df-accent); color: var(--df-accent); outline: none; }
+.df-zc-posts { gap: 10px; }
+.df-zc-post { display: flex; align-items: center; gap: 10px; color: var(--df-text); font-size: 14px; line-height: 1.3; text-decoration: none; }
+.df-zc-post img { flex: none; width: 56px; height: 42px; object-fit: cover; border-radius: 6px; background: var(--df-hover); }
+.df-zc-post:hover span { color: var(--df-accent); text-decoration: underline; }
 .df-zero-on .df-side, .df-zero-on .df-tools, .df-zero-on .df-notice, .df-zero-on .df-pagefilter, .df-zero-on .df-banner,
 .df-zero-on .df-empty, .df-zero-on .df-posts-main { display: none !important; }
 .df-zero[hidden], .df-head[hidden] { display: none; }
-.df-zero { margin: 0 40px 22px 0; }
+.df-zero { margin: 0 52px 22px 0; }
 .df-zero-title { margin: 0 0 10px; font-size: 15px; font-weight: 700; color: var(--df-text); }
 .df-zero-queries { display: flex; flex-wrap: wrap; gap: 8px; }
 .df-zero-q {
@@ -83,14 +113,17 @@ html.df-lock { overflow: hidden; }
 }
 .df-zero-q:hover, .df-zero-q:focus-visible { border-color: var(--df-accent); outline: none; }
 /* Produits proposés en slider : une rangée qui défile (doigt, molette + Maj, flèches du titre), colonnes du layer */
-.df-zero-nav { display: flex; gap: 8px; margin-left: auto; }
+.df-grid-wrap { position: relative; }
+.df-grid-wrap.df-zero-slider-on { padding: 0 48px; }
+.df-zero-nav { position: absolute; inset: 0; display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
 .df-zero-nav[hidden] { display: none; }
+.df-zero-nav .df-zero-arrow { pointer-events: auto; margin-top: -14px; }
 .df-zero-arrow {
-  display: grid; place-items: center; width: 36px; height: 36px; padding: 0 0 3px; border: 1px solid var(--df-border); border-radius: 50%;
-  background: #fff; color: var(--df-text); font: inherit; font-size: 24px; line-height: 1; cursor: pointer;
+  display: grid; place-items: center; width: 40px; height: 40px; padding: 0 0 3px; border: 1px solid var(--df-border); border-radius: 50%;
+  background: #fff; color: var(--df-text); font: inherit; font-size: 28px; box-shadow: 0 2px 8px rgba(0, 0, 0, .12); line-height: 1; cursor: pointer;
 }
 .df-zero-arrow:hover:not(:disabled) { border-color: var(--df-accent); color: var(--df-accent); }
-.df-zero-arrow:disabled { opacity: .35; cursor: default; }
+.df-zero-arrow:disabled { opacity: 0; pointer-events: none; }
 .df-grid.df-zero-slider {
   grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(200px, 240px);
   overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-behavior: smooth;
@@ -98,7 +131,7 @@ html.df-lock { overflow: hidden; }
 }
 .df-has-cols .df-grid.df-zero-slider { grid-auto-columns: calc((100% - (var(--df-cols) - 1) * 24px) / var(--df-cols)); }
 .df-grid.df-zero-slider > * { scroll-snap-align: start; }
-.df-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 40px 16px 0; }
+.df-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 52px 16px 0; }
 .df-title { font-size: 19px; font-weight: 700; margin: 0; color: var(--df-text); }
 .df-tools { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; font-size: 14px; }
 .df-toggle { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; white-space: nowrap; }
@@ -189,6 +222,19 @@ html.df-lock { overflow: hidden; }
   .df-main { padding: 14px 16px 40px; }
   .df-grid, .df-has-cols .df-grid { grid-template-columns: repeat(var(--df-cols-m, 2), minmax(0, 1fr)); gap: 12px; }
   /* slider sur mobile : un peu plus que les colonnes du layer, pour montrer qu'on peut faire défiler */
+  /* mobile : colonne au-dessus des produits ; slider au doigt, sans flèches */
+  .df-zero-on.df-zero-col-on.df-layer { grid-template-columns: minmax(0, 1fr); }
+  .df-zero-col { padding: 0 0 6px; border: 0; overflow: visible; margin-bottom: 18px; }
+  .df-zc-sec + .df-zc-sec { margin-top: 16px; }
+  .df-zc-sec:first-child { padding-right: 52px; } /* place du bouton Fermer */
+  /* listes en pastilles (moins de hauteur : les produits restent proches) */
+  .df-zc-list:not(.df-zc-posts) { display: flex; flex-wrap: wrap; gap: 8px; }
+  .df-zc-list:not(.df-zc-posts) li { gap: 0; border: 1px solid var(--df-border); border-radius: 999px; background: var(--df-hover); }
+  .df-zc-list:not(.df-zc-posts) .df-zc-link { margin: 0; padding: 6px 12px; border-radius: 999px; }
+  .df-zc-recent .df-zc-link { padding-right: 4px; }
+  .df-zc-recent .df-zc-x { width: 24px; height: 24px; margin-right: 4px; border: 0; background: none; }
+  .df-grid-wrap.df-zero-slider-on { padding: 0; }
+  .df-zero-nav { display: none !important; }
   .df-grid.df-zero-slider, .df-has-cols .df-grid.df-zero-slider { grid-template-columns: none; grid-auto-columns: calc((100% - 12px) / (var(--df-cols-m, 2) + .3)); }
   .df-name { font-size: 14px; }
   .df-price { font-size: 16px; }
@@ -242,7 +288,7 @@ html.df-lock { overflow: hidden; }
 .df-bar { display: none; }
 .df-type-fullscreen .df-layer, .df-type-floating .df-layer { grid-template-rows: auto minmax(0, 1fr); }
 .df-type-fullscreen .df-bar, .df-type-floating .df-bar {
-  display: flex; grid-column: 1 / -1; align-items: center; gap: 10px; padding: 12px 64px 12px 20px; border-bottom: 1px solid var(--df-border);
+  display: flex; grid-column: 1 / -1; align-items: center; gap: 10px; padding: 12px 76px 12px 20px; border-bottom: 1px solid var(--df-border);
   min-width: 0; /* la barre rétrécit avec l'écran (sinon la fenêtre déborde) */
 }
 .df-bar-input {
@@ -265,7 +311,7 @@ html.df-lock { overflow: hidden; }
 .df-type-embedded .df-side { align-self: start; position: sticky; top: 0; max-height: 100vh; overflow-y: auto; border-right: 0; }
 .df-type-embedded .df-main { border-left: 1px solid var(--df-border); }
 @media (max-width: 900px) {
-  .df-type-fullscreen .df-bar, .df-type-floating .df-bar { padding: 10px 56px 10px 12px; }
+  .df-type-fullscreen .df-bar, .df-type-floating .df-bar { padding: 10px 64px 10px 12px; }
   .df-type-floating .df-layer { top: 0; bottom: 0; left: 0; right: 0; border-radius: 0; }
   .df-type-embedded .df-layer { border: 0; }
   .df-type-embedded .df-side { position: absolute; max-height: none; }
@@ -278,8 +324,8 @@ html.df-lock { overflow: hidden; }
 
 /* « Sous la barre » : bouton fermer sorti de la fenêtre, au-dessus de son coin droit (s'il y a la place) */
 .df-overlay > .df-close {
-  top: calc(var(--df-top, 0px) - 50px); right: max(var(--df-margin), calc((100% - var(--df-width, var(--df-max))) / 2)); width: 40px; height: 40px;
-  background: #fff; color: var(--df-text); font-size: 26px; pointer-events: auto; box-shadow: 0 4px 16px rgba(0, 0, 0, .35);
+  top: calc(var(--df-top, 0px) - 54px); right: max(var(--df-margin), calc((100% - var(--df-width, var(--df-max))) / 2)); width: 46px; height: 46px;
+  background: #fff; color: var(--df-text); font-size: 32px; pointer-events: auto; box-shadow: 0 4px 16px rgba(0, 0, 0, .35);
   animation: df-fade .15s ease-out;
 }
 .df-overlay > .df-close:hover { transform: scale(1.06); }
