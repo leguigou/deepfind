@@ -208,6 +208,13 @@ final class CustomResults
                     $conds[] = ['field' => $field, 'op' => ($c['op'] ?? '') === 'lte' ? 'lte' : 'gte', 'value' => (float) $v];
                     continue;
                 }
+                if (isset(BoostRules::EMPTY_OPS[$c['op'] ?? ''])) {
+                    // pas sur les champs oui / non (toujours renseignés)
+                    if (!isset(BoostRules::STATIC_VALUES[$field])) {
+                        $conds[] = ['field' => $field, 'op' => (string) $c['op']];
+                    }
+                    continue;
+                }
                 $values = array_values(array_unique(array_filter(array_map(
                     static fn ($v) => mb_substr(trim((string) $v), 0, 190, 'UTF-8'),
                     array_slice((array) ($c['values'] ?? []), 0, 500)
@@ -270,6 +277,13 @@ final class CustomResults
                     $v /= 100;
                 }
                 $parts[] = $field . ' ' . ($c['op'] === 'lte' ? '<=' : '>=') . ' ' . rtrim(rtrim(number_format($v, 4, '.', ''), '0'), '.');
+                continue;
+            }
+            if (isset(BoostRules::EMPTY_OPS[$c['op'] ?? ''])) {
+                // vide : attribut absent du produit (pas dans le flux), sans valeur ou valeur vide
+                $parts[] = $c['op'] === 'empty'
+                    ? '(' . $field . ' NOT EXISTS OR ' . $field . ' IS NULL OR ' . $field . ' IS EMPTY)'
+                    : '(' . $field . ' EXISTS AND ' . $field . ' IS NOT NULL AND ' . $field . ' IS NOT EMPTY)';
                 continue;
             }
             $values = $c['field'] === 'sku' ? array_map(static fn ($s) => mb_strtoupper((string) $s, 'UTF-8'), $c['values']) : array_map('strval', $c['values']);
@@ -477,6 +491,8 @@ final class CustomResults
             $label = $fields[$c['field']][0] ?? $c['field'];
             if (isset($c['value'])) {
                 $parts[] = $label . ' ' . self::NUM_OPS[$c['op']] . ' ' . rtrim(rtrim(number_format((float) $c['value'], 2, ',', ''), '0'), ',');
+            } elseif (isset(BoostRules::EMPTY_OPS[$c['op'] ?? ''])) {
+                $parts[] = $label . ' ' . BoostRules::EMPTY_OPS[$c['op']];
             } else {
                 $static = BoostRules::STATIC_VALUES[$c['field']] ?? [];
                 $vals = array_map(static fn ($v) => $static[$v] ?? $v, $c['values']);

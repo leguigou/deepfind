@@ -159,10 +159,27 @@
     function cleanCss(css) {
       return String(css || '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/[{}<>@\\]/g, '');
     }
-    function labelText(text, p) {
-      if (text.indexOf('{remise}') === -1) { return text; }
-      var d = p && p.discount > 0 ? p.discount : 20;
-      return text.split('{remise}').join(String(d));
+    // mêmes variables que le serveur (Labels::render) ; valeur absente pour ce produit : « [code vide] » (sur le site : libellé non affiché)
+    var lastMissing = [];
+    function labelText(text, p, track) {
+      return text.replace(/\{([a-z0-9_]+)(?:\|([a-z]+))?\}/gi, function (all, code, cs) {
+        code = code.toLowerCase();
+        var v = '';
+        if (code === 'remise') { v = p && p.discount > 0 ? String(p.discount) : (p ? '' : '20'); }
+        else if (code === 'marque') { v = p ? p.brand || '' : 'Marque'; }
+        else if (code === 'nom') { v = p ? p.name || '' : 'Produit'; }
+        else {
+          var a = p && p.attr ? p.attr[code] : null;
+          v = (Array.isArray(a) ? a : (a == null ? [] : [a])).map(function (x) { return String(x).trim(); }).filter(Boolean).join(', ');
+        }
+        v = String(v).trim();
+        if (!v) { if (track) { lastMissing.push(code); } return '[' + code + ' vide]'; }
+        cs = (cs || '').toLowerCase();
+        if (cs === 'majuscules' || cs === 'maj') { return v.toUpperCase(); }
+        if (cs === 'minuscules' || cs === 'min') { return v.toLowerCase(); }
+        if (cs === 'capitale' || cs === 'cap') { return v.charAt(0).toUpperCase() + v.slice(1); }
+        return v;
+      });
     }
     function showProduct() {
       var p = samples[current];
@@ -205,22 +222,41 @@
         return used[l.pos] <= (maxes[l.pos] || 2);
       });
       var slots = {};
+      lastMissing = [];
       shown.forEach(function (l) {
         if (!slots[l.pos]) {
           slots[l.pos] = el('div', 'df-lbls df-lbls-' + l.pos);
           media.appendChild(slots[l.pos]);
         }
-        slots[l.pos].appendChild(el('span', 'df-lbl df-lbl-' + l.id + (l.id === 'live' ? ' lb-live' : ''), labelText(l.text, samples[current])));
+        slots[l.pos].appendChild(el('span', 'df-lbl df-lbl-' + l.id + (l.id === 'live' ? ' lb-live' : ''), labelText(l.text, samples[current], l.id === 'live')));
       });
       if (!shown.some(function (l) { return l.id === 'live'; })) {
         info.textContent = 'Ce libellé n\'est pas affiché ici : ' + (maxes[pos] || 2) + ' libellé(s) plus prioritaire(s) occupent déjà « ' + POS[pos].toLowerCase() + ' ».';
       } else if (samples[current]) {
         var p = samples[current];
-        info.textContent = 'Produit ' + (current + 1) + ' / ' + samples.length + (label.id ? (p.match ? ' · porte ce libellé' : ' · ne remplit pas les conditions') : '');
+        info.textContent = 'Produit ' + (current + 1) + ' / ' + samples.length + (label.id ? (p.match ? ' · porte ce libellé' : ' · ne remplit pas les conditions') : '')
+          + (lastMissing.length ? ' · ' + lastMissing.map(function (c) { return '{' + c + '}'; }).join(', ') + ' vide pour ce produit : libellé non affiché sur le site' : '');
       }
     }
     f('css').addEventListener('input', function () { render(); syncQuick(); });
     f('text').addEventListener('input', render);
+    // bouton « Insérer la variable » : {code} ou {code|casse} à l'endroit du curseur
+    var varBtn = q('[data-var-insert]');
+    if (varBtn) {
+      varBtn.addEventListener('click', function () {
+        var inp = f('text');
+        var cs = q('[data-var-case]').value;
+        var token = '{' + q('[data-var-code]').value + (cs ? '|' + cs : '') + '}';
+        var start = inp.selectionStart == null ? inp.value.length : inp.selectionStart;
+        var end = inp.selectionEnd == null ? start : inp.selectionEnd;
+        var v = inp.value.slice(0, start) + token + inp.value.slice(end);
+        if (v.length > 60) { inp.setCustomValidity('60 caractères au plus.'); inp.reportValidity(); setTimeout(function () { inp.setCustomValidity(''); }, 2000); return; }
+        inp.value = v;
+        inp.focus();
+        inp.setSelectionRange(start + token.length, start + token.length);
+        render();
+      });
+    }
     form.querySelectorAll('input[name=lb_position]').forEach(function (r) { r.addEventListener('change', render); });
 
     syncQuick();

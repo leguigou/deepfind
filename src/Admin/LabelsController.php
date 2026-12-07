@@ -71,7 +71,8 @@ final class LabelsController
             }
             $ok = $l['conditions'] !== [] && Labels::forDoc([$l + ['active' => true]], $h, 1) !== [];
             $p = ['name' => (string) ($h['name'] ?? ''), 'brand' => (string) ($h['brand'] ?? ''), 'image' => (string) $h['image'],
-                'price' => (float) ($h['final_price'] ?? 0), 'discount' => (int) round((float) ($h['discount_percent'] ?? 0)), 'match' => $ok];
+                'price' => (float) ($h['final_price'] ?? 0), 'discount' => (int) round((float) ($h['discount_percent'] ?? 0)), 'match' => $ok,
+                'attr' => is_array($h['attr'] ?? null) ? $h['attr'] : (object) []];
             if ($ok) {
                 $match[] = $p;
             } else {

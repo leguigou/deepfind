@@ -69,6 +69,17 @@ function getPath(array $doc, string $path)
     }
     return $v;
 }
+function hasPath(array $doc, string $path): bool
+{
+    $v = $doc;
+    foreach (explode('.', $path) as $p) {
+        if (!is_array($v) || !array_key_exists($p, $v)) {
+            return false;
+        }
+        $v = $v[$p];
+    }
+    return true;
+}
 function flat($v): array
 {
     if ($v === null) {
@@ -88,6 +99,15 @@ function flat($v): array
 function clause(array $doc, string $c): bool
 {
     $c = trim($c);
+    if (preg_match('/^([\w.]+)\s+(NOT\s+)?EXISTS$/', $c, $m)) {
+        $has = hasPath($doc, $m[1]);
+        return ($m[2] ?? '') !== '' ? !$has : $has;
+    }
+    if (preg_match('/^([\w.]+)\s+IS\s+(NOT\s+)?(NULL|EMPTY)$/', $c, $m)) {
+        $v = getPath($doc, $m[1]);
+        $hit = $m[3] === 'NULL' ? ($v === null && hasPath($doc, $m[1])) : ($v === '' || $v === []);
+        return $m[2] !== '' ? !$hit : $hit;
+    }
     if (preg_match('/^([\w.]+)\s+(NOT\s+)?IN\s*\[(.*)\]$/s', $c, $m)) {
         preg_match_all('/"((?:\\\\.|[^"\\\\])*)"|([^,\s]+)/', $m[3], $vm, PREG_SET_ORDER);
         $vals = array_map(static fn ($x) => mb_strtolower(stripslashes($x[1] !== '' ? $x[1] : ($x[2] ?? ''))), $vm);

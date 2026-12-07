@@ -506,6 +506,10 @@ final class SearchService
             $ids = \DeepFind\Rules\Labels::forDoc($this->labels, $h, $this->labelsMax);
             if ($ids !== []) {
                 $p['labels'] = $ids;
+                $texts = \DeepFind\Rules\Labels::textsFor($this->labels, $ids, $h);
+                if ($texts !== []) {
+                    $p['label_texts'] = $texts; // libellés à variables ({bon_achat}…) : texte propre à ce produit
+                }
             }
         }
         if ($internal) {

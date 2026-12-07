@@ -15,6 +15,8 @@
     var textOps = !!opts.textOps;
     var valuesCache = {};
 
+  function isEmptyOp(v) { return v === 'empty' || v === 'not_empty'; }
+
   function el(tag, cls, text) {
     var n = document.createElement(tag);
     if (cls) { n.className = cls; }
@@ -317,7 +319,7 @@
         // « est » (valeurs cochées) ou comparaison de texte : contient, ne contient pas, commence par, finit par (règles de boost).
         // Champ texte (nom du produit) : comparaison de texte uniquement, trop de valeurs pour une liste à cocher.
         var top = el('select', 'br-op');
-        (def.type === 'text' ? [] : [['is', 'est']]).concat([['contains', 'contient'], ['not_contains', 'ne contient pas'], ['starts', 'commence par'], ['ends', 'finit par']]).forEach(function (p) {
+        (def.type === 'text' ? [] : [['is', 'est']]).concat([['contains', 'contient'], ['not_contains', 'ne contient pas'], ['starts', 'commence par'], ['ends', 'finit par'], ['empty', 'est vide'], ['not_empty', 'n\'est pas vide']]).forEach(function (p) {
           var o = el('option', '', p[1]); o.value = p[0]; top.appendChild(o);
         });
         top.setAttribute('aria-label', 'Comparaison');
@@ -330,6 +332,8 @@
         var txt = null;
         var renderSlot = function () {
           slot.textContent = '';
+          // est vide / n'est pas vide : rien à saisir (attribut absent du flux = vide)
+          if (isEmptyOp(top.value)) { slot.appendChild(el('span', 'br-empty-note', 'aucune valeur, ou absent du flux')); return; }
           if (top.value === 'is') {
             if (!tms) { tms = multiSelect(def.code, init && init.values ? init.values : []); }
             slot.appendChild(tms);
@@ -339,9 +343,10 @@
           slot.appendChild(txt);
         };
         if (init && init.match) { top.value = init.match; }
-        top.addEventListener('change', function () { renderSlot(); if (txt && top.value !== 'is') { txt.focusInput(); } });
+        top.addEventListener('change', function () { renderSlot(); if (txt && top.value !== 'is' && !isEmptyOp(top.value)) { txt.focusInput(); } });
         renderSlot();
         row.getCondition = function () {
+          if (isEmptyOp(top.value)) { return { field: def.code, match: top.value }; }
           return top.value === 'is' ? { field: def.code, values: tms.getValues() } : { field: def.code, match: top.value, texts: txt.getValues() };
         };
         return;
@@ -353,6 +358,7 @@
         lop.setAttribute('aria-label', 'Comparaison');
         var listChoices = [['in', 'est'], ['not_in', 'n\'est pas']];
         if (listContains && !def.static) { listChoices.push(['contains', 'contient'], ['not_contains', 'ne contient pas']); }
+        if (!def.static) { listChoices.push(['empty', 'est vide'], ['not_empty', 'n\'est pas vide']); }
         listChoices.forEach(function (p) { var o = el('option', '', p[1]); o.value = p[0]; lop.appendChild(o); });
         var isText = function (v) { return v === 'contains' || v === 'not_contains'; };
         if (init && init.op && listChoices.some(function (p) { return p[0] === init.op; })) { lop.value = init.op; }
@@ -365,6 +371,7 @@
         var tags = null;
         var renderSlot2 = function () {
           slot2.textContent = '';
+          if (isEmptyOp(lop.value)) { slot2.appendChild(el('span', 'br-empty-note', 'aucune valeur, ou absent du flux')); return; }
           if (!isText(lop.value)) { slot2.appendChild(ms); return; }
           if (!tags) { tags = tagInput(init && isText(init.op) ? (init.values || []) : []); }
           slot2.appendChild(tags);
@@ -372,7 +379,10 @@
         var wasText = isText(lop.value);
         lop.addEventListener('change', function () { renderSlot2(); if (isText(lop.value) && !wasText) { tags.focusInput(); } wasText = isText(lop.value); });
         renderSlot2();
-        row.getCondition = function () { return { field: def.code, op: lop.value, values: isText(lop.value) ? tags.getValues() : ms.getValues() }; };
+        row.getCondition = function () {
+          if (isEmptyOp(lop.value)) { return { field: def.code, op: lop.value }; }
+          return { field: def.code, op: lop.value, values: isText(lop.value) ? tags.getValues() : ms.getValues() };
+        };
         return;
       }
       valueBox.appendChild(ms);

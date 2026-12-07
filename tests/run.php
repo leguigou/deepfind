@@ -910,6 +910,11 @@ if ($base) {
         && count($iaRows) === (int) $r2['items_read'] && in_array($gone, array_column($iaRows, 'sku'), true)
         && array_column($iaCmp['gone'], 'sku') === [$gone] && $iaCmp['new'] === [] && in_array($gone, array_column($iaBack['new'], 'sku'), true) && $iaBack['gone'] === [],
         json_encode([$iaF1, count($iaRows), $r2['items_read'], array_column($iaCmp['gone'], 'sku'), count($iaCmp['new'])]));
+    $iaFirst = (int) DeepFind\Db::value("SELECT MIN(id) FROM import_runs WHERE source_id = ? AND type = 'full' AND status = 'success'", [$srcFr['id']]);
+    check('historique des imports : empreinte du fichier (même fichier = identique) et décompte des produits',
+        $IA::hash((int) $r1['id']) !== null && $IA::hash((int) $r1['id']) !== $IA::hash((int) $r2['id'])
+        && $IA::hash($iaFirst) === $IA::hash((int) $r2['id']) && $IA::counts((int) $r2['id'])['ok'] === (int) $r2['items_indexed'],
+        json_encode([$iaFirst, $IA::hash($iaFirst), $IA::hash((int) $r2['id']), $IA::counts((int) $r2['id']), $r2['items_indexed']]));
     DeepFind\Settings::set('import_archive_days', '0');
     $IA::purge();
     $iaF0 = $IA::files((int) $r1['id']);
@@ -940,6 +945,32 @@ if ($base) {
     check('mapping : exclusion retirée = produits de retour au prochain import complet', $rEx2['status'] === 'success' && ($repEx2['added'] ?? 0) === ($repEx['excluded'] ?? -1)
         && $meiliT->fetchDocuments('deepfind_products_fr', 'attr.usage = "Chasse"', 100) !== [], json_encode([$repEx2['added'] ?? null]));
     DeepFind\Rules\RulesRepository::bumpVersion();
+
+    // Conditions « est vide » / « n'est pas vide » : attribut absent du flux = vide (règles évaluées ici et filtres du moteur)
+    $emErr = [];
+    $emConds = DeepFind\Rules\BoostRules::sanitizeConditions([['field' => 'attr.usage', 'match' => 'empty'], ['field' => 'name', 'match' => 'not_empty'],
+        ['field' => 'in_stock', 'match' => 'empty'], ['field' => 'brand', 'match' => 'not_empty', 'texts' => ['x']]], 'fr', $emErr);
+    check('conditions vide / non vide : enregistrées sans texte (pas sur oui/non)', $emErr === [] && $emConds === [['field' => 'attr.usage', 'match' => 'empty'],
+        ['field' => 'name', 'match' => 'not_empty'], ['field' => 'brand', 'match' => 'not_empty']], json_encode([$emConds, $emErr]));
+    $emRule = static fn (string $f, string $m) => ['match_all' => true, 'conditions' => [['field' => $f, 'match' => $m]]];
+    check('conditions vide / non vide : attribut absent du flux, sans valeur ou blanc = vide', DeepFind\Rules\BoostRules::matches($emRule('attr.usage', 'empty'), ['attr' => []])
+        && DeepFind\Rules\BoostRules::matches($emRule('attr.usage', 'empty'), ['attr' => ['usage' => ['', ' ']]])
+        && !DeepFind\Rules\BoostRules::matches($emRule('attr.usage', 'empty'), ['attr' => ['usage' => ['Chasse']]])
+        && DeepFind\Rules\BoostRules::matches($emRule('attr.usage', 'not_empty'), ['attr' => ['usage' => ['Chasse']]])
+        && !DeepFind\Rules\BoostRules::matches($emRule('attr.usage', 'not_empty'), [])
+        && DeepFind\Rules\BoostRules::matches($emRule('brand', 'empty'), ['brand' => ''])
+        && (new DeepFind\Import\Mapper(['exclude' => $emRule('attr.usage', 'empty')]))->excludes(['attr' => ['couleur' => ['Noir']]]));
+    check('conditions vide / non vide : résumé lisible', str_contains(DeepFind\Rules\BoostRules::describe(['match_all' => true, 'conditions' => $emConds], 'fr'), 'est vide')
+        && str_contains(DeepFind\Rules\BoostRules::describe(['match_all' => true, 'conditions' => $emConds], 'fr'), 'n\'est pas vide'));
+    [$emRules, $emErr2] = DeepFind\Rules\CustomResults::sanitizeRules([['match' => 'all', 'conditions' => [['field' => 'attr.taille', 'op' => 'empty'], ['field' => 'on_sale', 'op' => 'empty']]]], 'fr');
+    $emEmpty = DeepFind\Rules\CustomResults::ruleFilter($emRules[0] ?? []);
+    $emFull = DeepFind\Rules\CustomResults::ruleFilter(['match_all' => true, 'conditions' => [['field' => 'attr.taille', 'op' => 'not_empty']]]);
+    $emTotal = count($meiliT->fetchDocuments('deepfind_products_fr', '', 1000));
+    $emA = count($meiliT->fetchDocuments('deepfind_products_fr', (string) $emEmpty, 1000));
+    $emB = count($meiliT->fetchDocuments('deepfind_products_fr', (string) $emFull, 1000));
+    check('conditions vide / non vide : filtre du moteur (vides + non vides = tous les produits)', $emErr2 === [] && count($emRules[0]['conditions'] ?? []) >= 1 && !in_array('on_sale', array_column($emRules[0]['conditions'] ?? [], 'field'), true)
+        && str_contains((string) $emEmpty, 'NOT EXISTS') && $emA > 0 && $emB > 0 && $emA + $emB === $emTotal
+        && str_contains(DeepFind\Rules\CustomResults::describeRule($emRules[0], 'fr'), 'est vide'), json_encode([$emEmpty, $emA, $emB, $emTotal, $emRules, $emErr2]));
 
     // Conditions des règles : recherche dans toutes les valeurs d'un champ (au-delà des 100 renvoyées par une recherche)
     $fs = array_column($meiliT->facetSearch('deepfind_products_fr', 'brand', 'cre'), 'count', 'value');
@@ -2377,6 +2408,13 @@ if ($base) {
         $LB::forDoc($lbAct, $docSale, 9) === [$idLb1, $idLb2, $idLb3, $idLb5] && $LB::forDoc($lbAct, $docSale, ['tl' => 1]) === [$idLb1, $idLb2, $idLb3]
         && $LB::forDoc($lbAct, $docSale, 1) === [$idLb1, $idLb2, $idLb3]
         && $LB::forDoc($lbAct, $docNoSale, 9) === [$idLb1, $idLb2, $idLb5] && $LB::forDoc($lbAct, ['brand' => 'Cressi', 'in_stock' => 0], 9) === []);
+    $lbDocVar = ['brand' => 'cressi', 'name' => 'Palmes', 'discount_percent' => 12.5, 'attr' => ['bon_achat' => ['10 €'], 'usage' => ['chasse', 'Plongée'], 'vide' => ['']]];
+    check('libellés : variables du flux dans le texte, casse, plusieurs valeurs, vide ou absent = non affiché',
+        $LB::render('{bon_achat} EN BON ACHAT', $lbDocVar) === '10 € EN BON ACHAT' && $LB::render('{marque|majuscules} {usage|capitale}', $lbDocVar) === 'CRESSI Chasse, Plongée'
+        && $LB::render('{NOM|minuscules} -{remise}%', $lbDocVar) === 'palmes -12,5%' && $LB::render('{bon_achat}', ['attr' => []]) === null
+        && $LB::render('{vide}', $lbDocVar) === null && $LB::render('Exclu web', []) === 'Exclu web' && !$LB::hasVars('Exclu web') && $LB::hasVars('{a|maj}')
+        && $LB::textsFor([['id' => 7, 'text' => '{bon_achat}'], ['id' => 8, 'text' => 'Fixe']], [7, 8], $lbDocVar) === [7 => '10 €']
+        && $LB::forDoc([['id' => 7, 'text' => '{bon_achat}', 'position' => 'tl', 'match_all' => true, 'conditions' => []]], ['attr' => []], 9) === []);
     $LB::reorder('fr', [$idLb5, $idLb3, $idLb1, 99999]);
     $LB::setMax('fr', 'tl', 1);
     $LB::setMax('fr', 'zz', 5);

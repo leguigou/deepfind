@@ -54,6 +54,7 @@
       return rule.conditions.map(function (c) {
         var fd = byCode[c.field] || { label: c.field };
         if (c.value !== undefined) { return fd.label + (c.op === 'lte' ? ' ≤ ' : ' ≥ ') + String(c.value).replace('.', ','); }
+        if (c.op === 'empty' || c.op === 'not_empty') { return fd.label + (c.op === 'empty' ? ' est vide' : ' n\'est pas vide'); }
         var vals = c.values.map(function (v) { return label(c.field, v); });
         return fd.label + (c.op === 'not_in' ? ' n\'est pas ' : ' est ') + vals.slice(0, 6).join(', ') + (vals.length > 6 ? ' (+' + (vals.length - 6) + ')' : '');
       }).join(rule.match_all ? ' ET ' : ' OU ');

@@ -43,7 +43,23 @@ $othersJs = array_map(static fn ($o) => ['id' => $o['id'], 'text' => $o['text'],
         <div class="cr-section">
           <strong>1. Texte affiché</strong>
           <input data-f="text" maxlength="60" placeholder="ex. Exclu web" aria-label="Texte affiché" required>
-          <small class="muted"><code><?= e(Labels::VAR_DISCOUNT) ?></code> = remise du produit (ex. « -<?= e(Labels::VAR_DISCOUNT) ?>% » donne « -20% ») ; sans remise, le libellé n'est pas affiché.</small>
+          <div class="lb-vars">
+            <select data-var-code aria-label="Variable à insérer">
+              <optgroup label="Produit">
+                <?php foreach (Labels::FIXED_VARS as $vc => $vl): ?><option value="<?= e($vc) ?>"><?= e($vl) ?></option><?php endforeach; ?>
+              </optgroup>
+              <?php $attrVars = array_filter($fields, static fn ($fd) => str_starts_with($fd['code'], 'attr.')); ?>
+              <?php if ($attrVars !== []): ?><optgroup label="Attributs du flux">
+                <?php foreach ($attrVars as $fd): ?><option value="<?= e(substr($fd['code'], 5)) ?>"><?= e($fd['label']) ?></option><?php endforeach; ?>
+              </optgroup><?php endif; ?>
+            </select>
+            <select data-var-case aria-label="Casse">
+              <option value="">Telle quelle</option>
+              <?php foreach (Labels::CASES as $ck => $cl): ?><option value="<?= e($ck) ?>"><?= e($cl) ?></option><?php endforeach; ?>
+            </select>
+            <button type="button" class="btn btn-sm" data-var-insert>+ Insérer la variable</button>
+          </div>
+          <small class="muted">Variables remplacées pour chaque produit : <code><?= e(Labels::VAR_DISCOUNT) ?></code> = remise (« -<?= e(Labels::VAR_DISCOUNT) ?>% » donne « -20% »), <code>{marque}</code>, <code>{nom}</code> ou un attribut du flux par son code (ex. <code>{bon_achat}</code>). Casse : <code>{bon_achat|majuscules}</code>, <code>|minuscules</code> ou <code>|capitale</code>. Si la valeur est vide ou absente du flux pour un produit, le libellé n'y est pas affiché.</small>
         </div>
 
         <div class="cr-section">

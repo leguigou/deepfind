@@ -35,6 +35,67 @@ final class Labels
 
     /** Variable remplacée dans le texte : remise du produit en %. */
     public const VAR_DISCOUNT = '{remise}';
+    /** Casse d'une variable : {code|majuscules}, {code|minuscules}, {code|capitale} (première lettre en majuscule). */
+    public const CASES = ['majuscules' => 'MAJUSCULES', 'minuscules' => 'minuscules', 'capitale' => 'Première lettre en majuscule'];
+    /** Variables fixes (en plus des attributs du flux, par leur code) */
+    public const FIXED_VARS = ['remise' => 'Remise (%)', 'marque' => 'Marque', 'nom' => 'Nom du produit'];
+    private const VAR_RE = '/\{([a-z0-9_]+)(?:\|([a-z]+))?\}/i';
+
+    /** Le texte contient-il une variable ({remise}, {marque}, {bon_achat}…) ? */
+    public static function hasVars(string $text): bool
+    {
+        return preg_match(self::VAR_RE, $text) === 1;
+    }
+
+    /**
+     * Texte du libellé pour ce produit : variables remplacées par ses valeurs (plusieurs valeurs : séparées par une virgule).
+     * null si une variable n'a pas de valeur pour ce produit (attribut absent du flux, vide, pas de remise) : libellé non affiché.
+     */
+    public static function render(string $text, array $doc): ?string
+    {
+        $missing = false;
+        $out = preg_replace_callback(self::VAR_RE, static function (array $m) use ($doc, &$missing): string {
+            $code = strtolower($m[1]);
+            if ($code === 'remise') {
+                $d = (float) ($doc['discount_percent'] ?? 0);
+                $v = $d > 0 ? rtrim(rtrim(number_format($d, 1, ',', ''), '0'), ',') : '';
+            } elseif ($code === 'marque') {
+                $v = trim((string) ($doc['brand'] ?? ''));
+            } elseif ($code === 'nom') {
+                $v = trim((string) ($doc['name'] ?? ''));
+            } else {
+                $vals = array_filter(array_map(static fn ($x) => is_scalar($x) ? trim((string) $x) : '', (array) ($doc['attr'][$code] ?? [])), 'strlen');
+                $v = implode(', ', array_unique($vals));
+            }
+            if ($v === '') {
+                $missing = true;
+                return '';
+            }
+            return match (strtolower($m[2] ?? '')) {
+                'majuscules', 'maj' => mb_strtoupper($v, 'UTF-8'),
+                'minuscules', 'min' => mb_strtolower($v, 'UTF-8'),
+                'capitale', 'cap' => mb_strtoupper(mb_substr($v, 0, 1, 'UTF-8'), 'UTF-8') . mb_substr($v, 1, null, 'UTF-8'),
+                default => $v,
+            };
+        }, $text);
+        return $missing || $out === null ? null : $out;
+    }
+
+    /**
+     * Textes à variables déjà remplacés pour ce produit (les autres libellés gardent leur texte fixe de /config).
+     * @param list<int> $ids libellés du produit (forDoc)
+     * @return array<int,string>
+     */
+    public static function textsFor(array $labels, array $ids, array $doc): array
+    {
+        $out = [];
+        foreach ($labels as $l) {
+            if (in_array($l['id'], $ids, true) && self::hasVars($l['text'])) {
+                $out[$l['id']] = (string) self::render($l['text'], $doc);
+            }
+        }
+        return $out;
+    }
 
     // ------------------------------------------------------------------ Lecture / écriture
 
@@ -243,8 +304,8 @@ final class Labels
         $out = [];
         $used = [];
         foreach ($labels as $l) {
-            // « -{remise}% » : sans remise, le libellé n'aurait pas de sens (il ne prend pas de place)
-            if (str_contains($l['text'], self::VAR_DISCOUNT) && (float) ($doc['discount_percent'] ?? 0) <= 0) {
+            // « -{remise}% », « {bon_achat} » : sans valeur pour ce produit, le libellé n'aurait pas de sens (il ne prend pas de place)
+            if (self::hasVars($l['text']) && self::render($l['text'], $doc) === null) {
                 continue;
             }
             $pos = $l['position'] ?? 'tl';
@@ -294,13 +355,17 @@ final class Labels
         $max = self::maxes($lang);
         $byId = [];
         foreach ($res[0]['hits'] ?? [] as $doc) {
-            $byId[(string) $doc['id']] = self::forDoc($labels, $doc, $max);
+            $found = self::forDoc($labels, $doc, $max);
+            $byId[(string) $doc['id']] = [$found, self::textsFor($labels, $found, $doc)];
         }
         foreach ($lists as &$products) {
             foreach ($products as &$p) {
-                $found = $byId[(string) ($p['id'] ?? '')] ?? [];
+                [$found, $texts] = $byId[(string) ($p['id'] ?? '')] ?? [[], []];
                 if ($found !== []) {
                     $p['labels'] = $found;
+                }
+                if ($texts !== []) {
+                    $p['label_texts'] = $texts;
                 }
             }
             unset($p);

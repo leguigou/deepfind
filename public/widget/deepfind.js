@@ -690,13 +690,15 @@
     }
     if (st.textContent !== css) { st.textContent = css; }
   }
-  function labelText(d, p) {
+  function labelText(d, p, id) {
+    // texte à variables ({bon_achat}, {marque|majuscules}…) déjà remplacé par le serveur pour ce produit
+    if (p.label_texts && typeof p.label_texts[id] === 'string') { return p.label_texts[id]; }
     var text = String(d.text || '');
     if (text.indexOf('{remise}') !== -1) {
       if (!(p.discount_percent > 0)) { return ''; } // « -{remise}% » sans remise : libellé non affiché
       text = text.split('{remise}').join(String(p.discount_percent));
     }
-    return text;
+    return /\{[a-z0-9_]+(\|[a-z]+)?\}/i.test(text) ? '' : text; // variable non remplacée : libellé non affiché
   }
   function addLabels(a, p) {
     if (!Array.isArray(p.labels) || !p.labels.length) { return; }
@@ -705,7 +707,7 @@
     var slots = {};
     p.labels.forEach(function (id) {
       var d = labelDefs[id];
-      var text = d ? labelText(d, p) : '';
+      var text = d ? labelText(d, p, id) : '';
       if (!text) { return; }
       var pos = /^[tmb][lcr]$/.test(d.pos) ? d.pos : 'tl';
       if (!slots[pos]) {

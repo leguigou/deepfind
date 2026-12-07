@@ -7,6 +7,7 @@
 - **Conditions** :
   - champ à valeurs (marque, catégorie, type, SKU, attributs) : **est** (valeurs cochées), **contient**, **ne contient pas**, **commence par**, **finit par**, sans tenir compte des majuscules ni des accents ;
   - pour **contient**, **commence par** et **finit par**, plusieurs textes peuvent être saisis (Entrée entre chaque) : il suffit que l'un d'eux corresponde (OU). Avec **ne contient pas**, le produit ne doit contenir aucun d'eux ;
+  - **est vide** / **n'est pas vide** (champs à valeurs, nom du produit, attributs) : rien à saisir. *Est vide* = aucune valeur, valeur blanche **ou attribut absent du flux** pour ce produit (balise non trouvée). Ex. *Bon d'achat n'est pas vide* = les produits qui ont un bon d'achat. Non proposé pour les champs oui / non et les nombres ;
   - **nom du produit** : contient, ne contient pas, commence par, finit par (sans majuscules ni accents). Exemple : Marque *est* ECOFLOW **et** Nom du produit *contient* « batterie » booste les batteries sans les accessoires ;
   - champ oui/non (disponibilité, en promotion, nouveauté) : valeurs à cocher ;
   - champ chiffré (prix, remise, marge, ventes) : supérieur ou égal, inférieur ou égal.

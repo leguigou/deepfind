@@ -64,6 +64,8 @@ final class ImportArchive
                 return;
             }
             self::compress($file, self::feedPath($runId));
+            // empreinte du fichier reçu : deux imports du même fichier sont signalés « identiques » dans la comparaison
+            @file_put_contents(self::dir() . '/run-' . $runId . '.sha1', (string) hash_file('sha1', $file));
             if ($products) {
                 $fh = gzopen(self::listPath($runId), 'wb6');
                 if ($fh !== false) {
@@ -154,6 +156,28 @@ final class ImportArchive
             'feed' => is_file(self::feedPath($runId)) ? (int) filesize(self::feedPath($runId)) : null,
             'list' => is_file(self::listPath($runId)) ? (int) filesize(self::listPath($runId)) : null,
         ];
+    }
+
+    /** Empreinte du fichier reçu (null si inconnue). */
+    public static function hash(int $runId): ?string
+    {
+        $f = self::dir() . '/run-' . $runId . '.sha1';
+        $h = is_file($f) ? trim((string) file_get_contents($f)) : '';
+        return $h !== '' ? $h : null;
+    }
+
+    /** @return array{products:int, ok:int, rejected:int, excluded:int, deleted:int} nombre de lignes de la liste, par statut */
+    public static function counts(int $runId): array
+    {
+        $c = ['products' => 0, 'ok' => 0, 'rejected' => 0, 'excluded' => 0, 'deleted' => 0];
+        foreach (self::rows($runId) as $r) {
+            $c['products']++;
+            $k = $r['status'] === 'updated' ? 'ok' : $r['status'];
+            if (isset($c[$k])) {
+                $c[$k]++;
+            }
+        }
+        return $c;
     }
 
     /** Lignes de la liste d'un import. @return \Generator<int, array<string,string>> */

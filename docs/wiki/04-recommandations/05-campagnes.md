@@ -14,7 +14,7 @@
 
 - **Nom**, **objectif** (texte libre, ex. « écouler le stock de palmes 2025 »), **début** (vide : date de création) et **fin** (vide : sans fin), **active**.
 - **Produits, un par un** : recherche par nom, SKU ou marque, ou **liste de SKU collée** (un par ligne, ou séparés par des virgules). 100 produits au plus. Un SKU de déclinaison retrouve son produit.
-- **Produits par règles** (facultatif, en plus ou à la place) : mêmes conditions que les [règles de boost](../recherche-et-pertinence/regles-de-boost) et les carrousels — marque, catégorie, type, promotion, nouveauté, stock, prix, attributs… avec *est*, *n'est pas*, *contient*, *ne contient pas*, *≥*, *≤* ; **toutes** les conditions ou **au moins une**.
+- **Produits par règles** (facultatif, en plus ou à la place) : mêmes conditions que les [règles de boost](../recherche-et-pertinence/regles-de-boost) et les carrousels — marque, catégorie, type, promotion, nouveauté, stock, prix, attributs… avec *est*, *n'est pas*, *contient*, *ne contient pas*, *est vide*, *n'est pas vide* (attribut absent du flux = vide), *≥*, *≤* ; **toutes** les conditions ou **au moins une**.
   - Exemple : *Marque est « Ecoflow »* et *Catégorie contient « panneau solaire »* : tous les panneaux Ecoflow du catalogue sont suivis.
   - La liste suit le **catalogue du jour** : un nouveau produit qui remplit les règles entre dans la campagne, un produit retiré du flux en sort (ses ventes passées ne sont plus comptées).
   - Après l'enregistrement, le message indique combien de produits correspondent aujourd'hui. Au-delà de 1 000, seuls les 1 000 premiers sont suivis : précisez les règles.
