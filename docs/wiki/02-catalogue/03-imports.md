@@ -53,6 +53,8 @@ Dans **Catalogues › Imports** :
 - **Comparer deux imports** : choisissez le premier fichier (avant) et le second (après). Les produits sont classés en **Disparus du flux**, **Rejetés ou exclus**, **Passés hors stock**, **Prix modifié**, **De retour** et **Nouveaux**, avec l'état dans chaque fichier ;
 - **Exporter en CSV** (tout, ou une seule catégorie) : séparateur point-virgule, s'ouvre directement dans Excel.
 
+La page affiche pour chaque import sa source, sa date, le nombre de produits indexés, rejetés ou exclus et ses téléchargements. Si les deux fichiers reçus sont **identiques** (même contenu, octet pour octet), elle le signale au lieu d'afficher une comparaison vide ; choisir deux fois le même import est aussi signalé.
+
 Comparez de préférence deux **imports complets de la même source** : un delta ne contient que les produits modifiés. Les imports en échec n'apparaissent pas dans la comparaison. À 0 jour, plus rien n'est gardé et les fichiers existants sont supprimés au prochain import.
 
 **Remettre en ligne un produit disparu** : il se réactive tout seul dès qu'il revient dans un import complet. Corrigez donc le flux (ou le produit dans le site marchand : activé, en stock, prix renseigné), puis relancez un import complet. La comparaison sert à repérer les produits concernés.

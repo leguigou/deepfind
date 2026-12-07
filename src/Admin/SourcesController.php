@@ -369,7 +369,7 @@ final class SourcesController
     public function importCompare(): void
     {
         $kept = [];
-        foreach (Db::all("SELECT r.id, r.type, r.status, r.created_at, r.items_indexed, s.code FROM import_runs r JOIN sources s ON s.id = r.source_id
+        foreach (Db::all("SELECT r.id, r.type, r.status, r.created_at, r.started_at, r.items_read, r.items_indexed, r.items_rejected, s.code FROM import_runs r JOIN sources s ON s.id = r.source_id
                           WHERE s.project_id = ? AND s.kind = 'products' AND r.type IN ('full','delta') AND r.status <> 'failed' ORDER BY r.id DESC LIMIT 500", [\DeepFind\Project::id()]) as $r) {
             if (is_file(ImportArchive::listPath((int) $r['id']))) {
                 $kept[(int) $r['id']] = $r;
@@ -391,9 +391,17 @@ final class SourcesController
             }
         }
         if ($a > $b) {
-            [$a, $b] = [$b, $a];
+            [$a, $b] = [$b, $a]; // toujours du plus ancien au plus récent
         }
-        $diff = isset($kept[$a], $kept[$b]) && $a !== $b ? ImportArchive::compare($a, $b) : null;
+        $same = $a !== 0 && $a === $b;
+        $identical = !$same && isset($kept[$a], $kept[$b]) && ImportArchive::hash($a) !== null && ImportArchive::hash($a) === ImportArchive::hash($b);
+        $diff = isset($kept[$a], $kept[$b]) && !$same && !$identical ? ImportArchive::compare($a, $b) : null;
+        $info = [];
+        foreach ([$a, $b] as $id) {
+            if (isset($kept[$id])) {
+                $info[$id] = $kept[$id] + ImportArchive::counts($id) + ['files' => ImportArchive::files($id)];
+            }
+        }
         $group = (string) ($_GET['group'] ?? '');
         if ($diff !== null && isset($_GET['csv'])) {
             session_write_close();
@@ -413,6 +421,7 @@ final class SourcesController
             fclose($out);
             return;
         }
-        View::render('import_compare', ['active' => 'imports', 'kept' => $kept, 'a' => $a, 'b' => $b, 'diff' => $diff, 'group' => $group], 'Comparer deux imports');
+        View::render('import_compare', ['active' => 'imports', 'kept' => $kept, 'a' => $a, 'b' => $b, 'diff' => $diff, 'group' => $group,
+            'same' => $same, 'identical' => $identical, 'info' => $info], 'Comparer deux imports');
     }
 }

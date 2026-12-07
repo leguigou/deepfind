@@ -910,6 +910,11 @@ if ($base) {
         && count($iaRows) === (int) $r2['items_read'] && in_array($gone, array_column($iaRows, 'sku'), true)
         && array_column($iaCmp['gone'], 'sku') === [$gone] && $iaCmp['new'] === [] && in_array($gone, array_column($iaBack['new'], 'sku'), true) && $iaBack['gone'] === [],
         json_encode([$iaF1, count($iaRows), $r2['items_read'], array_column($iaCmp['gone'], 'sku'), count($iaCmp['new'])]));
+    $iaFirst = (int) DeepFind\Db::value("SELECT MIN(id) FROM import_runs WHERE source_id = ? AND type = 'full' AND status = 'success'", [$srcFr['id']]);
+    check('historique des imports : empreinte du fichier (même fichier = identique) et décompte des produits',
+        $IA::hash((int) $r1['id']) !== null && $IA::hash((int) $r1['id']) !== $IA::hash((int) $r2['id'])
+        && $IA::hash($iaFirst) === $IA::hash((int) $r2['id']) && $IA::counts((int) $r2['id'])['ok'] === (int) $r2['items_indexed'],
+        json_encode([$iaFirst, $IA::hash($iaFirst), $IA::hash((int) $r2['id']), $IA::counts((int) $r2['id']), $r2['items_indexed']]));
     DeepFind\Settings::set('import_archive_days', '0');
     $IA::purge();
     $iaF0 = $IA::files((int) $r1['id']);
