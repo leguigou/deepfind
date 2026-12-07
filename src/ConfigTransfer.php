@@ -33,6 +33,7 @@ final class ConfigTransfer
         'page_rules' => 'Filtres par page',
         'banners' => 'Bannières',
         'popins' => 'Popins',
+        'site_banners' => 'Bannières du site',
         'carousels' => 'Carrousels de produits',
         'campaigns' => 'Campagnes de produits à pousser',
         'labels' => 'Libellés produits (et nombre maximum par emplacement)',
@@ -58,6 +59,7 @@ final class ConfigTransfer
             'page_rules' => $strip(Db::all('SELECT * FROM page_rules WHERE project_id = ? ORDER BY lang, position, id', [$pid]), ['id', 'project_id']),
             'banners' => $strip(Db::all('SELECT * FROM banners WHERE project_id = ? ORDER BY id', [$pid]), ['id', 'project_id']),
             'popins' => $strip(Db::all('SELECT * FROM popins WHERE project_id = ? ORDER BY position, id', [$pid]), ['id', 'project_id']),
+            'site_banners' => $strip(Db::all('SELECT * FROM site_banners WHERE project_id = ? ORDER BY lang, position, id', [$pid]), ['id', 'project_id']),
             'carousels' => $strip(Db::all('SELECT * FROM carousels WHERE project_id = ? ORDER BY position, id', [$pid]), ['id', 'project_id']),
             'campaigns' => $strip(Db::all('SELECT * FROM campaigns WHERE project_id = ? ORDER BY id', [$pid]), ['id', 'project_id']),
             'redirects' => $strip(Db::all('SELECT * FROM redirections WHERE project_id = ? ORDER BY id', [$pid]), ['id', 'project_id']),
@@ -137,7 +139,7 @@ final class ConfigTransfer
                     $msgs[] = self::SECTIONS[$sec] . ' : copié';
                 }
             }
-            foreach (['synonyms' => 'synonyms', 'rules' => 'query_rules', 'redirects' => 'redirections', 'boost_rules' => 'boost_rules', 'custom_results' => 'custom_results', 'page_rules' => 'page_rules', 'banners' => 'banners', 'popins' => 'popins', 'carousels' => 'carousels', 'campaigns' => 'campaigns'] as $sec => $table) {
+            foreach (['synonyms' => 'synonyms', 'rules' => 'query_rules', 'redirects' => 'redirections', 'boost_rules' => 'boost_rules', 'custom_results' => 'custom_results', 'page_rules' => 'page_rules', 'banners' => 'banners', 'popins' => 'popins', 'site_banners' => 'site_banners', 'carousels' => 'carousels', 'campaigns' => 'campaigns'] as $sec => $table) {
                 if (!in_array($sec, $sections, true)) {
                     continue;
                 }

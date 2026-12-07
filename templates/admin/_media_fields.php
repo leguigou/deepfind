@@ -44,10 +44,12 @@
             <input data-f="alt" maxlength="190" placeholder="ex. Soldes : -30 % sur les palmes de chasse"></label>
           <label>Lien cible
             <input data-f="link_url" type="url" placeholder="Adresse de la page vers laquelle envoyer le visiteur (https://…)"></label>
+          <?php if (empty($mediaTarget)): ?>
           <div class="cr-row">
             <strong>Ouvrir le lien dans une nouvelle fenêtre</strong>
             <label class="toggle"><input type="checkbox" role="switch" data-f="new_window" aria-label="Nouvelle fenêtre"><span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span></label>
           </div>
+          <?php endif; ?>
         </div>
 
         <div data-mode-panel="code" hidden>
@@ -62,4 +64,9 @@
           </div>
           <small class="muted">L'éditeur visuel et le code HTML modifient le même contenu. Balises autorisées : liens, images, titres, paragraphes, listes, textes et blocs, avec leur mise en forme (couleur, alignement…). Les scripts, iframes, formulaires, événements (onclick…) et liens javascript: sont retirés à l'enregistrement.</small>
         </div>
+        <?php if (!empty($mediaTarget)): ?>
+        <label class="bn-target">Ouverture des liens
+          <select data-f="link_target"><?php foreach (\DeepFind\Rules\SiteBanners::TARGETS as $v => $l): ?><option value="<?= e($v) ?>"><?= e($l) ?></option><?php endforeach; ?></select>
+          <small class="muted">Image : le lien cible. HTML : les liens qui n'ont pas déjà leur propre <code>target</code>.</small></label>
+        <?php endif; ?>
       </div>

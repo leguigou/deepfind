@@ -214,7 +214,7 @@ Ajoutez ensuite les lignes de `deploy/crontab` dans la crontab de `www-data` (`c
 Le code exact (avec votre clé et le bon numéro de version) est donné dans **Paramètres › Intégration › Layers › Code à ajouter sur le site**. Sur Magento, ajoutez-le avant `</body>`, par exemple dans *Contenu › Design › Configuration › HTML Head › Scripts et feuilles de style* ou dans un bloc du thème :
 
 ```html
-<script src="https://search.example.com/widget/deepfind.js?v=49" defer
+<script src="https://search.example.com/widget/deepfind.js?v=50" defer
   data-key="pk_VOTRE_CLE_PUBLIQUE"
   data-lang="fr"
   data-input="#search"
@@ -247,7 +247,7 @@ Le code exact (avec votre clé et le bon numéro de version) est donné dans **P
 | `data-currency`, `data-locale` | Format des prix (`EUR`, `fr-FR` par défaut) |
 | `data-min-chars`, `data-page-size` | Caractères avant recherche, produits chargés à la fois (sinon : réglages du layer) |
 
-> Après une mise à jour du widget, changez le numéro `?v=` (ex. `?v=48` en `?v=49`) pour forcer le rechargement par les navigateurs. Le numéro à jour est toujours celui du code donné dans **Intégration**.
+> Après une mise à jour du widget, changez le numéro `?v=` (ex. `?v=49` en `?v=50`) pour forcer le rechargement par les navigateurs. Le numéro à jour est toujours celui du code donné dans **Intégration**.
 
 ## 5. Formats des flux et mapping
 
@@ -402,7 +402,8 @@ L'extranet s'utilise depuis `/admin`, avec le jeton `ADMIN_TOKEN`. La connexion 
 | | Filtres par page | Résultats selon la **page du site** (adresse), sans mot-clé : uniquement certains produits, filtre pré-coché retirable, ou exclusion (section 8) |
 | | Synonymes & alias | Une ligne = des mots qui donnent les mêmes résultats, séparés par des virgules (ex. `ecoflow, ecoflau, ecauflo`) ; option « sens unique » (le 1er mot mène aux suivants) ; recherche et modification dans le tableau ; import CSV (`samples/synonymes.csv`). Les produits qui contiennent le mot tapé sortent en premier, ceux trouvés grâce au synonyme ensuite ; l'Aperçu interne indique les synonymes appliqués et s'ils sont actifs dans le moteur ; chaque mot est aussi envoyé sans accent |
 | | Redirections | Envoyer certaines recherches vers une page (section 8) |
-| **Recommandations** | Bannières | Image ou code HTML en haut des résultats (section 8) |
+| **Recommandations** | Bannières de recherche | Image ou code HTML en haut des résultats (section 8) |
+| | Bannières du site | Image ou code HTML insérés dans un bloc des pages du site choisies, sur une période, avec classe(s) et CSS, lien même onglet ou nouvel onglet, duplication, recherche, vues, clics et CTR (widget `?v=50`) |
 | | Popins | Fenêtre affichée sur les pages du site choisies (accueil, adresses), selon la provenance du visiteur, avec période, délai, fréquence et statistiques (section 8) |
 | | Carrousels | Bandeaux de produits qui défilent, insérés dans un bloc des pages choisies : produits manuels, automatiques, similaires, personnalisés, tendances, achetés ensemble, aussi regardés, page panier (livraison offerte), ciblage selon la provenance, apprentissage par les clics (section 8) |
 | | Libellés produits | Étiquettes (« Promo », « Exclu web »…) sur l'image des produits selon des conditions (comme les boosts) : style CSS avec aperçu en direct, 9 emplacements, priorité par glisser-déposer, nombre maximum par emplacement |

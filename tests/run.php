@@ -1800,6 +1800,63 @@ if ($base) {
     DeepFind\Settings::set('same_query_per_minute', '15');
     DeepFind\CacheVersion::bump();
 
+    // ------------------------------------------------ Bannières du site (Recommandations › Bannières du site)
+    $SB = DeepFind\Rules\SiteBanners::class;
+    DeepFind\Db::exec('DELETE FROM site_banners');
+    DeepFind\Db::exec('DELETE FROM site_banner_stats');
+    [$sbBad, $sbErr] = $SB::sanitize(['name' => ' ', 'pages' => 'custom', 'selector' => '#a{x}', 'mode' => 'visual', 'image_desktop' => '']);
+    check('bannières du site : nom, pages, emplacement valide et image obligatoires', $sbBad === null && count($sbErr) === 4, json_encode($sbErr));
+    [$sbA] = $SB::sanitize(['name' => 'Soldes accueil', 'active' => true, 'pages' => 'custom', 'home' => true, 'selector' => ' #maincontent  .top ',
+        'insert_mode' => 'n-importe', 'device' => 'mobile', 'css_class' => 'promo  mb-4 <script> promo', 'custom_css' => '<style>.promo{color:red}</style>@import url(x.css); .x{background:url(javascript:alert(1))}',
+        'mode' => 'visual', 'image_desktop' => 'https://cdn.example.com/a.jpg', 'link_url' => 'https://www.example.com/soldes', 'link_target' => '_blank',
+        'duration' => 'period', 'starts_at' => date('Y-m-d', time() - 86400), 'ends_at' => date('Y-m-d', time() + 86400)]);
+    check('bannières du site : valeurs nettoyées (sélecteur, position par défaut, classes, CSS, cible)', $sbA !== null && $sbA['selector'] === '#maincontent .top'
+        && $sbA['insert_mode'] === 'prepend' && $sbA['css_class'] === 'promo mb-4' && !str_contains($sbA['custom_css'], 'style') && !str_contains($sbA['custom_css'], '@import')
+        && !str_contains($sbA['custom_css'], 'javascript') && str_contains($sbA['custom_css'], '.promo{color:red}') && $sbA['link_target'] === '_blank' && $sbA['device'] === 'mobile', json_encode($sbA));
+    [$sbCode] = $SB::sanitize(['name' => 'HTML', 'selector' => '.x', 'mode' => 'code', 'html' => '<a href="https://www.example.com" onclick="x()">Offre</a><script>alert(1)</script>', 'link_target' => 'parent']);
+    check('bannières du site : HTML nettoyé, cible inconnue ramenée à _self', $sbCode !== null && !str_contains($sbCode['html'], 'script') && !str_contains($sbCode['html'], 'onclick')
+        && $sbCode['link_target'] === '_self');
+    $sbIdA = $SB::save('fr', $sbA, null);
+    [$sbS] = $SB::sanitize(['name' => 'Noël', 'active' => true, 'selector' => '#x', 'mode' => 'code', 'html' => '<p>Noël</p>', 'duration' => 'period',
+        'starts_at' => date('Y-m-d', time() + 5 * 86400), 'ends_at' => date('Y-m-d', time() + 9 * 86400)]);
+    $sbIdS = $SB::save('fr', $sbS, null);
+    [$sbE] = $SB::sanitize(['name' => 'Ancienne', 'active' => true, 'selector' => '#x', 'mode' => 'code', 'html' => '<p>x</p>', 'duration' => 'period', 'ends_at' => '2020-01-31']);
+    $sbIdE = $SB::save('fr', $sbE, null);
+    $sbIdO = $SB::save('fr', ['active' => false, 'name' => 'Brouillon'] + $sbCode, null);
+    $sbCounts = $SB::counts('fr');
+    check('bannières du site : statut selon les dates (en ligne, programmée, terminée, désactivée)', $sbCounts === ['live' => 1, 'scheduled' => 1, 'ended' => 1, 'off' => 1]
+        && $SB::status($SB::find($sbIdS, 'fr')) === 'scheduled' && $SB::status($SB::find($sbIdE, 'fr')) === 'ended' && $SB::describePeriod($SB::find($sbIdE, 'fr')) === 'Jusqu\'au 31/01/2020',
+        json_encode($sbCounts));
+    check('bannières du site : recherche (nom, emplacement, n°) et filtre de statut', array_column($SB::search('fr', 'NOËL'), 'id') === [$sbIdS]
+        && array_column($SB::search('fr', 'maincontent'), 'id') === [$sbIdA] && array_column($SB::search('fr', '#' . $sbIdE), 'id') === [$sbIdE]
+        && array_column($SB::search('fr', '', 'off'), 'id') === [$sbIdO] && $SB::search('fr', 'zzz') === []);
+    $sbCopy = $SB::duplicate($sbIdA, 'fr');
+    $sbCopyB = $SB::find((int) $sbCopy, 'fr');
+    check('bannières du site : duplication (copie désactivée, juste après, mêmes réglages)', $sbCopyB !== null && $sbCopyB['name'] === 'Soldes accueil (copie)' && !$sbCopyB['active']
+        && $sbCopyB['selector'] === '#maincontent .top' && $sbCopyB['custom_css'] === $SB::find($sbIdA, 'fr')['custom_css']
+        && array_column($SB::all('fr'), 'id')[1] === $sbCopy && $SB::duplicate(999999, 'fr') === null);
+    DeepFind\CacheVersion::bump();
+    [, $sbCfg] = $get("/api/v1/config?key=$key&lang=fr");
+    $sbW = $sbCfg['site_banners'] ?? [];
+    check('bannières du site : seules celles en ligne envoyées au widget (sans nom ni dates)', array_column($sbW, 'id') === [$sbIdA]
+        && !isset($sbW[0]['name']) && !isset($sbW[0]['starts_at']) && ($sbW[0]['new_window'] ?? null) === true && ($sbW[0]['class'] ?? '') === 'promo mb-4'
+        && ($sbW[0]['selector'] ?? '') === '#maincontent .top' && ($sbW[0]['home'] ?? null) === true, json_encode($sbW));
+    $sbCodes = [$post('/api/v1/site-banner', ['key' => $key, 'lang' => 'fr', 'id' => (string) $sbIdA, 'e' => 'v']),
+        $post('/api/v1/site-banner', ['key' => $key, 'lang' => 'fr', 'id' => (string) $sbIdA, 'e' => 'v']),
+        $post('/api/v1/site-banner', ['key' => $key, 'lang' => 'fr', 'id' => (string) $sbIdA, 'e' => 'c']),
+        $post('/api/v1/site-banner', ['key' => $key, 'lang' => 'fr', 'id' => (string) $sbIdS, 'e' => 'v']),
+        $post('/api/v1/site-banner', ['key' => $key, 'lang' => 'fr', 'id' => (string) $sbIdA, 'e' => 'x'])];
+    $sbSt = $SB::stats([$sbIdA, $sbIdS], 30);
+    check('bannières du site : vues et clics comptés (bannières en ligne seulement)', $sbCodes === [204, 204, 204, 204, 204]
+        && $sbSt[$sbIdA] === ['views' => 2, 'clicks' => 1, 'ctr' => 50.0] && $sbSt[$sbIdS]['views'] === 0
+        && end($SB::daily($sbIdA, 7)) === ['day' => date('Y-m-d'), 'views' => 2, 'clicks' => 1], json_encode([$sbCodes, $sbSt]));
+    $sbExport = DeepFind\ConfigTransfer::export(DeepFind\Project::id());
+    check('bannières du site : incluses dans l\'export de configuration', count($sbExport['site_banners'] ?? []) === 5 && !isset($sbExport['site_banners'][0]['id']));
+    foreach ([$sbIdA, $sbIdS, $sbIdE, $sbIdO, (int) $sbCopy] as $sbId) {
+        $SB::delete($sbId, 'fr');
+    }
+    check('bannières du site : suppression avec leurs statistiques', $SB::all('fr') === [] && (int) DeepFind\Db::value('SELECT COUNT(*) FROM site_banner_stats') === 0);
+
     // ------------------------------------------------ Popins (Recommandations › Popins)
     $PP = DeepFind\Rules\Popins::class;
     DeepFind\Db::exec('DELETE FROM popins');

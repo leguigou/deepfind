@@ -130,7 +130,7 @@
   // ------------------------------------------------------------------ Feuille de style
   var css = document.createElement('link');
   css.rel = 'stylesheet';
-  css.href = base + '/widget/deepfind.css?v=41'; // ajoutée seulement si le projet est actif (voir démarrage en bas)
+  css.href = base + '/widget/deepfind.css?v=42'; // ajoutée seulement si le projet est actif (voir démarrage en bas)
 
   // ------------------------------------------------------------------ Utilitaires DOM
   function el(tag, cls, text) {
@@ -1814,6 +1814,7 @@
     window.addEventListener('hashchange', enterFromHash);
     pageReady = true;
     schedulePopins();
+    startSiteBanners();
     startCarousels();
     startPush();
   }
@@ -2207,6 +2208,98 @@
     if (p) { popinTimer = setTimeout(firePopin, Math.min(600, Math.max(0, parseInt(p.delay, 10) || 0)) * 1000); }
   }
 
+  // ------------------------------------------------------------------ Bannières du site (extranet › Recommandations › Bannières du site)
+  /*
+   * La liste des bannières en ligne arrive avec /config ; celles de la page sont choisies ici comme les popins (pages, pages exclues,
+   * appareil, provenance), puis insérées à leur emplacement (sélecteur CSS + position ; attente de 10 s si le bloc se construit après).
+   * Plusieurs bannières au même emplacement : dans l'ordre de la liste. Classe(s) et CSS de l'extranet ajoutés tels quels (texte CSS).
+   * Mesure : vue = au moins à moitié visible à l'écran (une fois par page), clic sur un lien ; rien sur la page Démo ni en aperçu.
+   */
+  var siteBannerList = [];
+  var siteBannersPlaced = {};
+  function siteBannerEvent(b, e) {
+    if (noAudience) { return; }
+    try {
+      var body = new URLSearchParams({ key: cfg.key, vt: cfg.vt || '', lang: cfg.lang, id: String(b.id), e: e, d: device });
+      if (!(navigator.sendBeacon && navigator.sendBeacon(cfg.api + '/site-banner', body))) {
+        fetch(cfg.api + '/site-banner', { method: 'POST', body: body, keepalive: true, credentials: 'omit' }).catch(function () { /* sans importance */ });
+      }
+    } catch (e2) { /* mesure facultative */ }
+  }
+  function startSiteBanners() {
+    if (!pageReady || demo || !document.body) { return; }
+    var path = currentPath();
+    siteBannerList.forEach(function (b) {
+      if (b && b.id && !siteBannersPlaced[b.id] && b.selector && popinForPage(b, path)) {
+        siteBannersPlaced[b.id] = true;
+        placeSiteBanner(b);
+      }
+    });
+  }
+  function ownClasses(v) {
+    return typeof v === 'string' ? v.split(/\s+/).filter(function (x) { return /^[A-Za-z0-9_\-:\/\[\].%#!]{1,80}$/.test(x); }).slice(0, 20) : [];
+  }
+  function renderSiteBanner(b) {
+    var box = el('div', ['df-site-banner', 'df-site-banner-' + b.id].concat(ownClasses(b['class'])).join(' '));
+    box.setAttribute('data-df-site-banner', String(b.id));
+    if (!fillMedia(box, b, 'df-sb')) { return null; }
+    if (b.mode === 'code') {
+      box.classList.add('df-site-banner-html');
+      // cible choisie dans l'extranet pour les liens qui n'en ont pas
+      Array.prototype.forEach.call(box.querySelectorAll('a[href]'), function (a) {
+        if (!a.getAttribute('target') && b.target === '_blank') { a.target = '_blank'; a.rel = 'noopener'; }
+      });
+    }
+    if (b.css && !document.querySelector('style[data-deepfind="site-banner-' + b.id + '"]')) {
+      var st = document.createElement('style');
+      st.setAttribute('data-deepfind', 'site-banner-' + b.id);
+      st.textContent = String(b.css); // texte CSS (aucun HTML interprété)
+      document.head.appendChild(st);
+    }
+    var onClick = function (ev) {
+      if ((ev.type === 'auxclick' && ev.button !== 1) || !ev.target.closest || !ev.target.closest('a')) { return; }
+      siteBannerEvent(b, 'c');
+    };
+    box.addEventListener('click', onClick);
+    box.addEventListener('auxclick', onClick);
+    return box;
+  }
+  function watchSiteBanner(b, box) {
+    if (!window.IntersectionObserver) { siteBannerEvent(b, 'v'); return; }
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting && en.intersectionRatio >= 0.5) { io.disconnect(); siteBannerEvent(b, 'v'); }
+      });
+    }, { threshold: [0.5] });
+    io.observe(box);
+  }
+  function placeSiteBanner(b) {
+    var find = function () { try { return document.querySelector(b.selector); } catch (e) { return null; } };
+    var put = function (target) {
+      if (document.querySelector('[data-df-site-banner="' + b.id + '"]')) { return; }
+      var box = renderSiteBanner(b);
+      if (!box) { return; }
+      var mode = { append: 1, prepend: 1, before: 1, after: 1, replace: 1 }[b.insert] ? b.insert : 'prepend';
+      // bannière précédente au même emplacement : la suivante se place juste après (ordre de la liste)
+      var marks = target.__dfSiteBanners || (target.__dfSiteBanners = {});
+      var prev = marks[mode];
+      if (prev && prev.parentNode) { prev.parentNode.insertBefore(box, prev.nextSibling); }
+      else if (mode === 'before') { target.parentNode.insertBefore(box, target); }
+      else if (mode === 'after') { target.parentNode.insertBefore(box, target.nextSibling); }
+      else if (mode === 'prepend') { target.insertBefore(box, target.firstChild); }
+      else if (mode === 'replace') { target.textContent = ''; target.appendChild(box); }
+      else { target.appendChild(box); }
+      marks[mode] = box;
+      watchSiteBanner(b, box);
+    };
+    var target = find();
+    if (target) { put(target); return; }
+    if (!window.MutationObserver) { return; }
+    var obs = new MutationObserver(function () { var t0 = find(); if (t0) { obs.disconnect(); put(t0); } });
+    obs.observe(document.body, { childList: true, subtree: true });
+    setTimeout(function () { obs.disconnect(); }, 10000);
+  }
+
   // ------------------------------------------------------------------ Carrousels de produits (extranet › Recommandations › Carrousels)
   /*
    * Si le projet a des carrousels actifs, le widget demande ceux de la page (/carousels : chemin de la page, SKU du produit
@@ -2559,7 +2652,7 @@
     if (preview) { return; } // ne pas mélanger l'aperçu avec la configuration du site
     try {
       window.sessionStorage.setItem(cfgKey, JSON.stringify({ enabled: !!c.enabled, enter_submit: c.enter_submit !== false, enter: c.enter || null, results_url: c.results_url || '', see_all: c.see_all || 'results', block_native: c.block_native !== false, hover_image: c.hover_image !== false, focus: c.focus || false, audience: c.audience || false,
-        layer: c.layer || null, filters: c.filters || null, sorts: c.sorts || null, popins: Array.isArray(c.popins) ? c.popins : [],
+        layer: c.layer || null, filters: c.filters || null, sorts: c.sorts || null, popins: Array.isArray(c.popins) ? c.popins : [], site_banners: Array.isArray(c.site_banners) ? c.site_banners : [],
         carousels: c.carousels === true, personal: typeof c.personal === 'string' ? c.personal : 'consent',
         journey: c.journey === true, events: c.events === true, commerce: c.commerce || false,
         segments: c.segments === true, segment: c.segment || null, cart_context: c.cart_context === true, push: c.push || false, labels: c.labels || false,
@@ -2590,6 +2683,8 @@
     if (c.labels !== undefined) { applyLabels(c.labels); }
     // popins : la liste la plus récente sert au moment de l'affichage (après le délai)
     if (Array.isArray(c.popins)) { popinList = c.popins; schedulePopins(); }
+    // bannières du site : celles qui ne sont pas encore sur la page sont insérées (liste la plus récente)
+    if (Array.isArray(c.site_banners)) { siteBannerList = c.site_banners; startSiteBanners(); }
     // carrousels : demandés une fois par page, dès que la configuration indique qu'il en existe
     if (typeof c.personal === 'string') { personalMode = c.personal; }
     if (c.carousels === true) { carouselsWanted = true; startCarousels(); }

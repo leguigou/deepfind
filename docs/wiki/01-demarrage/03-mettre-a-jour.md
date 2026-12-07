@@ -47,10 +47,11 @@ Le serveur renvoie **toujours le dernier fichier** du widget, quel que soit le n
 | 47 | Clic dans le champ vide : produits suivants chargés au défilement (option) ; plus jamais de défilement horizontal dans la fenêtre (cartes ou images trop larges) ; feuille de style `?v=39` |
 | 48 | Clic dans le champ vide : produits en **slider** (rangée qui défile avec flèches, suite chargée au bout) au choix ; adresse de la page envoyée pour appliquer les filtres par page (option) ; feuille de style `?v=40` |
 | 49 | Clic dans le champ vide : **colonne de gauche** (dernières recherches du visiteur avec croix et « Tout effacer », recherches populaires, catégories, valeurs d'un attribut, derniers articles du blog) ; clic sur une catégorie = produits filtrés ; flèches du slider de chaque côté ; bouton Fermer plus grand ; feuille de style `?v=41` |
+| 50 | **Bannières du site** : bannières insérées dans un bloc des pages du site (classe(s) et CSS, lien même onglet ou nouvel onglet, vues et clics comptés) ; feuille de style `?v=42` |
 
 ## Nouveautés récentes (extranet)
 
-À installer avec `php bin/console install` (nouvelles colonnes et tables), puis widget `?v=49`.
+À installer avec `php bin/console install` (nouvelles colonnes et tables), puis widget `?v=50`.
 
 | Où | Nouveauté |
 |---|---|

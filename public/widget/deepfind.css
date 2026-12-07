@@ -509,3 +509,9 @@ html.df-lock { overflow: hidden; }
 .df-push-x::before { transform: rotate(45deg); }
 .df-push-x::after { transform: rotate(-45deg); }
 .df-push-err { flex-basis: 100%; margin: 0; color: #b91c1c; font-size: 13px; font-weight: 600; }
+
+/* Bannières du site (Recommandations › Bannières du site) : image pleine largeur du bloc, ou HTML */
+.df-site-banner { display: block; box-sizing: border-box; max-width: 100%; }
+.df-site-banner .df-sb-link, .df-site-banner > div { display: block; }
+.df-site-banner picture, .df-site-banner .df-sb-img { display: block; width: 100%; height: auto; }
+.df-site-banner-html img { max-width: 100%; height: auto; }

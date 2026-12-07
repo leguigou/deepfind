@@ -43,7 +43,7 @@ fs.mkdirSync(OUT, { recursive: true });
   await page.screenshot({ path: OUT + '/01-dashboard-sombre.png', fullPage: true });
 
   const pages = ['/admin/sources', '/admin/sources/edit?id=1', '/admin/sources/test?id=1', '/admin/imports', '/admin/imports/view?id=1',
-    '/admin/synonyms', '/admin/custom-results', '/admin/custom-results/edit', '/admin/page-rules', '/admin/page-rules/edit', '/admin/banners', '/admin/banners/edit', '/admin/popins', '/admin/popins/edit', '/admin/carousels', '/admin/carousels/edit', '/admin/labels', '/admin/labels/edit', '/admin/redirects', '/admin/redirects/edit', '/admin/preview?q=palme', '/admin/preview?q=palme&brand[]=C4&show_disabled=1', '/admin/disabled', '/admin/business-score', '/admin/boost-rules', '/admin/monitor', '/admin/stats', '/admin/audience', '/admin/audience?days=365', '/admin/logs', '/admin/logs?zero=1&nofilter=1&days=30', '/admin/bots', '/admin/security/ips', '/admin/security/widget', '/admin/security/access', '/admin/security/journal', '/admin/security/journal?days=30&reason=user_agent',
+    '/admin/synonyms', '/admin/custom-results', '/admin/custom-results/edit', '/admin/page-rules', '/admin/page-rules/edit', '/admin/banners', '/admin/banners/edit', '/admin/popins', '/admin/popins/edit', '/admin/site-banners', '/admin/site-banners/edit', '/admin/carousels', '/admin/carousels/edit', '/admin/labels', '/admin/labels/edit', '/admin/redirects', '/admin/redirects/edit', '/admin/preview?q=palme', '/admin/preview?q=palme&brand[]=C4&show_disabled=1', '/admin/disabled', '/admin/business-score', '/admin/boost-rules', '/admin/monitor', '/admin/stats', '/admin/audience', '/admin/audience?days=365', '/admin/logs', '/admin/logs?zero=1&nofilter=1&days=30', '/admin/bots', '/admin/security/ips', '/admin/security/widget', '/admin/security/access', '/admin/security/journal', '/admin/security/journal?days=30&reason=user_agent',
     '/admin/keys', '/admin/variables', '/admin/integration', '/admin/integration?tab=filters', '/admin/integration?tab=sorts', '/admin/settings', '/admin/search-engine'];
   for (const p of pages) {
     const resp = await page.goto(BASE + p);
@@ -1190,6 +1190,62 @@ fs.mkdirSync(OUT, { recursive: true });
   await page.click('form[action$="/admin/popins/delete"] button, .cr-delete-btn');
   await Promise.all([page.waitForNavigation(), confirmModal()]);
   check('popins : suppression', (await page.textContent('body')).includes('Popin supprimée'));
+
+  // Bannières du site : création (emplacement, classe, CSS, nouvel onglet), insertion sur un faux site, vue et clic comptés,
+  // recherche et statut dans la liste, duplication
+  await page.goto(BASE + '/admin/site-banners/edit');
+  await page.fill('[data-f=name]', 'Bannière site e2e');
+  await page.check('input[name=pp_pages][value=custom]');
+  await page.fill('[data-urls=urls] .pr-url-text', '/boutique/');
+  await page.fill('[data-f=selector]', 'h1');
+  await page.selectOption('[data-f=insert_mode]', 'after');
+  await page.fill('[data-f=image_desktop]', BASE + '/assets/demo/palme.svg');
+  await page.fill('[data-f=alt]', 'Bannière soldes');
+  await page.fill('[data-f=link_url]', BASE + '/boutique/soldes.html');
+  await page.selectOption('[data-f=link_target]', '_blank');
+  await page.fill('[data-f=css_class]', 'promo-x  mb-4 <b>');
+  await page.fill('[data-f=custom_css]', '.promo-x { outline: 3px solid rgb(255, 0, 0); }\n@import url(x.css);');
+  await Promise.all([page.waitForNavigation(), page.click('.cr-foot button.btn:not([form])')]);
+  check('bannières du site : créée (CSS nettoyé)', (await page.textContent('body')).includes('Bannière « Bannière site e2e » enregistrée')
+    && await page.inputValue('[data-f=css_class]') === 'promo-x mb-4' && !(await page.inputValue('[data-f=custom_css]')).includes('@import')
+    && await page.inputValue('[data-f=link_target]') === '_blank');
+  const sbId = Number(new URL(page.url()).searchParams.get('id'));
+  const [sbc, sbp] = await popinCtx();
+  await sbp.goto(BASE + '/boutique/palmes.html');
+  await sbp.waitForSelector('.df-site-banner .df-sb-img', { timeout: 6000 });
+  const sbInfo = await sbp.evaluate(() => {
+    const b = document.querySelector('.df-site-banner');
+    return { afterH1: b.previousElementSibling && b.previousElementSibling.tagName === 'H1', cls: b.className, target: b.querySelector('a').target,
+      outline: getComputedStyle(b).outlineColor, alt: b.querySelector('img').alt };
+  });
+  check('bannières du site : insérée après le bloc, classes, CSS et nouvel onglet', sbInfo.afterH1 && sbInfo.cls.includes('df-site-banner-' + sbId)
+    && sbInfo.cls.includes('promo-x') && sbInfo.cls.includes('mb-4') && sbInfo.target === '_blank' && sbInfo.outline === 'rgb(255, 0, 0)' && sbInfo.alt === 'Bannière soldes', JSON.stringify(sbInfo));
+  await sbp.screenshot({ path: OUT + '/banniere-site.png' });
+  const [sbPopup] = await Promise.all([sbc.waitForEvent('page'), sbp.click('.df-site-banner a')]);
+  await sbPopup.waitForLoadState();
+  check('bannières du site : clic → page de destination dans un nouvel onglet', sbPopup.url().endsWith('/boutique/soldes.html'));
+  await sbc.close();
+  await page.waitForTimeout(500);
+  await page.goto(BASE + '/admin/site-banners?q=site+e2e');
+  const sbNums = await page.locator('.sb-table tbody tr:first-child td.num').evaluateAll((tds) => tds.map((td) => td.textContent.trim()));
+  // N°, vues, clics, CTR
+  check('bannières du site : recherche, statut « En ligne », vue(s) et 1 clic comptés', (await page.textContent('.sb-table tbody')).includes('En ligne')
+    && Number(sbNums[1]) >= 1 && sbNums[2] === '1', JSON.stringify(sbNums));
+  await page.screenshot({ path: OUT + '/bannieres-site-liste.png', fullPage: true });
+  await Promise.all([page.waitForNavigation(), page.click('.sb-table tbody tr:first-child form[action$="/duplicate"] button')]);
+  check('bannières du site : duplication (copie désactivée)', await page.inputValue('[data-f=name]') === 'Bannière site e2e (copie)'
+    && !(await page.isChecked('[data-f=active]')) && await page.inputValue('[data-f=selector]') === 'h1');
+  await page.goto(BASE + '/admin/site-banners?status=off');
+  check('bannières du site : onglet « Désactivée » (la copie seule)', (await page.locator('.sb-table tbody tr[data-row]').count()) === 1
+    && (await page.textContent('.sb-table tbody')).includes('(copie)'));
+  await page.goto(BASE + '/admin/site-banners?q=aucune-banniere-zz');
+  check('bannières du site : recherche sans résultat', (await page.textContent('.sb-table tbody')).includes('Aucune bannière ne correspond'));
+  for (let i = 0; i < 2; i++) {
+    await page.goto(BASE + '/admin/site-banners');
+    await page.click('.sb-table tbody tr:first-child form[action$="/delete"] button');
+    await Promise.all([page.waitForNavigation(), confirmModal()]);
+  }
+  check('bannières du site : suppression', (await page.textContent('body')).includes('Bannière supprimée') && await page.locator('.sb-table tbody tr[data-row]').count() === 0);
 
   // Popin au contenu HTML rédigé dans l'éditeur visuel (titre, texte, bouton), puis vérifié en code et sur le site
   await page.goto(BASE + '/admin/popins/edit');

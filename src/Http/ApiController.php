@@ -29,6 +29,7 @@ use DeepFind\Text;
  *   POST /api/v1/push/event (key, e = iv|ia|il|ig|id, ou c = message et e = s|c)   invitation, réponse du navigateur, notification affichée / cliquée
  *   POST /api/v1/event   (key, lang, e = bar|close|cart|order, d, q | sku, qty, price, name | value, tid, items)   parcours d'achat
  *   POST /api/v1/popin   (key, lang, id, e = v|c|x)   popin affichée, cliquée ou fermée (compteurs du jour, sans donnée personnelle)
+ *   POST /api/v1/site-banner (key, lang, id, e = v|c)   bannière du site vue à l'écran ou cliquée (compteurs du jour)
  *   GET  /api/v1/carousels?key&lang&page=/chemin[&sku=…][&h=id1,id2]   carrousels de la page et leurs produits
  *        (h : historique du visiteur, envoyé seulement avec son consentement ; jamais enregistré)
  *   POST /api/v1/carousel (key, lang, id, e = v|p|c, p[] = produits)   carrousel vu à l'écran / autres produits vus / produit cliqué
@@ -48,6 +49,7 @@ final class ApiController
                 $path === '/api/v1/event' && $method === 'POST' => $this->event(),
                 str_starts_with($path, '/api/v1/push/') && $method === 'POST' => $this->push(substr($path, 13)),
                 $path === '/api/v1/popin' && $method === 'POST' => $this->popin(),
+                $path === '/api/v1/site-banner' && $method === 'POST' => $this->siteBanner(),
                 $path === '/api/v1/carousels' && in_array($method, ['GET', 'HEAD'], true) => $this->carousels(),
                 $path === '/api/v1/carousel' && $method === 'POST' => $this->carouselEvent(),
                 $path === '/api/v1/suggest' && in_array($method, ['GET', 'HEAD'], true) => $this->suggest(),
@@ -330,6 +332,32 @@ final class ApiController
         }
     }
 
+    /** Événement d'une bannière du site (vue à l'écran, clic) : réponse immédiate, comptage après l'envoi. */
+    private function siteBanner(): void
+    {
+        $p = $_POST;
+        $lang = (string) ($p['lang'] ?? 'fr');
+        $lang = preg_match('/^[a-z]{2}$/', $lang) ? $lang : 'fr';
+        [$key, $cors] = $this->authorize((string) ($p['key'] ?? ''), $lang);
+        if ($key === null) {
+            return;
+        }
+        $id = (int) ($p['id'] ?? 0);
+        $event = (string) ($p['e'] ?? '');
+        if (!\DeepFind\Project::isActive() || ($p['na'] ?? '') === '1' || $id <= 0 || !isset(\DeepFind\Rules\SiteBanners::EVENTS[$event])) {
+            Response::noContent($cors);
+            return;
+        }
+        // robots, IP bloquées, rafales : non comptés
+        if ((new BotGuard(Store::get()))->check(ClientIp::resolve($_SERVER), (string) ($_SERVER['HTTP_USER_AGENT'] ?? ''), '', 'popin') !== null) {
+            Response::noContent($cors);
+            return;
+        }
+        Response::noContent($cors);
+        Response::finish();
+        \DeepFind\Rules\SiteBanners::record($lang, $id, $event);
+    }
+
     /** Carrousels de la page (produits compris). Réponse non mise en cache par le navigateur si elle dépend de l'historique. */
     private function carousels(): void
     {
@@ -479,6 +507,8 @@ final class ApiController
             'commerce' => Audience::tracks('commerce') || Journeys::enabled() ? ['datalayer' => Settings::int('audience_datalayer') === 1] : false,
             // popins en cours : le widget choisit celle de la page (adresse, appareil, fermeture mémorisée)
             'popins' => \DeepFind\Project::isActive() ? \DeepFind\Rules\Popins::forWidget($lang) : [],
+            // bannières du site en ligne : le widget insère celles de la page (adresse, appareil, provenance) à leur emplacement
+            'site_banners' => \DeepFind\Project::isActive() ? \DeepFind\Rules\SiteBanners::forWidget($lang) : [],
             // libellés produits (« Promo », « Exclu web ») : texte, emplacement et style ; chaque produit porte les identifiants des siens
             'labels' => \DeepFind\Project::isActive() ? \DeepFind\Rules\Labels::widgetConfig($lang) : false,
             // notifications : invitation à s'abonner (forme, appareils, textes, style), ou false
