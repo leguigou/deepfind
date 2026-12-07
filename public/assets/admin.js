@@ -295,13 +295,16 @@
         Array.prototype.forEach.call(b.attributes, function (a) {
           if (a.name.indexOf('data-fill-') !== 0) { return; }
           var f = dlg.querySelector('[name="' + a.name.slice(10) + '"]') || dlg.querySelector('[data-fill-as="' + a.name.slice(10) + '"]');
-          if (f && f.type === 'checkbox') { f.checked = a.value === '1'; } else if (f) { f.value = a.value; }
+          if (f && f.type === 'radio') {
+            // groupe de boutons radio : coche celui dont la valeur correspond
+            dlg.querySelectorAll('[name="' + f.name + '"]').forEach(function (r) { r.checked = r.value === a.value; });
+          } else if (f && f.type === 'checkbox') { f.checked = a.value === '1'; } else if (f) { f.value = a.value; }
         });
         // titre de la fenêtre selon le bouton (ex. « Nouvel emplacement » / « Modifier l'emplacement »)
         var head = b.getAttribute('data-dialog-heading'), h2 = dlg.querySelector('.modal-title h2');
         if (head && h2) { h2.textContent = head; }
         if (typeof dlg.showModal === 'function') { dlg.showModal(); }
-        var first = dlg.querySelector('.modal-body input:not([type=hidden]), .modal-body select');
+        var first = dlg.querySelector('.modal-body input:not([type=hidden]):not([role=switch]):not([type=radio]), .modal-body select');
         if (first && b.hasAttribute('data-fill-id')) { first.focus(); }
       });
     });

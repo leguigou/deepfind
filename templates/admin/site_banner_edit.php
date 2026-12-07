@@ -98,7 +98,8 @@ $maxDay = max(1, ...array_map(static fn ($d) => $d['views'], $daily ?: [['views'
       <div class="bn-code-head"><span>CSS personnalisé</span></div>
       <textarea data-f="custom_css" class="bn-code-area" rows="6" spellcheck="false" placeholder=".df-site-banner-<?= $b['id'] ?: 'N' ?> { margin: 16px 0; border-radius: 12px; overflow: hidden; }&#10;@media (max-width: 900px) { .df-site-banner-<?= $b['id'] ?: 'N' ?> { margin: 8px 0; } }"></textarea>
       <small class="muted">Inséré tel quel sur les pages où la bannière s'affiche (balises, <code>@import</code> et expressions retirés). Visez
-        <code>.df-site-banner-<?= $b['id'] ?: 'N' ?></code> pour ne toucher que cette bannière.</small>
+        <code>.df-site-banner-<?= $b['id'] ?: 'N' ?></code> pour ne toucher que cette bannière. Des propriétés seules, sans sélecteur ni accolades
+        (ex. <code>margin: 0 auto; max-width: 1536px;</code>), s'appliquent directement à la bannière.</small>
     </div>
   </div>
 

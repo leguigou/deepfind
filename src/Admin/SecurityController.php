@@ -8,6 +8,7 @@ use DeepFind\Db;
 use DeepFind\Security\AdminAccess;
 use DeepFind\Security\BotGuard;
 use DeepFind\Security\ClientIp;
+use DeepFind\Security\UserAgents;
 use DeepFind\Security\WidgetCheck;
 use DeepFind\Settings;
 use DeepFind\Store\Store;
@@ -130,17 +131,61 @@ final class SecurityController
         $days = in_array($days, [1, 7, 30], true) ? $days : 7;
         $reason = (string) ($_GET['reason'] ?? '');
         $reason = isset(self::REASONS[$reason]) ? $reason : '';
+        $ip = (string) ($_GET['ip'] ?? '');
+        $ip = preg_match('~^[a-f0-9]{16}$~', $ip) === 1 ? $ip : '';
         $since = date('Y-m-d H:i:s', time() - $days * 86400);
-        $where = 'created_at >= ?' . ($reason !== '' ? ' AND reason = ?' : '');
-        $params = $reason !== '' ? [$since, $reason] : [$since];
+        $where = 'created_at >= ?';
+        $params = [$since];
+        if ($reason !== '') {
+            $where .= ' AND reason = ?';
+            $params[] = $reason;
+        }
+        if ($ip !== '') {
+            $where .= ' AND ip_hash = ?';
+            $params[] = $ip;
+        }
+        // Qui sont les robots : user-agents regroupés par robot reconnu (Meta, Google…)
+        $robots = [];
+        foreach (Db::all("SELECT user_agent, COUNT(*) AS n, COUNT(DISTINCT ip_hash) AS ips FROM bot_events WHERE $where GROUP BY user_agent ORDER BY n DESC LIMIT 1000", $params) as $r) {
+            $name = UserAgents::name((string) $r['user_agent']);
+            $robots[$name] ??= ['name' => $name, 'n' => 0, 'ips' => 0, 'word' => '', 'example' => ''];
+            $robots[$name]['n'] += (int) $r['n'];
+            $robots[$name]['ips'] += (int) $r['ips'];
+            if ($robots[$name]['example'] === '') {
+                $robots[$name]['example'] = (string) $r['user_agent'];
+                $robots[$name]['word'] = UserAgents::matched((string) $r['user_agent']);
+            }
+        }
+        usort($robots, static fn ($a, $b) => $b['n'] <=> $a['n']);
+        // Sites d'origine (Origin / Referer) : d'où viennent les requêtes refusées
+        $origins = Db::all("SELECT origin, COUNT(*) AS n FROM bot_events WHERE $where GROUP BY origin ORDER BY n DESC LIMIT 8", $params);
+        // Évolution par jour (ou par heure sur 24 h)
+        $fmt = $days === 1 ? '%Y-%m-%d %H:00' : '%Y-%m-%d';
+        $series = [];
+        foreach (Db::all("SELECT DATE_FORMAT(created_at, '$fmt') AS d, COUNT(*) AS n FROM bot_events WHERE $where GROUP BY d", $params) as $r) {
+            $series[(string) $r['d']] = (int) $r['n'];
+        }
+        $timeline = [];
+        for ($t = $days === 1 ? time() - 23 * 3600 : time() - ($days - 1) * 86400; $t <= time(); $t += $days === 1 ? 3600 : 86400) {
+            $k = date($days === 1 ? 'Y-m-d H:00' : 'Y-m-d', $t);
+            $timeline[] = ['label' => date($days === 1 ? 'H\h' : 'd/m', $t), 'title' => date($days === 1 ? 'd/m H\h' : 'd/m/Y', $t), 'n' => $series[$k] ?? 0];
+        }
+        $stats = Db::all('SELECT reason, COUNT(*) AS n, COUNT(DISTINCT ip_hash) AS ips FROM bot_events WHERE created_at >= ? GROUP BY reason ORDER BY n DESC', [$since]);
         View::render('security_journal', [
             'active' => 'security_log',
             'days' => $days,
             'reason' => $reason,
+            'ip' => $ip,
             'reasons' => self::REASONS,
-            'stats' => Db::all('SELECT reason, COUNT(*) AS n, COUNT(DISTINCT ip_hash) AS ips FROM bot_events WHERE created_at >= ? GROUP BY reason ORDER BY n DESC', [$since]),
+            'stats' => $stats,
+            'total' => array_sum(array_map(static fn ($s) => (int) $s['n'], $stats)),
+            'totalIps' => (int) Db::value('SELECT COUNT(DISTINCT ip_hash) FROM bot_events WHERE created_at >= ?', [$since]),
+            'robots' => array_slice($robots, 0, 10),
+            'origins' => $origins,
+            'timeline' => $timeline,
             'events' => Db::all("SELECT * FROM bot_events WHERE $where ORDER BY id DESC LIMIT 200", $params),
             'blocks' => Db::all('SELECT * FROM ip_blocks WHERE created_at >= ? ORDER BY created_at DESC LIMIT 100', [$since]),
+            'blockUa' => Settings::int('block_bad_user_agents') === 1,
         ], 'Journal de sécurité');
     }
 

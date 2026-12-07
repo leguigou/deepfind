@@ -210,6 +210,7 @@ final class BotGuard
             'ip_hash' => $hash,
             'ip_masked' => ClientIp::mask($ip),
             'user_agent' => Text::truncate($ua, 250),
+            'origin' => UserAgents::origin(),
             'reason' => $reason,
             'created_at' => date('Y-m-d H:i:s'),
         ]);

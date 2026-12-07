@@ -35,6 +35,7 @@ src/Import/
   FeedInspector.php            analyse d'un flux pour le mapping visuel (chemins, groupes répétés, attributs par code, suggestions)
   FieldCatalog.php             libellés, aides, champs obligatoires et noms usuels des champs internes
   Cron.php, Scheduler.php      expressions cron 5 champs ; planificateur (schedule:run chaque minute → file d'attente)
+  ImportArchive.php            historique N jours (var/imports) : flux reçu .xml.gz + liste des produits .csv.gz, comparaison de 2 imports
   Progress.php                 avancement lisible d'un import (étape, %, temps restant) ; Importer::progress() écrit import_runs ≤ 1×/s
                                type d'exécution « scores » = Importer::refreshScores() (relit l'index, recalcule biz_score, sans flux)
 src/Search/

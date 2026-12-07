@@ -67,6 +67,15 @@ Limite l'ouverture de l'extranet (toutes les pages, connexion et aide comprises)
 
 Alertes des contrôles (trop de requêtes, même requête répétée, user-agent de robot, IP d'une plage bloquée, appel hors widget refusé) et **connexions à l'extranet refusées** (jeton faux, connexion bloquée après 5 essais en 15 minutes, extranet ouvert depuis une IP non autorisée), filtrables par période (24 h, 7 jours, 30 jours) et par motif, et blocages d'IP de la période (manuels et automatiques, en cours ou terminés). Les IP sont masquées ; l'empreinte permet de suivre une même IP. Les alertes sont supprimées avec les journaux, après la durée de conservation.
 
+La page montre aussi :
+
+- le **total des requêtes refusées** et un graphique par jour (par heure sur 24 h) ; un clic sur une carte de motif filtre la liste ;
+- **Qui sont-ils ?** : les robots regroupés d'après le nom annoncé par le navigateur (Meta, Google, Bing, OpenAI, outils SEO, scripts…), avec le **mot détecté** qui a fait refuser la requête (ex. `crawl`, `bot`) ;
+- **Depuis quel site ?** : le site d'où partait la requête, quand le navigateur l'indique (enregistré à partir de cette version) ;
+- dans la liste, un clic sur l'IP affiche toutes ses lignes, un clic sur le user-agent l'affiche en entier.
+
+Des robots apparaissent même avant la mise en production : dès qu'une page charge le widget (site de recette compris) ou qu'un lien est partagé, les robots d'exploration passent. C'est attendu. Si un vrai visiteur est refusé à tort, retirez le mot en cause dans **Robots & limites**.
+
 ### Résumé sur le Tableau de bord
 
 Le **Tableau de bord** affiche une ligne « Sécurité » : IP et plages bloquées, alertes robots des dernières 24 h, mode du contrôle du widget avec la part d'appels sans jeton valable du jour, connexions à l'extranet refusées en 24 h. Chaque carte ouvre la page correspondante. Messages affichés en haut du tableau de bord :

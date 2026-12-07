@@ -11,7 +11,7 @@ use DeepFind\Config;
  *   SMTP_HOST, SMTP_PORT (587), SMTP_SECURE (tls = STARTTLS | ssl | none), SMTP_USER, SMTP_PASS,
  *   SMTP_FROM (adresse d'expédition), SMTP_FROM_NAME (défaut « DeepFind »), SMTP_TIMEOUT (10 s).
  * Le mot de passe reste dans .env : il n'est jamais stocké en base ni affiché dans l'extranet.
- * Texte brut UTF-8 uniquement (alertes).
+ * Texte brut UTF-8, ou HTML avec sa version texte (multipart/alternative).
  */
 final class Smtp
 {
@@ -57,7 +57,7 @@ final class Smtp
      * @param list<string> $to
      * @throws \RuntimeException en cas d'échec (message lisible, sans mot de passe)
      */
-    public static function send(array $to, string $subject, string $body): void
+    public static function send(array $to, string $subject, string $body, ?string $html = null): void
     {
         if (!self::configured()) {
             throw new \RuntimeException('Envoi d\'e-mails non configuré (SMTP_HOST et SMTP_FROM dans .env).');
@@ -74,15 +74,15 @@ final class Smtp
                 $m->cmd('RCPT TO:<' . $a . '>', [250, 251]);
             }
             $m->cmd('DATA', [354]);
-            $m->cmd(self::message($subject, $body) . "\r\n.", [250], true, 'envoi du message');
+            $m->cmd(self::message($subject, $body, $html) . "\r\n.", [250], true, 'envoi du message');
             $m->cmd('QUIT', [221], false);
         } finally {
             $m->close();
         }
     }
 
-    /** En-têtes + corps (base64), lignes commençant par un point doublées. */
-    public static function message(string $subject, string $body): string
+    /** En-têtes + corps (base64 ; texte seul ou texte + HTML), lignes commençant par un point doublées. */
+    public static function message(string $subject, string $body, ?string $html = null): string
     {
         $host = (string) (parse_url((string) Config::get('APP_URL', ''), PHP_URL_HOST) ?: 'deepfind.local');
         $name = (string) Config::get('SMTP_FROM_NAME', 'DeepFind');
@@ -93,11 +93,21 @@ final class Smtp
             'Subject: ' . self::encode($subject),
             'Message-ID: <' . bin2hex(random_bytes(12)) . '@' . $host . '>',
             'MIME-Version: 1.0',
-            'Content-Type: text/plain; charset=UTF-8',
-            'Content-Transfer-Encoding: base64',
             'Auto-Submitted: auto-generated',
         ];
-        $data = implode("\r\n", $headers) . "\r\n\r\n" . rtrim(chunk_split(base64_encode(str_replace(["\r\n", "\r"], "\n", $body)), 76, "\r\n"));
+        $b64 = static fn (string $s): string => rtrim(chunk_split(base64_encode(str_replace(["\r\n", "\r"], "\n", $s)), 76, "\r\n"));
+        if ($html === null) {
+            $headers[] = 'Content-Type: text/plain; charset=UTF-8';
+            $headers[] = 'Content-Transfer-Encoding: base64';
+            $data = implode("\r\n", $headers) . "\r\n\r\n" . $b64($body);
+        } else {
+            $bd = 'df-' . bin2hex(random_bytes(10));
+            $headers[] = 'Content-Type: multipart/alternative; boundary="' . $bd . '"';
+            $data = implode("\r\n", $headers) . "\r\n\r\n"
+                . '--' . $bd . "\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" . $b64($body) . "\r\n"
+                . '--' . $bd . "\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" . $b64($html) . "\r\n"
+                . '--' . $bd . '--';
+        }
         return (string) preg_replace('/^\./m', '..', $data);
     }
 

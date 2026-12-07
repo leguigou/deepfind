@@ -86,6 +86,8 @@ final class Importer
                 $this->progress('download', ['bytes_done' => $done, 'bytes_total' => $total]);
             });
             $size = (int) filesize($file);
+            // historique : flux compressé + liste des produits, gardés N jours (Paramètres › Imports du catalogue)
+            ImportArchive::start($runId, $file, $source['kind'] !== 'posts');
             $this->log('Flux : ' . basename($file) . ' (' . round($size / 1048576, 1) . ' Mo)');
             $mapping = json_decode((string) $source['mapping'], true);
             if (!is_array($mapping)) {
@@ -127,6 +129,7 @@ final class Importer
                 Db::value('SELECT RELEASE_LOCK(?)', [$lockName]);
             }
             Db::exec('DELETE FROM import_staging WHERE run_id = ?', [$runId]);
+            ImportArchive::close();
         }
         $this->report['duration_s'] = round(microtime(true) - $start, 1);
         $this->report['memory_peak_mb'] = round(memory_get_peak_usage(true) / 1048576, 1);
@@ -208,9 +211,11 @@ final class Importer
         $push = function (array|string $doc, string $sku) use (&$batch, &$tasks, $tmp, &$seen, &$excluded, $mapper): void {
             if (is_string($doc)) {
                 $this->reject($doc, $sku);
+                ImportArchive::product(['sku' => $sku], 'rejected', $doc);
                 return;
             }
             if ($mapper->excludes($doc)) {
+                ImportArchive::product($doc, 'excluded');
                 $excluded[(string) $doc['id']] = true;
                 $this->report['excluded'] = ($this->report['excluded'] ?? 0) + 1;
                 if (count($this->report['excluded_samples'] ?? []) < 20) {
@@ -219,6 +224,7 @@ final class Importer
                 return;
             }
             $seen[(string) $doc['id']] = true;
+            ImportArchive::product($doc);
             $batch[] = $doc;
             $this->report['indexed']++;
             if (count($batch) >= self::BATCH) {
@@ -413,7 +419,9 @@ final class Importer
                 $id = $bySku[$c['sku']] ?? null;
                 if ($id === null || !isset($docs[$id])) {
                     // produit exclu par la règle d'exclusion du mapping : absent de l'index, la mise à jour est ignorée
-                    $this->reject(!empty($mapping['exclude']['conditions']) ? 'SKU inconnu ou exclu par le mapping' : 'SKU inconnu (sera créé au prochain import complet)', $c['sku']);
+                    $why = !empty($mapping['exclude']['conditions']) ? 'SKU inconnu ou exclu par le mapping' : 'SKU inconnu (sera créé au prochain import complet)';
+                    $this->reject($why, $c['sku']);
+                    ImportArchive::product(['sku' => $c['sku']], 'rejected', $why);
                     continue;
                 }
                 $doc = &$docs[$id];
@@ -453,7 +461,11 @@ final class Importer
                         $this->report['went_unavailable']++; // passé hors stock par ce delta (alerte « produits désactivés »)
                     }
                     $out[] = $new;
+                    ImportArchive::product($new, 'updated');
                 }
+            }
+            foreach (array_keys($toDelete) as $id) {
+                ImportArchive::product($docs[$id], 'deleted');
             }
             if ($out !== []) {
                 $tasks[] = $this->meili->addDocuments($live, $out);

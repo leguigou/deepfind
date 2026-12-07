@@ -8,7 +8,7 @@ $long = ['bad_user_agents', 'ip_allowlist'];
 $units = [
     'rate_per_minute' => 'req./min', 'rate_per_hour' => 'req./h', 'same_query_per_minute' => 'req./min', 'burst_multiplier' => '×',
     'violations_before_block' => 'min', 'block_minutes' => 'min', 'posts_limit' => 'articles', 'max_limit' => 'produits',
-    'cache_ttl' => 's', 'facet_values_limit' => 'valeurs', 'log_retention_days' => 'jours', 'max_drop_percent' => '%', 'free_shipping_threshold' => '€ TTC',
+    'cache_ttl' => 's', 'facet_values_limit' => 'valeurs', 'log_retention_days' => 'jours', 'max_drop_percent' => '%', 'import_archive_days' => 'jours', 'free_shipping_threshold' => '€ TTC',
 ];
 // Paramètres communs à tous les projets (Production, Test…) : signalés, sauf si tout le formulaire l'est (Robots & limites)
 $allNames = array_merge(...array_values($groups));

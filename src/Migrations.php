@@ -13,6 +13,8 @@ final class Migrations
     /** table => [colonne => définition] */
     private const COLUMNS = [
         'projects' => ['active' => 'TINYINT(1) NOT NULL DEFAULT 1 AFTER index_prefix'],
+        'bot_events' => ['origin' => "VARCHAR(190) NOT NULL DEFAULT '' AFTER user_agent"],
+        'alert_recipients' => ['format' => "VARCHAR(4) CHARACTER SET ascii NOT NULL DEFAULT 'html' AFTER events"],
         'api_keys' => ['project_id' => 'INT UNSIGNED NOT NULL DEFAULT 1 AFTER id',],
         'synonyms' => ['project_id' => 'INT UNSIGNED NOT NULL DEFAULT 1 AFTER id',],
         'query_rules' => ['project_id' => 'INT UNSIGNED NOT NULL DEFAULT 1 AFTER id',],
@@ -94,6 +96,8 @@ final class Migrations
         'push_vapid_public', 'push_vapid_private',
         // alertes e-mail : seuils communs à tous les projets
         'alert_disabled_percent', 'alert_drop_percent', 'alert_security_per_hour', 'alert_login_per_hour', 'alert_cooldown_minutes',
+        // historique des fichiers d'import (dossier var/imports commun)
+        'import_archive_days',
     ];
 
     /** Colonnes ENUM à élargir : table => [colonne => [valeur requise, nouvelle définition]] */

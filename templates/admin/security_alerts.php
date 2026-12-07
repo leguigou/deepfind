@@ -25,23 +25,24 @@ $statusLabels = ['sent' => ['Envoyée', 'badge-ok'], 'failed' => ['Échec', 'bad
 
 <div class="sbs-bar">
   <button type="button" class="btn" data-dialog-open="al-dialog" data-dialog-heading="Nouveau destinataire"
-    data-fill-id="" data-fill-email="" data-fill-name="" data-fill-active="1"
+    data-fill-id="" data-fill-email="" data-fill-name="" data-fill-active="1" data-fill-format="html"
     <?php foreach (Alerts::EVENTS as $k => $_): ?> data-fill-ev_<?= e($k) ?>="1"<?php endforeach; ?>><?= admin_icon('plus') ?> Nouveau destinataire</button>
 </div>
 
 <div class="table-scroll">
 <table class="table al-table">
-  <thead><tr><th>Adresse</th><th>Nom</th><th>Événements</th><th>Statut</th><th></th></tr></thead>
+  <thead><tr><th>Adresse</th><th>Nom</th><th>Événements</th><th>Format</th><th>Statut</th><th></th></tr></thead>
   <tbody>
   <?php foreach ($recipients as $r): ?>
     <tr>
       <td><strong><?= e($r['email']) ?></strong></td>
       <td><?= $r['name'] !== '' ? e($r['name']) : '<span class="muted">—</span>' ?></td>
       <td class="small"><?= e(implode(', ', array_map(static fn ($ev) => Alerts::EVENTS[$ev][0], $r['events']))) ?></td>
+      <td><span class="badge"><?= $r['format'] === 'text' ? 'texte' : 'HTML' ?></span></td>
       <td><?= $r['active'] ? '<span class="badge badge-ok">active</span>' : '<span class="badge">en pause</span>' ?></td>
       <td class="actions">
         <button type="button" class="btn btn-sm btn-light" data-dialog-open="al-dialog" data-dialog-heading="Modifier le destinataire"
-          data-fill-id="<?= (int) $r['id'] ?>" data-fill-email="<?= e($r['email']) ?>" data-fill-name="<?= e($r['name']) ?>" data-fill-active="<?= $r['active'] ? '1' : '0' ?>"
+          data-fill-id="<?= (int) $r['id'] ?>" data-fill-email="<?= e($r['email']) ?>" data-fill-name="<?= e($r['name']) ?>" data-fill-active="<?= $r['active'] ? '1' : '0' ?>" data-fill-format="<?= e($r['format']) ?>"
           <?php foreach (Alerts::EVENTS as $k => $_): ?> data-fill-ev_<?= e($k) ?>="<?= in_array($k, $r['events'], true) ? '1' : '0' ?>"<?php endforeach; ?>><?= admin_icon('pencil') ?> Modifier</button>
         <form method="post" action="<?= e(url('/admin/security/alerts/test')) ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $r['id'] ?>">
           <button class="btn btn-sm btn-light" title="Envoyer un e-mail de test à cette adresse"><?= admin_icon('mail') ?> Tester</button></form>
@@ -50,7 +51,7 @@ $statusLabels = ['sent' => ['Envoyée', 'badge-ok'], 'failed' => ['Échec', 'bad
       </td>
     </tr>
   <?php endforeach; ?>
-  <?php if (!$recipients): ?><tr><td colspan="5" class="muted">Aucun destinataire : ajoutez une première adresse avec « Nouveau destinataire » (de préférence une adresse d'équipe, ex. e-commerce@…).</td></tr><?php endif; ?>
+  <?php if (!$recipients): ?><tr><td colspan="6" class="muted">Aucun destinataire : ajoutez une première adresse avec « Nouveau destinataire » (de préférence une adresse d'équipe, ex. e-commerce@…).</td></tr><?php endif; ?>
   </tbody>
 </table>
 </div>
@@ -101,14 +102,21 @@ $statusLabels = ['sent' => ['Envoyée', 'badge-ok'], 'failed' => ['Échec', 'bad
       <button type="button" class="icon-btn modal-close" data-dialog-close aria-label="Fermer">✕</button>
     </div>
     <div class="modal-body">
+      <div class="al-active">
+        <label class="toggle"><input type="checkbox" role="switch" name="active" value="1" aria-labelledby="al-active-lbl"><span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span></label>
+        <span id="al-active-lbl"><strong>Alertes activées</strong><br><small class="muted">Désactivez pour mettre en pause sans supprimer l'adresse.</small></span>
+      </div>
       <label>Adresse e-mail <input type="email" name="email" maxlength="190" required placeholder="ex. e-commerce@exemple.fr"></label>
       <label>Nom (facultatif) <input name="name" maxlength="120" placeholder="ex. Équipe e-commerce"></label>
+      <fieldset class="al-format"><legend>Format de l'e-mail</legend>
+        <label class="check"><input type="radio" name="format" value="html"><span><strong>HTML</strong> (mise en forme, recommandé)<br><small class="muted">Avec une version texte de secours pour les messageries qui n'affichent pas le HTML.</small></span></label>
+        <label class="check"><input type="radio" name="format" value="text"><span><strong>Texte brut</strong><br><small class="muted">Sans mise en forme : pour une messagerie qui bloque le HTML, ou pour renvoyer les alertes vers un outil.</small></span></label>
+      </fieldset>
       <fieldset class="al-events"><legend>Prévenir pour</legend>
         <?php foreach (Alerts::EVENTS as $k => [$label, $help]): ?>
           <label class="check"><input type="checkbox" name="events[]" value="<?= e($k) ?>" data-fill-as="ev_<?= e($k) ?>"><span><strong><?= e($label) ?></strong><br><small class="muted"><?= e($help) ?></small></span></label>
         <?php endforeach; ?>
       </fieldset>
-      <label class="check"><input type="checkbox" name="active" value="1"><span>Actif (décochez pour mettre en pause sans supprimer)</span></label>
     </div>
     <div class="modal-foot">
       <button type="button" class="btn btn-light" data-dialog-close>Annuler</button>

@@ -899,6 +899,22 @@ if ($base) {
     [, $pubMan] = $get("/api/v1/search?key=$key&q=" . rawurlencode('seac x-vision') . "&limit=48");
     check('flux complet : produit revenu réactivé automatiquement (écart +1)', ($rep2['reactivated'] ?? 0) === 1 && ($rep2['auto_disabled'] ?? -1) === 0
         && in_array($gone, array_column($pubBack['products'] ?? [], 'sku'), true), json_encode($rep2));
+    // historique : flux et liste des produits gardés, comparaison de deux imports
+    $IA = DeepFind\Import\ImportArchive::class;
+    $iaF1 = $IA::files((int) $r1['id']);
+    $iaRows = iterator_to_array($IA::rows((int) $r2['id']), false);
+    $iaCmp = $IA::compare((int) $r2['id'], (int) $r1['id']);
+    $iaBack = $IA::compare((int) $r1['id'], (int) $r2['id']);
+    check('historique des imports : flux compressé et liste des produits gardés, disparus / nouveaux entre deux fichiers',
+        $iaF1['feed'] > 0 && $iaF1['list'] > 0 && str_contains((string) gzdecode((string) file_get_contents($IA::feedPath((int) $r1['id']))), '<product>')
+        && count($iaRows) === (int) $r2['items_read'] && in_array($gone, array_column($iaRows, 'sku'), true)
+        && array_column($iaCmp['gone'], 'sku') === [$gone] && $iaCmp['new'] === [] && in_array($gone, array_column($iaBack['new'], 'sku'), true) && $iaBack['gone'] === [],
+        json_encode([$iaF1, count($iaRows), $r2['items_read'], array_column($iaCmp['gone'], 'sku'), count($iaCmp['new'])]));
+    DeepFind\Settings::set('import_archive_days', '0');
+    $IA::purge();
+    $iaF0 = $IA::files((int) $r1['id']);
+    DeepFind\Settings::set('import_archive_days', '5');
+    check('historique des imports : conservation à 0 = fichiers supprimés', $iaF0 === ['feed' => null, 'list' => null]);
     check('flux complet : produit désactivé à la main non réactivé par le flux', !in_array($manual, array_column($pubMan['products'] ?? [], 'sku'), true));
     DeepFind\Db::exec("DELETE FROM query_rules WHERE query = '*' AND sku = ?", [$manual]);
     DeepFind\Rules\RulesRepository::bumpVersion();
@@ -2533,7 +2549,22 @@ if ($base) {
             preg_match('/^Subject: (.*)$/m', $head, $sm);
             $subj = (string) ($sm[1] ?? '');
             $subj = (string) preg_replace_callback('/=\?UTF-8\?B\?([^?]+)\?=/', static fn ($x) => base64_decode($x[1]), $subj);
-            $out[] = ['to' => $m['to'], 'auth' => $m['auth'], 'subject' => trim($subj), 'body' => (string) base64_decode(str_replace(["\r\n", '..'], ['', '.'], $body))];
+            $dec = static fn (string $b) => (string) base64_decode(str_replace(["\r\n", '..'], ['', '.'], $b));
+            $html = null;
+            if (preg_match('/boundary="([^"]+)"/', $head, $bm)) {
+                // multipart/alternative : partie texte puis partie HTML
+                $parts = [];
+                foreach (explode('--' . $bm[1], $body) as $part) {
+                    if (preg_match('~Content-Type: text/(plain|html)~', $part, $tm)) {
+                        $parts[$tm[1]] = $dec(explode("\r\n\r\n", $part, 2)[1] ?? '');
+                    }
+                }
+                $text = $parts['plain'] ?? '';
+                $html = $parts['html'] ?? '';
+            } else {
+                $text = $dec($body);
+            }
+            $out[] = ['to' => $m['to'], 'auth' => $m['auth'], 'subject' => trim($subj), 'body' => $text, 'html' => $html];
         }
         return $out;
     };
@@ -2584,14 +2615,47 @@ if ($base) {
     DeepFind\Db::exec("DELETE FROM bot_events WHERE ip_hash LIKE 'alerttest%'");
     // SMTP injoignable : échec noté, jamais d'exception
     putenv('SMTP_PORT=1');
-    $alFailed = $AL::notify('import_failed', 'test:smtp-down', 'Test', 'Corps');
+    $alFailed = $AL::notify('import_failed', 'test:smtp-down', 'Test', ['lead' => 'Corps']);
     putenv('SMTP_PORT');
     $alErr = (string) DeepFind\Db::value("SELECT error FROM alert_logs WHERE alert_key = 'test:smtp-down' AND status = 'failed'");
     check('alertes : serveur SMTP injoignable → échec noté dans le journal, sans erreur', $alFailed === 'failed' && str_contains($alErr, 'Connexion au serveur SMTP impossible'), $alErr);
+    // format HTML (défaut, avec version texte) ou texte brut selon le destinataire
+    array_map('unlink', glob($smtpDir . '/*.json') ?: []);
+    $alTxtId = $AL::save(['email' => 'texte@example.com', 'name' => '', 'events' => ['import_failed'], 'active' => true, 'format' => 'text'], null);
+    $AL::afterImport(['code' => 'alert_fmt'] + $alSrc, 'full', 'failed', 'Flux <b>introuvable</b>', []);
+    $alFmt = [];
+    foreach ($mails() as $m) {
+        $alFmt[implode(',', $m['to'])] = $m;
+    }
+    $alH = $alFmt['ecommerce@example.com']['html'] ?? '';
+    check('alertes : e-mail HTML mis en forme (avec version texte) ou texte brut selon le destinataire',
+        count($alFmt) === 2 && array_key_exists('html', $alFmt['texte@example.com'] ?? []) && $alFmt['texte@example.com']['html'] === null && str_contains($alFmt['texte@example.com']['body'] ?? '', 'Motif : Flux <b>introuvable</b>')
+        && str_contains($alH, '<table') && str_contains($alH, '>Find</span>') && str_contains($alH, 'Flux &lt;b&gt;introuvable&lt;/b&gt;') && !str_contains($alH, '<b>introuvable')
+        && str_contains($alFmt['ecommerce@example.com']['body'] ?? '', 'Motif : Flux <b>introuvable</b>'), json_encode(array_keys($alFmt)));
+    $AL::delete($alTxtId);
     check('alertes : bouton « Envoyer un e-mail de test » à une adresse saisie', str_contains((string) file_get_contents(dirname(__DIR__) . '/templates/admin/security_alerts.php'), 'name="email" required') && str_contains((string) file_get_contents(dirname(__DIR__) . '/src/Admin/AlertsController.php'), '$_POST[\'email\']'));
     check('alertes : page de l\'extranet et menu', str_contains((string) file_get_contents(dirname(__DIR__) . '/templates/admin/_layout.php'), "'/admin/security/alerts'"));
     $AL::delete($alId);
     DeepFind\Db::exec('DELETE FROM alert_logs');
+
+    // CSS saisi sans sélecteur (propriétés seules) : appliqué au bloc lui-même
+    $scSlot = DeepFind\Rules\SiteBanners::payload(['id' => 7, 'css_class' => '', 'custom_css' => 'color: red;', 'pages' => [], 'home' => 0, 'urls' => '', 'exclude_urls' => '', 'segments' => null,
+        'device' => 'all', 'selector' => '', 'insert_mode' => 'prepend', 'mode' => 'image', 'image_desktop' => '', 'image_mobile' => '', 'alt' => '', 'link_url' => '', 'link_target' => '_self'],
+        ['id' => 3, 'css_class' => '', 'custom_css' => "margin-left: auto;\nmax-width: 1536px;"]);
+    check('emplacements : CSS sans sélecteur appliqué à l\'emplacement et à la bannière, règles complètes inchangées',
+        str_contains($scSlot['css'], ".df-slot-3 {\nmargin-left: auto;") && str_contains($scSlot['css'], ".df-site-banner-7 {\ncolor: red;")
+        && DeepFind\Rules\Carousels::scope('.x { color: red; }', '.y') === '.x { color: red; }' && DeepFind\Rules\Carousels::scope('  ', '.y') === '', $scSlot['css']);
+
+    // Journal de sécurité : quel robot, quel mot refusé, quel site d'origine
+    $UA = DeepFind\Security\UserAgents::class;
+    $uaMeta = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 (compatible; meta-externalagent/1.1; +https://developers.facebook.com/docs/sharing/webmasters/crawler)';
+    $uaHuman = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36';
+    $_SERVER['HTTP_REFERER'] = 'https://recette.example.com/produits?x=1';
+    $uaOrigin = $UA::origin();
+    unset($_SERVER['HTTP_REFERER']);
+    check('journal de sécurité : robot reconnu (Meta), mot refusé trouvé, navigateur ordinaire non signalé, site d\'origine',
+        str_starts_with($UA::name($uaMeta), 'Meta') && $UA::matched($uaMeta) === 'crawl' && $UA::name($uaHuman) === 'Navigateur' && $UA::matched($uaHuman) === ''
+        && $UA::name('') === 'User-agent vide' && $uaOrigin === 'recette.example.com' && $UA::origin() === '', $UA::matched($uaMeta) . ' ' . $uaOrigin);
 
     [$c, $d] = $get('/api/v1/health');
     check('API : santé', $c === 200 && $d['status'] === 'ok');
