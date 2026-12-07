@@ -1844,3 +1844,21 @@ dialog.ci-modal { width: min(1040px, calc(100vw - 32px)); height: calc(100vh - 4
 .st-enter:has(input[name=widget_enter_action][value=layer]:checked):has(input[name=widget_enter_where][value=here]:checked) .st-enter-url { display: none; }
 /* Supervision : point vert à côté de « En direct » (et non au-dessus) */
 .mon-live .toggle-text { flex-direction: row; align-items: center; gap: 6px; white-space: nowrap; }
+/* Recommandations › Bannières du site : onglets de statut, recherche, emplacement, vues et clics par jour */
+.sb-tabs { margin-bottom: 12px; }
+.sb-filters { gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
+.sb-search input { min-width: min(320px, 100%); }
+.sb-sel { font-size: 12px; word-break: break-all; }
+.sb-table .actions { white-space: nowrap; }
+.sb-table .actions form { display: inline; }
+.bn-target { display: grid; gap: 4px; margin-top: 10px; max-width: 420px; }
+.sb-daily { display: grid; gap: 8px; margin-bottom: 14px; }
+.sb-bars { display: flex; align-items: flex-end; gap: 3px; height: 90px; padding-top: 4px; border-bottom: 1px solid var(--border); }
+.sb-bar { position: relative; flex: 1; height: 100%; display: flex; align-items: flex-end; }
+.sb-bar-v, .sb-bar-c { position: absolute; left: 0; right: 0; bottom: 0; height: var(--h); min-height: 1px; border-radius: 3px 3px 0 0; }
+.sb-bar-v { background: color-mix(in srgb, var(--accent) 30%, transparent); }
+.sb-bar-c { background: var(--accent); }
+.sb-legend { display: flex; align-items: center; gap: 6px; }
+.sb-key { display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
+.sb-key-v { background: color-mix(in srgb, var(--accent) 30%, transparent); }
+.sb-key-c { background: var(--accent); margin-left: 8px; }

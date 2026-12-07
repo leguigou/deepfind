@@ -27,7 +27,8 @@ $navGroups = [
         'redirects' => ['/admin/redirects', 'Redirections', 'redirect'],
     ]],
     'merchandising' => ['Recommandations', 'storefront', [
-        'banners' => ['/admin/banners', 'Bannières', 'speakerphone'],
+        'banners' => ['/admin/banners', 'Bannières de recherche', 'speakerphone'],
+        'site_banners' => ['/admin/site-banners', 'Bannières du site', 'photo'],
         'popins' => ['/admin/popins', 'Popins', 'app-window'],
         'carousels' => ['/admin/carousels', 'Carrousels', 'carousel'],
         'campaigns' => ['/admin/campaigns', 'Campagnes', 'target'],

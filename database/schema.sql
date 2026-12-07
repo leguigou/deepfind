@@ -603,6 +603,50 @@ CREATE TABLE IF NOT EXISTS popin_stats (
   PRIMARY KEY (project_id, popin_id, day)
 ) ENGINE=InnoDB DEFAULT CHARSET=ascii;
 
+-- Bannières du site (Recommandations › Bannières du site) : image (ordinateur / mobile) + lien, ou HTML nettoyé, insérée par
+-- le widget dans les pages choisies (sélecteur CSS + position, comme les carrousels), avec classe(s) et CSS personnalisés,
+-- période, appareil et provenance du visiteur. Plusieurs bannières par page (une par emplacement, dans l'ordre de la liste).
+CREATE TABLE IF NOT EXISTS site_banners (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  project_id INT UNSIGNED NOT NULL DEFAULT 1,
+  lang CHAR(2) NOT NULL,
+  name VARCHAR(190) NOT NULL,
+  active TINYINT(1) NOT NULL DEFAULT 1,
+  position INT UNSIGNED NOT NULL DEFAULT 0,
+  starts_at DATE NULL,
+  ends_at DATE NULL,
+  pages ENUM('all','custom') NOT NULL DEFAULT 'all',
+  home TINYINT(1) NOT NULL DEFAULT 0,
+  urls TEXT NOT NULL,
+  exclude_urls TEXT NOT NULL,
+  segments TEXT NULL,
+  device ENUM('all','desktop','mobile') NOT NULL DEFAULT 'all',
+  selector VARCHAR(300) NOT NULL DEFAULT '',
+  insert_mode ENUM('append','prepend','before','after','replace') NOT NULL DEFAULT 'prepend',
+  css_class VARCHAR(500) NOT NULL DEFAULT '',
+  custom_css MEDIUMTEXT NULL,
+  mode ENUM('visual','code') NOT NULL DEFAULT 'visual',
+  image_desktop VARCHAR(500) NOT NULL DEFAULT '',
+  image_mobile VARCHAR(500) NOT NULL DEFAULT '',
+  alt VARCHAR(190) NOT NULL DEFAULT '',
+  link_url VARCHAR(500) NOT NULL DEFAULT '',
+  link_target ENUM('_self','_blank') NOT NULL DEFAULT '_self',
+  html MEDIUMTEXT NOT NULL,
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL,
+  KEY idx_project_lang (project_id, lang, position)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Statistiques des bannières du site, agrégées par jour (aucune donnée personnelle) : vues (au moins à moitié à l'écran), clics.
+CREATE TABLE IF NOT EXISTS site_banner_stats (
+  project_id INT UNSIGNED NOT NULL,
+  banner_id INT UNSIGNED NOT NULL,
+  day DATE NOT NULL,
+  views INT UNSIGNED NOT NULL DEFAULT 0,
+  clicks INT UNSIGNED NOT NULL DEFAULT 0,
+  PRIMARY KEY (project_id, banner_id, day)
+) ENGINE=InnoDB DEFAULT CHARSET=ascii;
+
 -- Carrousels de produits (Recommandations › Carrousels) : bandeau de produits inséré par le widget dans une page du site
 -- (sélecteur CSS + position), sur les pages choisies comme les popins. Produits : sélection manuelle (ordre imposé),
 -- automatiques (conditions + tri), similaires au produit de la page, ou personnalisés (historique gardé dans le navigateur

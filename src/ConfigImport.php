@@ -35,6 +35,7 @@ final class ConfigImport
         'page_rules' => ['page_rules', ['lang', 'name'], 'Filtres par page'],
         'banners' => ['banners', ['lang', 'name'], 'Bannières'],
         'popins' => ['popins', ['lang', 'name'], 'Popins'],
+        'site_banners' => ['site_banners', ['lang', 'name'], 'Bannières du site'],
         'carousels' => ['carousels', ['lang', 'name'], 'Carrousels'],
         'campaigns' => ['campaigns', ['lang', 'name'], 'Campagnes'],
         'labels' => ['product_labels', ['lang', 'name'], 'Libellés produits'],
