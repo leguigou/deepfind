@@ -187,6 +187,21 @@ final class Labels
         \DeepFind\CacheVersion::bump();
     }
 
+    /** Marge (px) entre les libellés et le bord de l'image : 0 = alignés sur le texte de la carte (6 par défaut). */
+    public const INSET_DEFAULT = 6;
+
+    public static function inset(string $lang): int
+    {
+        $v = Settings::get('labels_inset_' . $lang);
+        return is_numeric($v) ? max(0, min(30, (int) $v)) : self::INSET_DEFAULT;
+    }
+
+    public static function setInset(string $lang, int $px): void
+    {
+        Settings::set('labels_inset_' . $lang, (string) max(0, min(30, $px)));
+        \DeepFind\CacheVersion::bump();
+    }
+
     /**
      * Valide et nettoie un libellé envoyé par le formulaire.
      * @return array{0:?array, 1:list<string>} [libellé propre ou null, erreurs]
@@ -376,7 +391,7 @@ final class Labels
 
     /**
      * Définitions envoyées au widget avec /config : le produit ne porte que les identifiants.
-     * @return array{max:array<string,int>, list:list<array{id:int, text:string, pos:string, css:string}>}|false
+     * @return array{max:array<string,int>, inset:int, list:list<array{id:int, text:string, pos:string, css:string}>}|false
      */
     public static function widgetConfig(string $lang): array|false
     {
@@ -384,7 +399,7 @@ final class Labels
         if ($labels === []) {
             return false;
         }
-        return ['max' => self::maxes($lang), 'list' => array_map(static fn ($l) => [
+        return ['max' => self::maxes($lang), 'inset' => self::inset($lang), 'list' => array_map(static fn ($l) => [
             'id' => $l['id'], 'text' => $l['text'], 'pos' => $l['position'], 'css' => $l['css'],
         ], $labels)];
     }

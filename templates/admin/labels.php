@@ -1,5 +1,5 @@
 <?php
-/** @var array $list @var array<string,int> $maxes @var string $lang */
+/** @var array $list @var array<string,int> $maxes @var int $inset @var string $lang */
 use DeepFind\Rules\BoostRules;
 use DeepFind\Rules\Labels;
 
@@ -12,6 +12,7 @@ foreach ($list as $l) {
 ?>
 <link rel="stylesheet" href="<?= e(asset('/widget/deepfind.css')) ?>">
 <?php if ($css !== ''): ?><style><?= $css ?></style><?php endif; ?>
+<style>.df-lbls { padding: <?= (int) $inset ?>px; }</style>
 
 <div class="page-head">
   <p class="muted br-intro">Langue <?= e(strtoupper($lang)) ?>. Un libellé (« Promo », « Exclu web », « Made in France »…) s'affiche sur l'image des produits qui remplissent
@@ -20,6 +21,15 @@ foreach ($list as $l) {
     que son maximum, les premiers sont affichés.</p>
   <a class="btn" href="<?= e(url('/admin/labels/edit')) ?>">+ Nouveau libellé</a>
 </div>
+
+<form method="post" action="<?= e(url('/admin/labels/settings')) ?>" class="form inline lb-inset card">
+  <?= csrf_field() ?>
+  <label>Marge autour des libellés
+    <select name="inset" data-autosubmit aria-label="Marge autour des libellés">
+      <?php foreach ([0, 2, 4, 6, 8, 10, 12, 16, 20] as $px): ?><option value="<?= $px ?>" <?= $px === $inset ? 'selected' : '' ?>><?= $px ?> px<?= $px === 0 ? ' (alignés sur le texte)' : ($px === Labels::INSET_DEFAULT ? ' (par défaut)' : '') ?></option><?php endforeach; ?>
+    </select></label>
+  <small class="muted">Espace entre les libellés et le bord de l'image. 0 : le libellé est aligné sur la marque et le nom du produit.</small>
+</form>
 
 <form method="post" action="<?= e(url('/admin/labels/reorder')) ?>" data-lb-order>
   <?= csrf_field() ?><input type="hidden" name="ids" value="">

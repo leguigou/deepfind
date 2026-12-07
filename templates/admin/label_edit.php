@@ -18,11 +18,12 @@ $othersJs = array_map(static fn ($o) => ['id' => $o['id'], 'text' => $o['text'],
 ?>
 <link rel="stylesheet" href="<?= e(asset('/widget/deepfind.css')) ?>">
 <?php if ($othersCss !== ''): ?><style><?= $othersCss ?></style><?php endif; ?>
+<style>.lb-preview .df-lbls { padding: <?= (int) ($inset ?? Labels::INSET_DEFAULT) ?>px; }</style>
 <p><a href="<?= e(url('/admin/labels')) ?>" class="cr-back">‹ Retour aux libellés</a></p>
 
 <form method="post" action="<?= e(url('/admin/labels/save')) ?>" class="form lb-form" data-label-form
       data-label="<?= e(\DeepFind\Text::json($l)) ?>" data-fields="<?= e(\DeepFind\Text::json($fields)) ?>" data-values-url="<?= e(url('/admin/boost-rules/values')) ?>"
-      data-samples="<?= e(\DeepFind\Text::json($samples)) ?>" data-others="<?= e(\DeepFind\Text::json($othersJs)) ?>" data-maxes="<?= e(\DeepFind\Text::json($maxes)) ?>">
+      data-samples="<?= e(\DeepFind\Text::json($samples)) ?>" data-matched="<?= (int) ($matched ?? 0) ?>" data-samples-url="<?= e(url('/admin/labels/samples')) ?>" data-others="<?= e(\DeepFind\Text::json($othersJs)) ?>" data-maxes="<?= e(\DeepFind\Text::json($maxes)) ?>">
   <?= csrf_field() ?><input type="hidden" name="payload" value="">
 
   <div class="cr-head">
@@ -131,11 +132,12 @@ $othersJs = array_map(static fn ($o) => ['id' => $o['id'], 'text' => $o['text'],
           <small class="muted" data-pv-info></small>
           <button type="button" class="icon-btn" data-pv-next aria-label="Produit suivant">›</button>
         </div>
+        <p class="lb-matched" data-pv-matched aria-live="polite"></p>
         <?php if ($others): ?>
           <label class="check"><input type="checkbox" data-pv-others><span>Afficher aussi les autres libellés actifs
             <small class="muted">(maximum de chaque emplacement appliqué selon la priorité)</small></span></label>
         <?php endif; ?>
-        <p class="muted small">Produits d'exemple du catalogue (en premier, ceux qui portent ce libellé d'après les conditions <strong>enregistrées</strong>).
+        <p class="muted small">Produits d'exemple du catalogue : en premier, ceux qui remplissent les conditions <strong>en cours de saisie</strong> (mis à jour à chaque changement, sans enregistrer).
           Le rendu final dépend aussi du thème du site.</p>
       </div>
     </aside>

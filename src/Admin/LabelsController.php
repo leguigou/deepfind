@@ -22,7 +22,7 @@ final class LabelsController
     {
         $lang = Auth::lang();
         View::render('labels', [
-            'active' => 'labels', 'lang' => $lang, 'list' => Labels::all($lang), 'maxes' => Labels::maxes($lang),
+            'active' => 'labels', 'lang' => $lang, 'list' => Labels::all($lang), 'maxes' => Labels::maxes($lang), 'inset' => Labels::inset($lang),
         ], 'Libellés produits');
     }
 
@@ -46,7 +46,7 @@ final class LabelsController
         $others = array_values(array_filter(Labels::all($lang), static fn ($o) => $o['id'] !== $l['id'] && $o['active']));
         View::render('label_edit', [
             'active' => 'labels', 'lang' => $lang, 'l' => $l, 'fields' => $fields, 'others' => $others,
-            'samples' => $this->samples($lang, $l), 'maxes' => Labels::maxes($lang),
+            'samples' => $this->samples($lang, $l, $matched), 'matched' => $matched, 'maxes' => Labels::maxes($lang), 'inset' => Labels::inset($lang),
         ], $l['id'] ? 'Libellé « ' . $l['name'] . ' »' : 'Nouveau libellé');
     }
 
@@ -54,10 +54,12 @@ final class LabelsController
      * Produits d'exemple pour l'aperçu : ceux qui portent déjà ce libellé d'abord (conditions enregistrées).
      * @return list<array{name:string, brand:string, image:string, price:float, discount:int, match:bool}>
      */
-    private function samples(string $lang, array $l): array
+    private function samples(string $lang, array $l, ?int &$matched = null): array
     {
+        $matched = 0;
         try {
-            $res = MeiliClient::search()->multiSearch([['indexUid' => Config::productIndex($lang), 'q' => '', 'limit' => 200,
+            // 1000 produits les plus vendus parcourus : ceux qui remplissent les conditions passent en premier
+            $res = MeiliClient::search()->multiSearch([['indexUid' => Config::productIndex($lang), 'q' => '', 'limit' => 1000,
                 'filter' => ['available != 0'], 'sort' => ['biz_score:desc'],
                 'attributesToRetrieve' => ['id', 'image', 'price', ...BoostRules::DOC_FIELDS]]]);
         } catch (\Throwable) {
@@ -74,12 +76,27 @@ final class LabelsController
                 'price' => (float) ($h['final_price'] ?? 0), 'discount' => (int) round((float) ($h['discount_percent'] ?? 0)), 'match' => $ok,
                 'attr' => is_array($h['attr'] ?? null) ? $h['attr'] : (object) []];
             if ($ok) {
+                $matched++;
                 $match[] = $p;
             } else {
                 $other[] = $p;
             }
         }
         return array_slice([...array_slice($match, 0, self::SAMPLES), ...$other], 0, self::SAMPLES);
+    }
+
+    /** Aperçu en direct : produits d'exemple selon les conditions en cours de saisie (pas encore enregistrées). */
+    public function samplesLive(): void
+    {
+        $lang = Auth::lang();
+        $in = json_decode((string) ($_POST['payload'] ?? ''), true);
+        $in = is_array($in) ? $in : [];
+        $errors = [];
+        $conds = BoostRules::sanitizeConditions((array) ($in['conditions'] ?? []), $lang, $errors);
+        $l = ['id' => 0, 'active' => true, 'text' => mb_substr((string) ($in['text'] ?? ''), 0, 60, 'UTF-8'), 'position' => 'tl',
+            'match_all' => ($in['match'] ?? 'all') !== 'any', 'conditions' => $conds];
+        $samples = $this->samples($lang, $l, $matched);
+        \DeepFind\Http\Response::json(['samples' => $samples, 'matched' => $matched, 'conditions' => count($conds)]);
     }
 
     public function save(): void
@@ -128,6 +145,12 @@ final class LabelsController
     public function settings(): void
     {
         $lang = Auth::lang();
+        if (isset($_POST['inset'])) {
+            Labels::setInset($lang, (int) $_POST['inset']);
+            Auth::flash('ok', sprintf('Marge autour des libellés : %d px.', Labels::inset($lang)));
+            App::back('/admin/labels');
+            return;
+        }
         $pos = (string) ($_POST['position'] ?? '');
         if (!isset(Labels::POSITIONS[$pos])) {
             Auth::flash('error', 'Emplacement inconnu.');

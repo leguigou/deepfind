@@ -92,6 +92,7 @@ final class App
         'GET /admin/labels' => [LabelsController::class, 'index'],
         'GET /admin/labels/edit' => [LabelsController::class, 'edit'],
         'POST /admin/labels/save' => [LabelsController::class, 'save'],
+        'POST /admin/labels/samples' => [LabelsController::class, 'samplesLive'],
         'POST /admin/labels/toggle' => [LabelsController::class, 'toggle'],
         'POST /admin/labels/reorder' => [LabelsController::class, 'reorder'],
         'POST /admin/labels/settings' => [LabelsController::class, 'settings'],
