@@ -21,6 +21,25 @@ $fqDays = Suggest::queryDays();
 $fqMin = Suggest::queryMinVisitors();
 $fqExclude = Settings::get('widget_focus_queries_exclude');
 $fpRule = Suggest::rule() ?? ['match_all' => true, 'conditions' => []];
+// colonne de gauche : blocs, attributs filtrables, catégories du blog
+$fsLang = \DeepFind\Admin\Auth::lang();
+$fsSide = Suggest::sideConfig();
+$fsAttrs = Settings::json('attr_labels_' . $fsLang);
+$fsPostCats = [];
+try {
+    $fsRes = \DeepFind\Meili\MeiliClient::search()->multiSearch([['indexUid' => \DeepFind\Config::postIndex($fsLang), 'q' => '', 'limit' => 0, 'facets' => ['categories']]]);
+    $fsPostCats = array_keys((array) ($fsRes[0]['facetDistribution']['categories'] ?? []));
+    sort($fsPostCats, SORT_NATURAL | SORT_FLAG_CASE);
+} catch (\Throwable $e) {
+    // pas d'index du blog
+}
+$fsHelp = [
+    'recent' => 'Gardées dans le navigateur du visiteur (jamais envoyées à DeepFind), avec une croix pour en retirer une et « Tout effacer ».',
+    'popular' => 'Celles réglées dans « Recherches populaires » ci-dessous, en liste à gauche au lieu des boutons au-dessus des produits.',
+    'category' => 'Clic : les produits de la catégorie, filtre coché (le visiteur peut le retirer). Sans liste : les catégories qui ont le plus de produits.',
+    'attr' => 'Ex. Univers. Clic : les produits de cette valeur, filtre coché. Sans liste : les valeurs qui ont le plus de produits. Attributs proposés : ceux affichés en filtres.',
+    'posts' => 'Les plus récents, avec leur image ; clic : l\'article.',
+];
 // champs proposés dans les conditions (mêmes que les carrousels et les campagnes)
 $fpFields = [];
 foreach (\DeepFind\Rules\CustomResults::fields(\DeepFind\Admin\Auth::lang()) as $code => [$fLabel, $fType]) {
@@ -76,8 +95,63 @@ foreach (\DeepFind\Rules\CustomResults::fields(\DeepFind\Admin\Auth::lang()) as 
       Les conditions (catégorie, marque, prix, remise, nouveauté…) fonctionnent comme dans les carrousels. Titre modifiable dans Paramètres › Variables (« Nos suggestions »).</small>
   </div>
 
+  <div class="st-focus-block st-fs" data-st-side>
+    <strong class="st-focus-label">Colonne de gauche <small class="muted">(facultatif : cochez les blocs à afficher, ordre avec les flèches)</small></strong>
+    <?php foreach ($fsSide as $b): $ty = $b['type']; ?>
+      <div class="st-fs-block<?= $b['on'] ? '' : ' st-fs-off' ?>" data-side-block>
+        <input type="hidden" name="side_type[]" value="<?= e($ty) ?>">
+        <div class="st-fs-head">
+          <label class="radio-line"><input type="hidden" name="side_on_<?= e($ty) ?>" value="0"><input type="checkbox" name="side_on_<?= e($ty) ?>" value="1" <?= $b['on'] ? 'checked' : '' ?> data-side-on>
+            <span><strong><?= e(Suggest::SIDE_TYPES[$ty]) ?></strong></span></label>
+          <span class="st-fs-move">
+            <button type="button" class="btn btn-light btn-sm" data-side-up aria-label="Monter ce bloc">↑</button>
+            <button type="button" class="btn btn-light btn-sm" data-side-down aria-label="Descendre ce bloc">↓</button>
+          </span>
+        </div>
+        <small class="muted"><?= e($fsHelp[$ty]) ?></small>
+        <div class="st-fs-opts">
+          <div class="st-fp-row">
+            <label for="st-fs-title-<?= e($ty) ?>">Titre</label>
+            <input id="st-fs-title-<?= e($ty) ?>" name="side_title_<?= e($ty) ?>" value="<?= e($b['title']) ?>" maxlength="80" placeholder="titre par défaut (Paramètres › Variables)">
+          </div>
+          <?php if ($ty === 'attr'): ?>
+            <div class="st-fp-row">
+              <label for="st-fs-code">Attribut</label>
+              <select id="st-fs-code" name="side_code_attr">
+                <option value="">— choisir —</option>
+                <?php foreach ($fsAttrs as $code => $lbl): ?><option value="<?= e((string) $code) ?>" <?= $b['code'] === (string) $code ? 'selected' : '' ?>><?= e((string) $lbl) ?> (<?= e((string) $code) ?>)</option><?php endforeach; ?>
+              </select>
+              <?php if (!$fsAttrs): ?><small class="muted">Aucun attribut en filtre : ajoutez-en dans Paramètres › Filtres.</small><?php endif; ?>
+            </div>
+          <?php endif; ?>
+          <?php if ($ty !== 'popular'): ?>
+            <div class="st-fp-row">
+              <label for="st-fs-count-<?= e($ty) ?>">Nombre affiché</label>
+              <input id="st-fs-count-<?= e($ty) ?>" name="side_count_<?= e($ty) ?>" value="<?= $b['count'] ?>" inputmode="numeric" class="st-num">
+              <span class="st-unit">max. <?= $ty === 'recent' ? Suggest::SIDE_MAX_RECENT : Suggest::SIDE_MAX_ITEMS ?></span>
+            </div>
+          <?php endif; ?>
+          <?php if ($ty === 'category' || $ty === 'attr'): ?>
+            <label for="st-fs-values-<?= e($ty) ?>">Valeurs à afficher <small class="muted">(facultatif, une par ligne, dans l'ordre ; écrites comme dans le flux)</small></label>
+            <textarea id="st-fs-values-<?= e($ty) ?>" name="side_values_<?= e($ty) ?>" rows="3"><?= e(implode("\n", $b['values'])) ?></textarea>
+          <?php endif; ?>
+          <?php if ($ty === 'posts'): ?>
+            <div class="st-fp-row">
+              <label for="st-fs-cat">Catégorie du blog</label>
+              <select id="st-fs-cat" name="side_cat_posts">
+                <option value="">Toutes</option>
+                <?php foreach ($fsPostCats as $c): ?><option value="<?= e((string) $c) ?>" <?= $b['cat'] === (string) $c ? 'selected' : '' ?>><?= e((string) $c) ?></option><?php endforeach; ?>
+              </select>
+            </div>
+          <?php endif; ?>
+        </div>
+      </div>
+    <?php endforeach; ?>
+    <small class="muted">Sur ordinateur, la colonne s'affiche à gauche des produits ; sur mobile, au-dessus. Sans bloc coché : produits seuls, comme avant.</small>
+  </div>
+
   <div class="st-focus-block" role="radiogroup" aria-labelledby="st-fq-title">
-    <strong id="st-fq-title">Recherches populaires <small class="muted">(facultatif, boutons cliquables au-dessus des produits)</small></strong>
+    <strong id="st-fq-title">Recherches populaires <small class="muted">(facultatif : boutons au-dessus des produits, ou liste dans la colonne de gauche si ce bloc y est coché)</small></strong>
     <?php foreach (Suggest::QUERY_MODES as $v => $lbl): ?>
       <label class="radio-line"><input type="radio" name="widget_focus_queries" value="<?= e($v) ?>" <?= $fqMode === $v ? 'checked' : '' ?>>
         <span><strong><?= e($lbl) ?></strong>

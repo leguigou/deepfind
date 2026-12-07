@@ -11,6 +11,32 @@
   if (countInput && countWarn) {
     countInput.addEventListener('input', function () { countWarn.hidden = (parseInt(countInput.value, 10) || 0) > 0; });
   }
+  // colonne de gauche : ordre des blocs (↑ ↓), options visibles seulement pour les blocs cochés
+  var sideBox = box.querySelector('[data-st-side]');
+  if (sideBox) {
+    var syncSide = function () {
+      var blocks = sideBox.querySelectorAll('[data-side-block]');
+      blocks.forEach(function (b, i) {
+        b.classList.toggle('st-fs-off', !b.querySelector('[data-side-on]').checked);
+        b.querySelector('[data-side-up]').disabled = i === 0;
+        b.querySelector('[data-side-down]').disabled = i === blocks.length - 1;
+      });
+    };
+    sideBox.addEventListener('change', function (ev) { if (ev.target.matches('[data-side-on]')) { syncSide(); } });
+    sideBox.addEventListener('click', function (ev) {
+      var btn = ev.target.closest('[data-side-up], [data-side-down]');
+      if (!btn) { return; }
+      var b = btn.closest('[data-side-block]');
+      if (btn.hasAttribute('data-side-up') && b.previousElementSibling && b.previousElementSibling.matches('[data-side-block]')) {
+        b.parentNode.insertBefore(b, b.previousElementSibling);
+      } else if (btn.hasAttribute('data-side-down') && b.nextElementSibling && b.nextElementSibling.matches('[data-side-block]')) {
+        b.parentNode.insertBefore(b.nextElementSibling, b);
+      }
+      syncSide();
+      btn.focus();
+    });
+    syncSide();
+  }
   var root = box.querySelector('[data-rule-root]');
   var fields = JSON.parse(box.getAttribute('data-fields') || '[]');
   var byCode = {};

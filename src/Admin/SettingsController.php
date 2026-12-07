@@ -105,6 +105,23 @@ final class SettingsController
         $display = (string) ($_POST['widget_focus_display'] ?? 'grid');
         Settings::set('widget_focus_display', isset(\DeepFind\Widget\Suggest::DISPLAYS[$display]) ? $display : 'grid');
         Settings::set('widget_focus_page_rule', ($_POST['widget_focus_page_rule'] ?? '0') === '1' ? '1' : '0');
+        // colonne de gauche : blocs dans l'ordre de la page (flèches ↑ ↓)
+        if (isset($_POST['side_type']) && is_array($_POST['side_type'])) {
+            $blocks = [];
+            foreach ($_POST['side_type'] as $type) {
+                $type = (string) $type;
+                $blocks[] = ['type' => $type, 'on' => ($_POST['side_on_' . $type] ?? '') === '1', 'title' => (string) ($_POST['side_title_' . $type] ?? ''),
+                    'count' => (int) ($_POST['side_count_' . $type] ?? 0), 'code' => (string) ($_POST['side_code_' . $type] ?? ''),
+                    'values' => (string) ($_POST['side_values_' . $type] ?? ''), 'cat' => (string) ($_POST['side_cat_' . $type] ?? '')];
+            }
+            $side = \DeepFind\Widget\Suggest::sanitizeSide($blocks);
+            foreach ($side as $b) {
+                if ($b['type'] === 'attr' && $b['on'] && $b['code'] === '') {
+                    Auth::flash('error', 'Colonne de gauche : choisissez l\'attribut dont afficher les valeurs (bloc non affiché).');
+                }
+            }
+            Settings::set('widget_focus_side', \DeepFind\Text::json($side));
+        }
         $max = (int) ($_POST['widget_focus_max'] ?? 96);
         Settings::set('widget_focus_max', (string) max(\DeepFind\Widget\Suggest::MAX_PRODUCTS, min(\DeepFind\Widget\Suggest::MAX_TOTAL, $max)));
         // critères des recherches automatiques

@@ -40,6 +40,16 @@ final class Suggest
     /** Total maximum avec le chargement au défilement. */
     public const MAX_TOTAL = 240;
     public const DISPLAYS = ['grid' => 'Grille (comme les résultats)', 'slider' => 'Slider (rangée qui défile, avec flèches)'];
+    /** Colonne de gauche : blocs proposés, dans l'ordre par défaut. */
+    public const SIDE_TYPES = [
+        'recent' => 'Dernières recherches du visiteur',
+        'popular' => 'Recherches populaires',
+        'category' => 'Catégories',
+        'attr' => 'Valeurs d\'un attribut',
+        'posts' => 'Articles de blog',
+    ];
+    public const SIDE_MAX_ITEMS = 20;
+    public const SIDE_MAX_RECENT = 10;
 
     public static function queryMode(): string
     {
@@ -74,6 +84,161 @@ final class Suggest
             return null;
         }
         return \DeepFind\Rules\PageRules::match($lang, $page);
+    }
+
+    /**
+     * Réglage de la colonne de gauche : les 5 blocs dans l'ordre choisi, affichés ou non.
+     * @return list<array{type: string, on: bool, title: string, count: int, code: string, values: list<string>, cat: string}>
+     */
+    public static function sideConfig(): array
+    {
+        return self::sanitizeSide(Settings::json('widget_focus_side'));
+    }
+
+    /** @return list<array{type: string, on: bool, title: string, count: int, code: string, values: list<string>, cat: string}> */
+    public static function sanitizeSide(array $in): array
+    {
+        $out = [];
+        foreach ($in as $b) {
+            if (!is_array($b) || !isset(self::SIDE_TYPES[$b['type'] ?? '']) || isset($out[$b['type']])) {
+                continue;
+            }
+            $out[$b['type']] = self::sideBlock($b);
+        }
+        foreach (array_keys(self::SIDE_TYPES) as $type) {
+            $out[$type] ??= self::sideBlock(['type' => $type]);
+        }
+        return array_values($out);
+    }
+
+    private static function sideBlock(array $b): array
+    {
+        $type = (string) $b['type'];
+        $max = $type === 'recent' ? self::SIDE_MAX_RECENT : self::SIDE_MAX_ITEMS;
+        $values = [];
+        foreach (is_array($b['values'] ?? null) ? $b['values'] : (preg_split('/[\r\n]+/', (string) ($b['values'] ?? '')) ?: []) as $v) {
+            $v = mb_substr(trim((string) $v), 0, 190);
+            if ($v !== '' && !in_array($v, $values, true)) {
+                $values[] = $v;
+            }
+        }
+        $code = (string) ($b['code'] ?? '');
+        return [
+            'type' => $type,
+            'on' => !empty($b['on']),
+            'title' => mb_substr(trim((string) ($b['title'] ?? '')), 0, 80),
+            'count' => max(1, min($max, (int) ($b['count'] ?? 0) ?: ($type === 'recent' ? 5 : 8))),
+            'code' => preg_match('/^[A-Za-z0-9_.-]{1,64}$/', $code) ? $code : '',
+            'values' => in_array($type, ['category', 'attr'], true) ? array_slice($values, 0, self::SIDE_MAX_ITEMS) : [],
+            'cat' => $type === 'posts' ? mb_substr(trim((string) ($b['cat'] ?? '')), 0, 190) : '',
+        ];
+    }
+
+    /** Le bloc « Recherches populaires » est dans la colonne de gauche (sinon : boutons au-dessus des produits). */
+    public static function popularInSide(): bool
+    {
+        foreach (self::sideConfig() as $b) {
+            if ($b['type'] === 'popular') {
+                return $b['on'];
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Colonne de gauche envoyée au widget (blocs affichés, dans l'ordre) :
+     * recent = le widget lit l'historique du visiteur (navigateur) ; facet = catégories ou valeurs d'attribut (clic : résultats filtrés).
+     * @return list<array>
+     */
+    public static function side(string $lang): array
+    {
+        $conf = array_values(array_filter(self::sideConfig(), static fn ($b) => $b['on']));
+        if ($conf === []) {
+            return [];
+        }
+        $store = Store::get();
+        $key = 'suggests:' . \DeepFind\Project::id() . ':' . $lang . ':' . md5((string) json_encode($conf)) . ':' . \DeepFind\CacheVersion::get();
+        $cached = $store->get($key);
+        if (!is_array($cached)) {
+            $cached = [];
+            $attrLabels = Settings::json('attr_labels_' . $lang);
+            foreach ($conf as $b) {
+                $title = $b['title'];
+                if ($b['type'] === 'recent') {
+                    $cached[] = ['type' => 'recent', 'title' => $title, 'count' => $b['count']];
+                } elseif ($b['type'] === 'popular') {
+                    $cached[] = ['type' => 'popular', 'title' => $title, 'items' => []]; // recherches ajoutées à chaque appel (cache propre)
+                } elseif ($b['type'] === 'category' || ($b['type'] === 'attr' && isset($attrLabels[$b['code']]))) {
+                    $code = $b['type'] === 'category' ? 'category' : 'attr.' . $b['code'];
+                    $items = $b['values'] !== [] ? array_slice($b['values'], 0, $b['count']) : self::facetValues($lang, $code, $b['count']);
+                    if ($items !== []) {
+                        $cached[] = ['type' => 'facet', 'code' => $code, 'title' => $title !== '' ? $title : ($b['type'] === 'attr' ? (string) $attrLabels[$b['code']] : ''), 'items' => $items];
+                    }
+                } elseif ($b['type'] === 'posts') {
+                    $items = self::latestPosts($lang, $b['count'], $b['cat']);
+                    if ($items !== []) {
+                        $cached[] = ['type' => 'posts', 'title' => $title, 'items' => $items];
+                    }
+                }
+            }
+            $store->set($key, $cached, 300);
+        }
+        $out = [];
+        foreach ($cached as $b) {
+            if ($b['type'] === 'popular') {
+                $b['items'] = self::queries($lang);
+                if ($b['items'] === []) {
+                    continue;
+                }
+            }
+            $out[] = $b;
+        }
+        return $out;
+    }
+
+    /** Valeurs les plus fournies d'un filtre (catégorie, attribut) sur tout le catalogue visible. @return list<string> */
+    public static function facetValues(string $lang, string $code, int $n): array
+    {
+        try {
+            $req = SearchRequest::fromArray(['q' => '', 'lang' => $lang, 'limit' => 1, 'posts' => '0']);
+            $data = (new SearchService(MeiliClient::search()))->search($req);
+        } catch (\Throwable $e) {
+            error_log('[deepfind] champ vide, valeurs de ' . $code . ' : ' . $e->getMessage());
+            return [];
+        }
+        foreach ((array) ($data['facets'] ?? []) as $f) {
+            if (($f['code'] ?? '') === $code) {
+                $values = (array) $f['values'];
+                usort($values, static fn ($a, $b) => $b['count'] <=> $a['count'] ?: strnatcasecmp($a['value'], $b['value']));
+                return array_slice(array_map(static fn ($v) => (string) $v['value'], array_filter($values, static fn ($v) => (int) $v['count'] > 0)), 0, $n);
+            }
+        }
+        return [];
+    }
+
+    /** Derniers articles publiés (catégorie du blog facultative). @return list<array{title: string, url: string, image: string}> */
+    public static function latestPosts(string $lang, int $n, string $cat = ''): array
+    {
+        $search = ['indexUid' => \DeepFind\Config::postIndex($lang), 'q' => '', 'limit' => $n, 'sort' => ['published_ts:desc'],
+            'attributesToRetrieve' => ['title', 'url', 'image']];
+        if ($cat !== '') {
+            $search['filter'] = [\DeepFind\Search\Filter::in('categories', [$cat])];
+        }
+        try {
+            $res = MeiliClient::search()->multiSearch([$search]);
+        } catch (\Throwable $e) {
+            return []; // pas d'index du blog
+        }
+        $out = [];
+        foreach ($res[0]['hits'] ?? [] as $p) {
+            $url = (string) ($p['url'] ?? '');
+            if (!preg_match('#^https?://#i', $url) || trim((string) ($p['title'] ?? '')) === '') {
+                continue;
+            }
+            $img = (string) ($p['image'] ?? '');
+            $out[] = ['title' => (string) $p['title'], 'url' => $url, 'image' => preg_match('#^https?://#i', $img) ? $img : ''];
+        }
+        return $out;
     }
 
     public static function sort(): string
@@ -114,7 +279,7 @@ final class Suggest
         return $conds === [] ? null : ['match_all' => ($r['match_all'] ?? true) !== false, 'conditions' => $conds];
     }
 
-    /** Ce que le widget doit demander au clic dans le champ vide (envoyé avec /config). @return array{queries:bool,products:bool}|false */
+    /** Ce que le widget doit demander au clic dans le champ vide (envoyé avec /config). @return array{queries:bool,products:bool,side:bool,recent:bool}|false */
     public static function widgetConfig(): array|false
     {
         if (!\DeepFind\Project::isActive()) {
@@ -122,7 +287,11 @@ final class Suggest
         }
         $q = self::queryMode() !== 'off';
         $p = self::productCount() > 0;
-        return $q || $p ? ['queries' => $q, 'products' => $p] : false;
+        $on = array_values(array_filter(self::sideConfig(), static fn ($b) => $b['on']));
+        $s = $on !== [];
+        // dernières recherches : le widget ne les garde dans le navigateur que si ce bloc est affiché
+        $recent = in_array('recent', array_column($on, 'type'), true);
+        return $q || $p || $s ? ['queries' => $q, 'products' => $p, 'side' => $s, 'recent' => $recent] : false;
     }
 
     /** Liste choisie : une recherche par ligne ou séparées par des virgules. @return list<string> */
@@ -253,10 +422,13 @@ final class Suggest
         return $page;
     }
 
-    /** Réponse de /api/v1/suggest (offset > 0 : produits suivants seulement ; $path = adresse de la page visitée). @return array{queries: list<string>, products: list<array>, more: bool, display: string} */
+    /** Réponse de /api/v1/suggest (offset > 0 : produits suivants seulement ; $path = adresse de la page visitée). @return array{queries: list<string>, products: list<array>, more: bool, display: string, side: list<array>} */
     public static function forWidget(string $lang, int $offset = 0, string $path = ''): array
     {
         $page = self::productsPage($lang, $offset, $path);
-        return ['queries' => $offset === 0 ? self::queries($lang) : [], 'products' => $page['products'], 'more' => $page['more'], 'display' => self::display()];
+        $side = $offset === 0 ? self::side($lang) : [];
+        // recherches populaires dans la colonne de gauche : plus de boutons au-dessus des produits
+        $queries = $offset === 0 && !self::popularInSide() ? self::queries($lang) : [];
+        return ['queries' => $queries, 'products' => $page['products'], 'more' => $page['more'], 'display' => self::display(), 'side' => $side];
     }
 }

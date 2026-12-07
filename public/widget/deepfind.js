@@ -86,6 +86,7 @@
       freeShippingLeft: 'Plus que %s pour profiter de la livraison offerte', freeShippingDone: 'La livraison vous est offerte !',
       pushError: 'Inscription impossible pour le moment, réessayez plus tard.',
       popular: 'Recherches populaires', suggestions: 'Nos suggestions',
+      recent: 'Dernières recherches', clearRecent: 'Tout effacer', removeRecent: 'Retirer', categories: 'Catégories',
       blocked: 'Trop de sollicitations depuis votre connexion : la recherche est momentanément indisponible. Réessayez un peu plus tard.' },
     en: { products: 'Products', brands: 'Brands', posts: 'Blog posts', filters: 'Filters', inStock: 'In stock', onSale: 'On sale',
       seeAll: 'See all', sort: 'Sort', relevance: 'Relevance', priceAsc: 'Price: low to high', priceDesc: 'Price: high to low', newest: 'Newest',
@@ -100,6 +101,7 @@
       freeShippingLeft: 'Only %s away from free delivery', freeShippingDone: 'You get free delivery!',
       pushError: 'Sign-up failed, please try again later.',
       popular: 'Popular searches', suggestions: 'Our suggestions',
+      recent: 'Recent searches', clearRecent: 'Clear all', removeRecent: 'Remove', categories: 'Categories',
       blocked: 'Too many requests from your connection: search is temporarily unavailable. Please try again later.' }
   };
   var t = T[cfg.lang] || T.fr;
@@ -128,7 +130,7 @@
   // ------------------------------------------------------------------ Feuille de style
   var css = document.createElement('link');
   css.rel = 'stylesheet';
-  css.href = base + '/widget/deepfind.css?v=40'; // ajoutée seulement si le projet est actif (voir démarrage en bas)
+  css.href = base + '/widget/deepfind.css?v=41'; // ajoutée seulement si le projet est actif (voir démarrage en bas)
 
   // ------------------------------------------------------------------ Utilitaires DOM
   function el(tag, cls, text) {
@@ -250,13 +252,19 @@
   var zeroBox = el('div', 'df-zero');
   zeroBox.hidden = true;
   main.appendChild(zeroBox);
-  main.appendChild(grid);
+  // cadre de la grille : porte les flèches du slider, de chaque côté de la rangée
+  var gridWrap = el('div', 'df-grid-wrap');
+  gridWrap.appendChild(grid);
+  main.appendChild(gridWrap);
+  // Clic dans le champ vide : colonne de gauche (dernières recherches, populaires, catégories, attribut, blog)
+  var zeroCol = el('aside', 'df-zero-col');
+  zeroCol.hidden = true;
   main.appendChild(empty);
   main.appendChild(loader);
   main.appendChild(sentinel);
 
   // ------------------------------------------------------------------ État
-  var state = { pageOff: false, q: '', offset: 0, total: 0, hasMore: false, loading: false, reqId: 0, filters: {}, sort: 'relevance', redirect: null, redirectAuto: false, redirectNewTab: false, ids: {} };
+  var state = { browse: '', browseCode: '', pageOff: false, q: '', offset: 0, total: 0, hasMore: false, loading: false, reqId: 0, filters: {}, sort: 'relevance', redirect: null, redirectAuto: false, redirectNewTab: false, ids: {} };
   state.priceMin = '';
   state.priceMax = '';
   state.open = {};          // blocs de filtres dépliés / repliés par le visiteur (code => bool)
@@ -318,7 +326,7 @@
     p.set('page', location.pathname || '/');
     if (state.pageOff) { p.set('pr', '0'); }
     if (noAudience) { p.set('na', '1'); }
-    if (offset > 0) { p.set('posts', '0'); }
+    if (offset > 0 || state.browse) { p.set('posts', '0'); }
     if (tgStock.input.checked) { p.set('in_stock', '1'); }
     if (tgSale.input.checked) { p.set('on_sale', '1'); }
     if (state.sort !== 'relevance') { p.set('sort', state.sort); }
@@ -334,7 +342,9 @@
   }
 
   function search(append) {
-    if (state.q.length < cfg.minChars || retired) { return; }
+    // le visiteur tape : fin du parcours d'une catégorie choisie dans la colonne de gauche
+    if (!append && state.q !== '') { state.browse = ''; }
+    if ((state.q.length < cfg.minChars && !state.browse) || retired) { return; }
     if (blockedMsg) { if (!append) { showBlocked(); } return; }
     if (!append) { searchedSinceOpen = true; clickedSinceSearch = false; }
     var offset = append ? state.offset : 0;
@@ -518,12 +528,14 @@
       else { showNotice(null, null); }
       notice.classList.toggle('df-notice-approx', !!data.approximate && !state.redirect);
       renderSide(data);
-      title.textContent = (data.approximate ? t.approxTitle : t.products) + ' (' + state.total + ')';
+      var browsing = state.browse && (state.filters[state.browseCode] || []).indexOf(state.browse) >= 0;
+      title.textContent = (browsing ? state.browse : (data.approximate ? t.approxTitle : t.products)) + ' (' + state.total + ')';
+      if (state.q && !state.browse && state.total > 0 && !data.approximate) { recentAdd(state.q); }
       tgStock.count.textContent = data.toggles && data.toggles.in_stock ? ' (' + data.toggles.in_stock + ')' : '';
       tgSale.count.textContent = data.toggles && data.toggles.on_sale ? ' (' + data.toggles.on_sale + ')' : '';
       var more = state.total - (data.products || []).length;
       var saMode = seeAllMode();
-      if (saMode && state.total > 0) {
+      if (saMode && state.total > 0 && state.q) {
         seeAll.hidden = false;
         seeAll.href = cfg.resultsUrl ? cfg.resultsUrl + encodeURIComponent(state.q) : '#';
         seeAll.textContent = t.seeAll + (more > 0 ? ' (+' + more + ')' : '');
@@ -531,7 +543,7 @@
       empty.hidden = state.total > 0;
       if (!state.total) {
         empty.textContent = '';
-        empty.appendChild(el('strong', null, t.none + ' « ' + state.q + ' »'));
+        empty.appendChild(el('strong', null, t.none + ' « ' + (state.q || state.browse) + ' »'));
         empty.appendChild(el('p', null, t.tryOther));
       }
     }
@@ -1103,6 +1115,7 @@
     else if (restoreFocus) { filtersBtn.focus({ preventScroll: true }); }
   }
   function syncFilterLayout() {
+    if (mobile.matches) { main.insertBefore(zeroCol, main.firstChild); } else { layer.insertBefore(zeroCol, main); }
     if (mobile.matches) {
       sideToggles.appendChild(tgStock.label);
       sideToggles.appendChild(tgSale.label);
@@ -1205,7 +1218,7 @@
   zeroNav.appendChild(zeroPrev);
   zeroNav.appendChild(zeroNext);
   zeroNav.hidden = true;
-  head.appendChild(zeroNav);
+  gridWrap.appendChild(zeroNav);
   function zeroNeedMore() {
     return zeroSlider ? grid.scrollLeft + grid.clientWidth >= grid.scrollWidth - grid.clientWidth : needMore();
   }
@@ -1222,6 +1235,7 @@
   function setZeroSlider(on) {
     zeroSlider = on;
     grid.classList.toggle('df-zero-slider', on);
+    gridWrap.classList.toggle('df-zero-slider-on', on);
     zeroNav.hidden = !on;
     grid.scrollLeft = 0;
   }
@@ -1229,7 +1243,131 @@
     if (layer.classList.contains('df-zero-on')) { if (!zeroSlider) { loadZeroMore(); } return; }
     if (state.hasMore && !state.loading) { search(true); }
   }
-  function zeroHas(d) { return !!d && ((d.queries || []).length > 0 || (d.products || []).length > 0); }
+  function zeroHas(d) {
+    return !!d && ((d.queries || []).length > 0 || (d.products || []).length > 0
+      || (d.side || []).some(function (b) { return b.type === 'recent' ? recentGet().length > 0 : (b.items || []).length > 0; }));
+  }
+  // Dernières recherches du visiteur : gardées dans son navigateur seulement (jamais envoyées), si le bloc est réglé
+  var RECENT_KEY = 'df_recent_' + cfg.key;
+  var RECENT_MAX = 10;
+  var recentLast = { q: '', t: 0 };
+  function recentGet() {
+    try {
+      var l = JSON.parse(window.localStorage.getItem(RECENT_KEY) || '[]');
+      return Array.isArray(l) ? l.filter(function (q) { return typeof q === 'string' && q !== ''; }).slice(0, RECENT_MAX) : [];
+    } catch (e) { return []; }
+  }
+  function recentSave(l) {
+    try {
+      if (l.length) { window.localStorage.setItem(RECENT_KEY, JSON.stringify(l.slice(0, RECENT_MAX))); } else { window.localStorage.removeItem(RECENT_KEY); }
+    } catch (e) { /* stockage indisponible */ }
+  }
+  function recentAdd(q) {
+    if (!zeroCfg || !zeroCfg.recent || preview || renderMode) { return; }
+    q = String(q).trim().slice(0, 60);
+    // ce qui ressemble à une donnée personnelle (e-mail, numéro) n'est pas gardé
+    if (!q || /@|\d{6,}/.test(q)) { return; }
+    var low = q.toLowerCase();
+    var prev = recentLast.q.toLowerCase();
+    var l = recentGet();
+    // saisie en cours (« pal » puis « palme ») : la même entrée est remplacée
+    if (prev && Date.now() - recentLast.t < 15000 && (low.indexOf(prev) === 0 || prev.indexOf(low) === 0)) {
+      l = l.filter(function (x) { return x.toLowerCase() !== prev; });
+    }
+    l = l.filter(function (x) { return x.toLowerCase() !== low; });
+    l.unshift(q);
+    recentLast = { q: q, t: Date.now() };
+    recentSave(l);
+  }
+  function syncZeroCol() {
+    var on = zeroCol.childNodes.length > 0;
+    zeroCol.hidden = !on;
+    layer.classList.toggle('df-zero-col-on', on);
+  }
+  function zcList(items, onPick) {
+    var ul = el('ul', 'df-zc-list');
+    items.forEach(function (v) {
+      var li = el('li');
+      var b = el('button', 'df-zc-link', v);
+      b.type = 'button';
+      b.addEventListener('click', function () { onPick(v); });
+      li.appendChild(b);
+      ul.appendChild(li);
+    });
+    return ul;
+  }
+  function renderZeroCol(blocks) {
+    zeroCol.textContent = '';
+    (blocks || []).forEach(function (b) {
+      var sec = el('div', 'df-zc-sec');
+      var h = el('p', 'df-zero-title');
+      if (b.type === 'recent') {
+        var items = recentGet().slice(0, b.count || 5);
+        if (!items.length) { return; }
+        var hd = el('div', 'df-zc-head');
+        h.textContent = b.title || t.recent;
+        hd.appendChild(h);
+        var clr = el('button', 'df-zc-clear', t.clearRecent);
+        clr.type = 'button';
+        clr.addEventListener('click', function () { recentSave([]); zeroCol.removeChild(sec); syncZeroCol(); });
+        hd.appendChild(clr);
+        sec.appendChild(hd);
+        var ul = zcList(items, pickQuery);
+        ul.classList.add('df-zc-recent');
+        Array.prototype.forEach.call(ul.children, function (li, i) {
+          var q = items[i];
+          var x = el('button', 'df-zc-x', '×');
+          x.type = 'button';
+          x.setAttribute('aria-label', t.removeRecent + ' « ' + q + ' »');
+          x.addEventListener('click', function () {
+            recentSave(recentGet().filter(function (r) { return r !== q; }));
+            ul.removeChild(li);
+            if (!ul.children.length) { zeroCol.removeChild(sec); syncZeroCol(); }
+          });
+          li.appendChild(x);
+        });
+        sec.appendChild(ul);
+      } else if (b.type === 'popular' || b.type === 'facet') {
+        if (!(b.items || []).length) { return; }
+        h.textContent = b.title || (b.type === 'popular' ? t.popular : t.categories);
+        sec.appendChild(h);
+        sec.appendChild(zcList(b.items, function (v) { if (b.type === 'popular') { pickQuery(v); } else { pickFacet(b.code, v); } }));
+      } else if (b.type === 'posts') {
+        var ps = el('ul', 'df-zc-list df-zc-posts');
+        (b.items || []).forEach(function (p) {
+          var url = safeUrl(p.url);
+          if (!url) { return; }
+          var li = el('li');
+          var a = el('a', 'df-zc-post');
+          a.href = url;
+          var img = safeUrl(p.image);
+          if (img) { var im = el('img'); im.src = img; im.alt = ''; im.loading = 'lazy'; a.appendChild(im); }
+          a.appendChild(el('span', null, p.title));
+          li.appendChild(a);
+          ps.appendChild(li);
+        });
+        if (!ps.children.length) { return; }
+        h.textContent = b.title || t.posts;
+        sec.appendChild(h);
+        sec.appendChild(ps);
+      } else { return; }
+      zeroCol.appendChild(sec);
+    });
+    syncZeroCol();
+  }
+  // Catégorie ou valeur d'attribut choisie dans la colonne : produits de cette valeur, filtre coché (le visiteur peut le retirer)
+  function pickFacet(code, value) {
+    if (activeInput) { activeInput.value = ''; syncButtons(activeInput); }
+    if (usesBar()) { barInput.value = ''; }
+    resetFilters();
+    state.filters[code] = [value];
+    state.q = '';
+    clearTimeout(timer);
+    open();
+    state.browse = value;
+    state.browseCode = code;
+    search(false);
+  }
   /** @return boolean vrai si des propositions sont réglées (affichées dès leur arrivée, si le champ est toujours vide) */
   function showZero(input) {
     if (!zeroCfg || retired || blockedMsg || enterActive) { return false; }
@@ -1245,9 +1383,10 @@
     clearTimeout(timer);
     state.reqId++; // une recherche encore en route ne remplace pas les propositions
     if (controller) { controller.abort(); }
-    state.q = ''; state.total = 0; state.hasMore = false; state.loading = false; state.redirect = null; state.ids = {};
+    state.q = ''; state.browse = ''; state.total = 0; state.hasMore = false; state.loading = false; state.redirect = null; state.ids = {};
     loader.hidden = true;
     layer.classList.add('df-zero-on');
+    renderZeroCol(d.side);
     setFiltersOpen(false);
     zeroBox.textContent = '';
     var queries = d.queries || [];
@@ -1280,6 +1419,8 @@
     if (zeroMore.loading) { zeroMore.loading = false; loader.hidden = true; }
     layer.classList.remove('df-zero-on');
     setZeroSlider(false);
+    zeroCol.textContent = '';
+    syncZeroCol();
     zeroBox.hidden = true;
     zeroBox.textContent = '';
     head.hidden = false;
@@ -1512,7 +1653,7 @@
   // ------------------------------------------------------------------ État dans l'URL (réglage du layer)
   // #df=<JSON> : recherche, tri, filtres ; remplacé sans créer d'entrée d'historique, retiré à la fermeture
   function saveUrlState() {
-    if (!cfg.urlState || enterActive || !window.history || !history.replaceState) { return; }
+    if (!cfg.urlState || enterActive || state.browse || !window.history || !history.replaceState) { return; }
     var st = { q: state.q };
     if (state.sort !== 'relevance') { st.s = state.sort; }
     var f = {};
