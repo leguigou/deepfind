@@ -47,6 +47,8 @@ final class BoostRules
 
     /** Comparaisons de texte des champs à valeurs (hors oui/non) : sans tenir compte des majuscules ni des accents. */
     public const TEXT_OPS = ['contains' => 'contient', 'not_contains' => 'ne contient pas', 'starts' => 'commence par', 'ends' => 'finit par'];
+    /** « est vide » : aucune valeur renseignée, attribut absent du flux compris ; « n'est pas vide » : au moins une valeur. */
+    public const EMPTY_OPS = ['empty' => 'est vide', 'not_empty' => 'n\'est pas vide'];
 
     /** Coefficients proposés pour le boost rapide d'un produit (aperçu interne). */
     public const QUICK = ['0' => '×0 (fin de liste)', '0.5' => '×0,5', '0.75' => '×0,75', '1' => 'Aucun', '1.25' => '×1,25', '1.5' => '×1,5', '2' => '×2', '3' => '×3', '5' => '×5'];
@@ -165,6 +167,10 @@ final class BoostRules
             if (!isset($fields[$field])) {
                 continue;
             }
+            if (isset(self::EMPTY_OPS[$c['match'] ?? '']) && $fields[$field][1] !== 'num' && !isset(self::STATIC_VALUES[$field])) {
+                $conds[] = ['field' => $field, 'match' => (string) $c['match']];
+                continue;
+            }
             if ($fields[$field][1] === 'num') {
                 $v = str_replace(',', '.', trim((string) ($c['value'] ?? '')));
                 if (!is_numeric($v)) {
@@ -177,7 +183,7 @@ final class BoostRules
                 $texts = self::texts($c);
                 if (!isset(self::TEXT_OPS[$c['match'] ?? '']) || isset(self::STATIC_VALUES[$field])) {
                     if ($fields[$field][1] === 'text') {
-                        $errors[] = 'Condition « ' . $fields[$field][0] . ' » : choisissez contient, ne contient pas, commence par ou finit par.';
+                        $errors[] = 'Condition « ' . $fields[$field][0] . ' » : choisissez contient, ne contient pas, commence par, finit par, est vide ou n\'est pas vide.';
                     }
                     continue;
                 }
@@ -445,6 +451,17 @@ final class BoostRules
             $have = is_bool($raw) ? [$raw ? '1' : '0'] : (array) $raw;
         }
         $lower = static fn ($s) => mb_strtolower(trim((string) (is_bool($s) ? (int) $s : $s)), 'UTF-8');
+        if (isset(self::EMPTY_OPS[$c['match'] ?? ''])) {
+            // vide = aucune valeur non blanche (champ ou attribut absent du flux compris)
+            $filled = false;
+            foreach ($have as $v) {
+                if (!is_array($v) && $lower($v ?? '') !== '') {
+                    $filled = true;
+                    break;
+                }
+            }
+            return $c['match'] === 'empty' ? !$filled : $filled;
+        }
         if (isset($c['match'])) {
             // sans tenir compte des majuscules ni des accents : « plongee » trouve « Plongée »
             // plusieurs textes : il suffit d'un (OU) ; « ne contient pas » = ne contient aucun des textes
@@ -517,6 +534,8 @@ final class BoostRules
             $label = $fields[$c['field']][0] ?? $c['field'];
             if (isset($c['op'])) {
                 $parts[] = $label . ' ' . self::OPS[$c['op']] . ' ' . rtrim(rtrim(number_format((float) $c['value'], 2, ',', ''), '0'), ',');
+            } elseif (isset(self::EMPTY_OPS[$c['match'] ?? ''])) {
+                $parts[] = $label . ' ' . self::EMPTY_OPS[$c['match']];
             } elseif (isset($c['match'])) {
                 $quoted = array_map(static fn ($t) => '« ' . $t . ' »', self::texts($c));
                 $parts[] = $label . ' ' . (self::TEXT_OPS[$c['match']] ?? $c['match']) . ' ' . implode($c['match'] === 'not_contains' ? ' ni ' : ' ou ', $quoted);

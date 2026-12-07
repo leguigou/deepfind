@@ -946,6 +946,32 @@ if ($base) {
         && $meiliT->fetchDocuments('deepfind_products_fr', 'attr.usage = "Chasse"', 100) !== [], json_encode([$repEx2['added'] ?? null]));
     DeepFind\Rules\RulesRepository::bumpVersion();
 
+    // Conditions « est vide » / « n'est pas vide » : attribut absent du flux = vide (règles évaluées ici et filtres du moteur)
+    $emErr = [];
+    $emConds = DeepFind\Rules\BoostRules::sanitizeConditions([['field' => 'attr.usage', 'match' => 'empty'], ['field' => 'name', 'match' => 'not_empty'],
+        ['field' => 'in_stock', 'match' => 'empty'], ['field' => 'brand', 'match' => 'not_empty', 'texts' => ['x']]], 'fr', $emErr);
+    check('conditions vide / non vide : enregistrées sans texte (pas sur oui/non)', $emErr === [] && $emConds === [['field' => 'attr.usage', 'match' => 'empty'],
+        ['field' => 'name', 'match' => 'not_empty'], ['field' => 'brand', 'match' => 'not_empty']], json_encode([$emConds, $emErr]));
+    $emRule = static fn (string $f, string $m) => ['match_all' => true, 'conditions' => [['field' => $f, 'match' => $m]]];
+    check('conditions vide / non vide : attribut absent du flux, sans valeur ou blanc = vide', DeepFind\Rules\BoostRules::matches($emRule('attr.usage', 'empty'), ['attr' => []])
+        && DeepFind\Rules\BoostRules::matches($emRule('attr.usage', 'empty'), ['attr' => ['usage' => ['', ' ']]])
+        && !DeepFind\Rules\BoostRules::matches($emRule('attr.usage', 'empty'), ['attr' => ['usage' => ['Chasse']]])
+        && DeepFind\Rules\BoostRules::matches($emRule('attr.usage', 'not_empty'), ['attr' => ['usage' => ['Chasse']]])
+        && !DeepFind\Rules\BoostRules::matches($emRule('attr.usage', 'not_empty'), [])
+        && DeepFind\Rules\BoostRules::matches($emRule('brand', 'empty'), ['brand' => ''])
+        && (new DeepFind\Import\Mapper(['exclude' => $emRule('attr.usage', 'empty')]))->excludes(['attr' => ['couleur' => ['Noir']]]));
+    check('conditions vide / non vide : résumé lisible', str_contains(DeepFind\Rules\BoostRules::describe(['match_all' => true, 'conditions' => $emConds], 'fr'), 'est vide')
+        && str_contains(DeepFind\Rules\BoostRules::describe(['match_all' => true, 'conditions' => $emConds], 'fr'), 'n\'est pas vide'));
+    [$emRules, $emErr2] = DeepFind\Rules\CustomResults::sanitizeRules([['match' => 'all', 'conditions' => [['field' => 'attr.taille', 'op' => 'empty'], ['field' => 'on_sale', 'op' => 'empty']]]], 'fr');
+    $emEmpty = DeepFind\Rules\CustomResults::ruleFilter($emRules[0] ?? []);
+    $emFull = DeepFind\Rules\CustomResults::ruleFilter(['match_all' => true, 'conditions' => [['field' => 'attr.taille', 'op' => 'not_empty']]]);
+    $emTotal = count($meiliT->fetchDocuments('deepfind_products_fr', '', 1000));
+    $emA = count($meiliT->fetchDocuments('deepfind_products_fr', (string) $emEmpty, 1000));
+    $emB = count($meiliT->fetchDocuments('deepfind_products_fr', (string) $emFull, 1000));
+    check('conditions vide / non vide : filtre du moteur (vides + non vides = tous les produits)', $emErr2 === [] && count($emRules[0]['conditions'] ?? []) >= 1 && !in_array('on_sale', array_column($emRules[0]['conditions'] ?? [], 'field'), true)
+        && str_contains((string) $emEmpty, 'NOT EXISTS') && $emA > 0 && $emB > 0 && $emA + $emB === $emTotal
+        && str_contains(DeepFind\Rules\CustomResults::describeRule($emRules[0], 'fr'), 'est vide'), json_encode([$emEmpty, $emA, $emB, $emTotal, $emRules, $emErr2]));
+
     // Conditions des règles : recherche dans toutes les valeurs d'un champ (au-delà des 100 renvoyées par une recherche)
     $fs = array_column($meiliT->facetSearch('deepfind_products_fr', 'brand', 'cre'), 'count', 'value');
     check('valeurs des conditions : recherche dans toutes les marques', isset($fs['CRESSI']) && $fs['CRESSI'] > 0 && !isset($fs['SEAC']), json_encode($fs));

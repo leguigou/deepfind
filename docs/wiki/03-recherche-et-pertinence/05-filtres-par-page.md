@@ -11,7 +11,7 @@ Un filtre comprend :
    - **Afficher uniquement** ces produits (filtre imposé, non retirable) ;
    - **Exclure** ces produits.
    - **Quand ?** **À l'ouverture et pendant la recherche** (par défaut) ; **Uniquement à l'ouverture** : seulement les produits proposés au clic dans le champ vide, avant que le visiteur tape — dès qu'il tape, la recherche porte sur tout le catalogue ; **Uniquement pendant la recherche** : l'inverse. Un filtre ignoré à ce moment-là laisse sa place au filtre suivant de la liste qui correspond à la page.
-3. **Produits concernés** : conditions comme pour les résultats personnalisés (marque, catégorie, type, SKU, attributs : *est* / *n'est pas* / *contient* / *ne contient pas* ; disponibilité, promotion, nouveauté ; prix ou marge supérieur / inférieur à), toutes ou au moins une.
+3. **Produits concernés** : conditions comme pour les résultats personnalisés (marque, catégorie, type, SKU, attributs : *est* / *n'est pas* / *contient* / *ne contient pas* / *est vide* / *n'est pas vide* (attribut absent du flux = vide) ; disponibilité, promotion, nouveauté ; prix ou marge supérieur / inférieur à), toutes ou au moins une.
    - **contient** (plusieurs textes possibles, il suffit d'un) : toutes les valeurs du catalogue qui contiennent le texte, sans majuscules ni accents. Ex. Catégorie *contient* « alimentation » couvre « Alimentation », « Alimentation chien »… **ne contient pas** : aucune de ces valeurs. DeepFind recherche ces valeurs dans le catalogue (jusqu'à 100 par texte, les plus fréquentes en premier) et les recalcule après chaque import. Si aucune valeur ne contient le texte, *contient* n'affiche aucun produit.
 
 **Fonctionnement**
