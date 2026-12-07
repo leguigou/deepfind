@@ -25,6 +25,7 @@
   --blur: blur(14px);
   --bar-bg: rgba(23, 10, 54, .88);
   --toggle-off: rgba(255, 255, 255, .22);
+  --option-off: rgba(244, 239, 255, .38);
   --control-border: rgba(255, 255, 255, .35);
   --side-icon: #fff;
   color-scheme: dark;
@@ -55,6 +56,7 @@
   --blur: none;
   --bar-bg: rgba(255, 255, 255, .94);
   --toggle-off: #cfc6e3;
+  --option-off: #a79dbf;
   --control-border: #b3a7d1;
   --side-icon: #000;
   color-scheme: light;
@@ -198,6 +200,8 @@ input[type=checkbox], input[type=radio] { width: auto; display: inline; margin: 
 input[type=file] { padding: 6px; }
 input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: transparent; }
 select option { background: var(--surface-solid); color: var(--text); }
+/* option non sélectionnable (ex. champ du flux déjà utilisé dans le mapping) : grisée */
+select option:disabled { color: var(--option-off); font-style: italic; }
 /* titres de groupe des listes (« Produit », « Attributs ») : lisibles dans les deux thèmes */
 select optgroup { background: var(--surface-solid); color: var(--muted); font-style: normal; font-weight: 700; }
 textarea.code { min-height: 80px; line-height: 1.45; }
