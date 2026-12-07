@@ -862,6 +862,7 @@ CREATE TABLE IF NOT EXISTS alert_recipients (
   email VARCHAR(190) NOT NULL,
   name VARCHAR(120) NOT NULL DEFAULT '',
   events TEXT NOT NULL,
+  format VARCHAR(4) CHARACTER SET ascii NOT NULL DEFAULT 'html',
   active TINYINT(1) NOT NULL DEFAULT 1,
   created_at DATETIME NOT NULL,
   UNIQUE KEY uniq_email (email)

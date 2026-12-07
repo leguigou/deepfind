@@ -17,7 +17,12 @@
 
 ## Destinataires
 
-- **+ Nouveau destinataire** / **Modifier** ouvrent une fenêtre : adresse, nom (facultatif), événements cochés, actif ou en pause.
+- **+ Nouveau destinataire** / **Modifier** ouvrent une fenêtre :
+  - en haut, l'interrupteur **Alertes activées** : désactivé, l'adresse est mise en pause sans être supprimée ;
+  - adresse, nom (facultatif) ;
+  - **Format de l'e-mail** : **HTML** (par défaut : en-tête DeepFind, couleur selon la gravité, tableau des chiffres, bouton vers la bonne page de l'extranet, avec une version texte de secours) ou **Texte brut** (pour une messagerie qui bloque le HTML ou un outil qui lit les alertes) ;
+  - les événements à recevoir (« Prévenir pour »).
+- Le bouton **Tester** d'un destinataire envoie l'e-mail de test dans le format choisi ; une adresse saisie dans « Tester l'envoi » le reçoit en HTML.
 - **Tester l'envoi** (en haut de la page) : saisissez n'importe quelle adresse et cliquez sur **Envoyer un e-mail de test**, sans l'ajouter à la liste. En cas d'échec, la raison s'affiche (serveur injoignable, identifiant refusé…).
 - **Tester** sur une ligne envoie un e-mail de test à ce destinataire : à faire après chaque ajout (vérifiez aussi les courriers indésirables).
 - Préférez une adresse d'équipe (ex. e-commerce@…) à des adresses personnelles : moins de mises à jour quand quelqu'un change de poste. Les adresses saisies sont des données personnelles : ne gardez que les personnes concernées.

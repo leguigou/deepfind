@@ -1897,6 +1897,10 @@ dialog.ci-modal { width: min(1040px, calc(100vw - 32px)); height: calc(100vh - 4
 .al-in .st-num { width: 90px; }
 .al-events { border: 0; padding: 0; margin: 4px 0 8px; display: flex; flex-direction: column; gap: 8px; }
 .al-events legend { font-weight: 600; margin-bottom: 6px; }
+.al-format { border: 0; padding: 0; margin: 4px 0 8px; display: flex; flex-direction: column; gap: 8px; }
+.al-format legend { font-weight: 600; margin-bottom: 6px; }
+.al-active { display: flex; align-items: center; gap: 12px; padding: 10px 12px; margin-bottom: 6px; border: 1px solid var(--border, rgba(255,255,255,.12)); border-radius: 10px; }
+
 
 /* Paramètres : raccourcis vers les autres réglages, 3 cartes de même hauteur */
 .st-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin: 4px 0 22px; }

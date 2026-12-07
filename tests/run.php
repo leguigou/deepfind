@@ -2533,7 +2533,22 @@ if ($base) {
             preg_match('/^Subject: (.*)$/m', $head, $sm);
             $subj = (string) ($sm[1] ?? '');
             $subj = (string) preg_replace_callback('/=\?UTF-8\?B\?([^?]+)\?=/', static fn ($x) => base64_decode($x[1]), $subj);
-            $out[] = ['to' => $m['to'], 'auth' => $m['auth'], 'subject' => trim($subj), 'body' => (string) base64_decode(str_replace(["\r\n", '..'], ['', '.'], $body))];
+            $dec = static fn (string $b) => (string) base64_decode(str_replace(["\r\n", '..'], ['', '.'], $b));
+            $html = null;
+            if (preg_match('/boundary="([^"]+)"/', $head, $bm)) {
+                // multipart/alternative : partie texte puis partie HTML
+                $parts = [];
+                foreach (explode('--' . $bm[1], $body) as $part) {
+                    if (preg_match('~Content-Type: text/(plain|html)~', $part, $tm)) {
+                        $parts[$tm[1]] = $dec(explode("\r\n\r\n", $part, 2)[1] ?? '');
+                    }
+                }
+                $text = $parts['plain'] ?? '';
+                $html = $parts['html'] ?? '';
+            } else {
+                $text = $dec($body);
+            }
+            $out[] = ['to' => $m['to'], 'auth' => $m['auth'], 'subject' => trim($subj), 'body' => $text, 'html' => $html];
         }
         return $out;
     };
@@ -2584,10 +2599,24 @@ if ($base) {
     DeepFind\Db::exec("DELETE FROM bot_events WHERE ip_hash LIKE 'alerttest%'");
     // SMTP injoignable : échec noté, jamais d'exception
     putenv('SMTP_PORT=1');
-    $alFailed = $AL::notify('import_failed', 'test:smtp-down', 'Test', 'Corps');
+    $alFailed = $AL::notify('import_failed', 'test:smtp-down', 'Test', ['lead' => 'Corps']);
     putenv('SMTP_PORT');
     $alErr = (string) DeepFind\Db::value("SELECT error FROM alert_logs WHERE alert_key = 'test:smtp-down' AND status = 'failed'");
     check('alertes : serveur SMTP injoignable → échec noté dans le journal, sans erreur', $alFailed === 'failed' && str_contains($alErr, 'Connexion au serveur SMTP impossible'), $alErr);
+    // format HTML (défaut, avec version texte) ou texte brut selon le destinataire
+    array_map('unlink', glob($smtpDir . '/*.json') ?: []);
+    $alTxtId = $AL::save(['email' => 'texte@example.com', 'name' => '', 'events' => ['import_failed'], 'active' => true, 'format' => 'text'], null);
+    $AL::afterImport(['code' => 'alert_fmt'] + $alSrc, 'full', 'failed', 'Flux <b>introuvable</b>', []);
+    $alFmt = [];
+    foreach ($mails() as $m) {
+        $alFmt[implode(',', $m['to'])] = $m;
+    }
+    $alH = $alFmt['ecommerce@example.com']['html'] ?? '';
+    check('alertes : e-mail HTML mis en forme (avec version texte) ou texte brut selon le destinataire',
+        count($alFmt) === 2 && array_key_exists('html', $alFmt['texte@example.com'] ?? []) && $alFmt['texte@example.com']['html'] === null && str_contains($alFmt['texte@example.com']['body'] ?? '', 'Motif : Flux <b>introuvable</b>')
+        && str_contains($alH, '<table') && str_contains($alH, '>Find</span>') && str_contains($alH, 'Flux &lt;b&gt;introuvable&lt;/b&gt;') && !str_contains($alH, '<b>introuvable')
+        && str_contains($alFmt['ecommerce@example.com']['body'] ?? '', 'Motif : Flux <b>introuvable</b>'), json_encode(array_keys($alFmt)));
+    $AL::delete($alTxtId);
     check('alertes : bouton « Envoyer un e-mail de test » à une adresse saisie', str_contains((string) file_get_contents(dirname(__DIR__) . '/templates/admin/security_alerts.php'), 'name="email" required') && str_contains((string) file_get_contents(dirname(__DIR__) . '/src/Admin/AlertsController.php'), '$_POST[\'email\']'));
     check('alertes : page de l\'extranet et menu', str_contains((string) file_get_contents(dirname(__DIR__) . '/templates/admin/_layout.php'), "'/admin/security/alerts'"));
     $AL::delete($alId);
