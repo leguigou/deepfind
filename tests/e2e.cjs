@@ -353,10 +353,11 @@ fs.mkdirSync(OUT, { recursive: true });
   {
     const k = fs.readFileSync('tests/_tmp/key', 'utf8').trim();
     for (const q of ['palme', 'zzqx introuvable e2e']) {
-      await page.request.get(BASE + '/api/v1/search?key=' + encodeURIComponent(k) + '&lang=fr&q=' + encodeURIComponent(q) + '&sid=e2ejournal' + q.length,
-        { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36' } });
+      await page.request.get(BASE + '/api/v1/search?key=' + encodeURIComponent(k) + '&lang=fr&q=' + encodeURIComponent(q) + '&sid=e2ejournal' + String(q.length).padStart(6, '0'),
+        { headers: { Origin: BASE, 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36' } });
     }
   }
+  await page.waitForTimeout(800); // journal écrit après l'envoi de la réponse
   await page.goto(BASE + '/admin/logs?days=30');
   await page.screenshot({ path: OUT + '/journal-recherches.png', fullPage: false });
   check('journal : navigateur résumé, user-agent complet en infobulle, lignes compactes', (await page.locator('.lg-table tbody td.lg-ua').count()) > 0
