@@ -66,11 +66,11 @@ $maxDay = max(1, ...array_map(static fn ($d) => $d['views'], $daily ?: [['views'
           <select data-f="device"><?php foreach (SiteBanners::DEVICES as $v => $l): ?><option value="<?= e($v) ?>"><?= e($l) ?></option><?php endforeach; ?></select></label>
       </div>
       <?php if (!$slots): ?><p class="muted small">Aucun emplacement nommé pour l'instant : un administrateur peut les créer dans
-        <a href="<?= e(url('/admin/site-banner-slots')) ?>">Paramètres › Emplacements des bannières</a> (bloc et position), pour qu'il suffise ensuite de choisir un nom.</p><?php endif; ?>
+        <a href="<?= e(url('/admin/site-banner-slots')) ?>">Paramètres › Emplacements</a> (bloc et position), pour qu'il suffise ensuite de choisir un nom.</p><?php endif; ?>
       <div class="sb-custom" data-sb-custom hidden>
         <p class="muted small">Le bloc de la page où insérer la bannière, désigné par son <strong>identifiant</strong> (<code>#maincontent</code>) ou sa <strong>classe</strong>
           (<code>.category-view</code>). Pour le trouver : clic droit sur la zone de la page › <em>Inspecter</em>, puis relevez l'attribut <code>id</code> ou <code>class</code>.
-          Pour un bloc utilisé souvent, mieux vaut créer un emplacement nommé dans <a href="<?= e(url('/admin/site-banner-slots')) ?>">Paramètres › Emplacements des bannières</a>.</p>
+          Pour un bloc utilisé souvent, mieux vaut créer un emplacement nommé dans <a href="<?= e(url('/admin/site-banner-slots')) ?>">Paramètres › Emplacements</a>.</p>
         <div class="grid2 ca-grid">
           <label>Sélecteur CSS du bloc
             <input data-f="selector" maxlength="300" placeholder="#deepfind-banniere" spellcheck="false" autocomplete="off"></label>

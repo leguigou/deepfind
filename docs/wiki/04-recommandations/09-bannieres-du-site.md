@@ -16,7 +16,7 @@
 
 ## Emplacements nommés (Paramètres)
 
-**Paramètres › Emplacements des bannières** : l'administrateur nomme les blocs du site une fois pour toutes, pour que le webmaster n'ait qu'à choisir un nom.
+**Paramètres › Emplacements** : l'administrateur nomme les blocs du site une fois pour toutes, pour que le webmaster n'ait qu'à choisir un nom.
 
 - Pour chaque emplacement : **nom** affiché au webmaster (ex. « Haut de la page d'accueil »), **sélecteur CSS** du bloc (ex. `#contentarea`), **position par rapport au bloc** (au début, à la fin, juste avant, juste après, à la place du contenu) et une **aide** facultative (ex. « Accueil, sous le menu »), affichée sous la liste de choix.
 - L'ordre (glisser-déposer) est celui de la liste de choix dans la fiche bannière. Commun à toutes les langues du projet.

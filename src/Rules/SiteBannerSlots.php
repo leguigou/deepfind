@@ -7,7 +7,7 @@ namespace DeepFind\Rules;
 use DeepFind\Db;
 
 /**
- * Emplacements des bannières du site (Paramètres › Emplacements des bannières) : un nom compréhensible
+ * Emplacements des bannières du site (Paramètres › Emplacements) : un nom compréhensible
  * (« Haut de la page d'accueil ») pour un bloc de la page (sélecteur CSS + position), créé par l'administrateur.
  * Le webmaster choisit l'emplacement par son nom dans la fiche d'une bannière, sans connaître le CSS.
  * Les bannières gardent une copie du sélecteur et de la position, mise à jour quand l'emplacement change

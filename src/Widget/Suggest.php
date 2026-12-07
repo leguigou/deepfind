@@ -201,7 +201,9 @@ final class Suggest
     {
         try {
             $req = SearchRequest::fromArray(['q' => '', 'lang' => $lang, 'limit' => 1, 'posts' => '0']);
-            $data = (new SearchService(MeiliClient::search()))->search($req);
+            $svc = new SearchService(MeiliClient::search());
+            $svc->allFacets = true; // l'attribut n'a pas besoin d'être un filtre du layer pour être proposé dans la colonne
+            $data = $svc->search($req);
         } catch (\Throwable $e) {
             error_log('[deepfind] champ vide, valeurs de ' . $code . ' : ' . $e->getMessage());
             return [];
@@ -214,6 +216,46 @@ final class Suggest
             }
         }
         return [];
+    }
+
+    /**
+     * Vérification d'un bloc de la colonne pour l'extranet : ce que le visiteur verra, ou pourquoi le bloc restera caché.
+     * @return array{ok:bool, text:string}|null null = rien à vérifier (dernières recherches, recherches populaires)
+     */
+    public static function sideCheck(string $lang, array $b): ?array
+    {
+        $type = (string) ($b['type'] ?? '');
+        if ($type === 'category' || $type === 'attr') {
+            $labels = Settings::json('attr_labels_' . $lang);
+            if ($type === 'attr' && ($b['code'] ?? '') === '') {
+                return ['ok' => false, 'text' => 'Bloc caché : choisissez l\'attribut.'];
+            }
+            if ($type === 'attr' && !isset($labels[$b['code']])) {
+                return ['ok' => false, 'text' => 'Bloc caché : l\'attribut « ' . $b['code'] . ' » n\'existe plus dans le mapping du flux.'];
+            }
+            if (($b['values'] ?? []) !== []) {
+                return ['ok' => true, 'text' => 'Affiché : ' . count($b['values']) . ' valeur(s) choisie(s).'];
+            }
+            $vals = self::facetValues($lang, $type === 'category' ? 'category' : 'attr.' . $b['code'], (int) ($b['count'] ?? 8));
+            return $vals === []
+                ? ['ok' => false, 'text' => 'Bloc caché : aucune valeur trouvée dans le catalogue' . ($type === 'attr' ? ' pour cet attribut (est-il rempli dans le flux et filtrable ? relancez un import complet après l\'avoir ajouté au mapping).' : '.')]
+                : ['ok' => true, 'text' => 'Affiché : ' . implode(', ', array_slice($vals, 0, 5)) . (count($vals) > 5 ? '…' : '') . '.'];
+        }
+        if ($type === 'posts') {
+            $items = self::latestPosts($lang, (int) ($b['count'] ?? 4), (string) ($b['cat'] ?? ''));
+            if ($items !== []) {
+                return ['ok' => true, 'text' => 'Affiché : ' . implode(' · ', array_map(static fn ($p) => $p['title'], array_slice($items, 0, 3))) . (count($items) > 3 ? '…' : '') . '.'];
+            }
+            try {
+                $res = MeiliClient::search()->multiSearch([['indexUid' => \DeepFind\Config::postIndex($lang), 'q' => '', 'limit' => 0]]);
+                $total = (int) ($res[0]['estimatedTotalHits'] ?? $res[0]['totalHits'] ?? 0);
+            } catch (\Throwable $e) {
+                return ['ok' => false, 'text' => 'Bloc caché : aucun article de blog importé dans cette langue (Catalogues › Flux & mapping, flux des articles).'];
+            }
+            return ['ok' => false, 'text' => $total === 0 ? 'Bloc caché : aucun article de blog importé dans cette langue.'
+                : (($b['cat'] ?? '') !== '' ? 'Bloc caché : aucun article dans la catégorie « ' . $b['cat'] . ' ».' : 'Bloc caché : les articles n\'ont pas d\'adresse utilisable (https://… ou /…) ou pas de titre.')];
+        }
+        return null;
     }
 
     /** Derniers articles publiés (catégorie du blog facultative). @return list<array{title: string, url: string, image: string}> */
@@ -232,7 +274,8 @@ final class Suggest
         $out = [];
         foreach ($res[0]['hits'] ?? [] as $p) {
             $url = (string) ($p['url'] ?? '');
-            if (!preg_match('#^https?://#i', $url) || trim((string) ($p['title'] ?? '')) === '') {
+            // adresse complète, ou relative au site (« /blog/article ») comme dans les résultats de recherche
+            if (!preg_match('#^(https?://|/(?!/))#i', $url) || trim((string) ($p['title'] ?? '')) === '') {
                 continue;
             }
             $img = (string) ($p['image'] ?? '');
