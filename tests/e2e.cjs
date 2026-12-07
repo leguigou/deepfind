@@ -270,7 +270,9 @@ fs.mkdirSync(OUT, { recursive: true });
     await page.click('[data-map-exclude] .ms-toggle');
     await page.locator('[data-map-exclude] .ms-list .ms-item', { hasText: 'C4' }).first().click();
     await page.click('#exclure');
-    await page.click('.sticky-actions button.btn');
+    await Promise.all([page.waitForLoadState('load'), page.click('.sticky-actions button.btn')]);
+    // page rechargée après l'enregistrement : la condition réaffichée (et non celle du formulaire envoyé)
+    await page.waitForSelector('[data-map-exclude] .br-cond', { timeout: 10000 }).catch(() => {});
     const exSaved = await page.locator('[data-map-exclude] .br-cond').count();
     const exText = await page.textContent('[data-map-exclude] .br-cond');
     const exJson = await page.getAttribute('[data-map-exclude]', 'data-exclude');
