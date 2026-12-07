@@ -1920,3 +1920,8 @@ dialog.ci-modal { width: min(1040px, calc(100vw - 32px)); height: calc(100vh - 4
 .st-trio .st-unit { min-width: 0; }
 .al-settings h2 { margin-top: 0; }
 .al-grid { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+
+.al-test { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 14px 0; padding: 16px 20px; }
+.al-test-text { flex: 1 1 320px; display: flex; flex-direction: column; gap: 3px; }
+.al-test input { flex: 0 1 300px; margin: 0; }
+.al-test .btn { white-space: nowrap; }

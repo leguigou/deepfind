@@ -2557,6 +2557,7 @@ if ($base) {
     putenv('SMTP_PORT');
     $alErr = (string) DeepFind\Db::value("SELECT error FROM alert_logs WHERE alert_key = 'test:smtp-down' AND status = 'failed'");
     check('alertes : serveur SMTP injoignable → échec noté dans le journal, sans erreur', $alFailed === 'failed' && str_contains($alErr, 'Connexion au serveur SMTP impossible'), $alErr);
+    check('alertes : bouton « Envoyer un e-mail de test » à une adresse saisie', str_contains((string) file_get_contents(dirname(__DIR__) . '/templates/admin/security_alerts.php'), 'name="email" required') && str_contains((string) file_get_contents(dirname(__DIR__) . '/src/Admin/AlertsController.php'), '$_POST[\'email\']'));
     check('alertes : page de l\'extranet et menu', str_contains((string) file_get_contents(dirname(__DIR__) . '/templates/admin/_layout.php'), "'/admin/security/alerts'"));
     $AL::delete($alId);
     DeepFind\Db::exec('DELETE FROM alert_logs');

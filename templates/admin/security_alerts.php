@@ -15,6 +15,14 @@ $statusLabels = ['sent' => ['Envoyée', 'badge-ok'], 'failed' => ['Échec', 'bad
   <p class="small"><span class="badge badge-ok">Envoi configuré</span> <span class="muted"><?= e($smtp) ?></span></p>
 <?php endif; ?>
 
+<form method="post" action="<?= e(url('/admin/security/alerts/test')) ?>" class="card al-test">
+  <?= csrf_field() ?>
+  <div class="al-test-text"><strong>Tester l'envoi</strong>
+    <small class="muted">Envoie un e-mail d'essai à l'adresse de votre choix, sans l'ajouter à la liste. En cas d'échec, la raison s'affiche (serveur injoignable, identifiant refusé…).</small></div>
+  <input type="email" name="email" required maxlength="190" placeholder="votre.adresse@exemple.fr" aria-label="Adresse de test">
+  <button class="btn"><?= admin_icon('mail') ?> Envoyer un e-mail de test</button>
+</form>
+
 <div class="sbs-bar">
   <button type="button" class="btn" data-dialog-open="al-dialog" data-dialog-heading="Nouveau destinataire"
     data-fill-id="" data-fill-email="" data-fill-name="" data-fill-active="1"
@@ -36,7 +44,7 @@ $statusLabels = ['sent' => ['Envoyée', 'badge-ok'], 'failed' => ['Échec', 'bad
           data-fill-id="<?= (int) $r['id'] ?>" data-fill-email="<?= e($r['email']) ?>" data-fill-name="<?= e($r['name']) ?>" data-fill-active="<?= $r['active'] ? '1' : '0' ?>"
           <?php foreach (Alerts::EVENTS as $k => $_): ?> data-fill-ev_<?= e($k) ?>="<?= in_array($k, $r['events'], true) ? '1' : '0' ?>"<?php endforeach; ?>><?= admin_icon('pencil') ?> Modifier</button>
         <form method="post" action="<?= e(url('/admin/security/alerts/test')) ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $r['id'] ?>">
-          <button class="btn btn-sm btn-light" <?= $smtp === '' ? 'disabled title="Envoi non configuré"' : '' ?>><?= admin_icon('mail') ?> Tester</button></form>
+          <button class="btn btn-sm btn-light" title="Envoyer un e-mail de test à cette adresse"><?= admin_icon('mail') ?> Tester</button></form>
         <form method="post" action="<?= e(url('/admin/security/alerts/delete')) ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $r['id'] ?>">
           <button class="btn btn-sm btn-danger" aria-label="Supprimer" title="Supprimer" data-confirm="Ne plus prévenir « <?= e($r['email']) ?> » ?"><?= admin_icon('trash') ?></button></form>
       </td>
