@@ -95,6 +95,40 @@ foreach (\DeepFind\Rules\CustomResults::fields(\DeepFind\Admin\Auth::lang()) as 
       Les conditions (catégorie, marque, prix, remise, nouveauté…) fonctionnent comme dans les carrousels. Titre modifiable dans Paramètres › Variables (« Nos suggestions »).</small>
   </div>
 
+  <div class="st-focus-block" role="radiogroup" aria-labelledby="st-fq-title">
+    <strong id="st-fq-title">Recherches populaires <small class="muted">(facultatif : boutons au-dessus des produits, ou liste dans la colonne de gauche si ce bloc y est coché)</small></strong>
+    <?php foreach (Suggest::QUERY_MODES as $v => $lbl): ?>
+      <label class="radio-line"><input type="radio" name="widget_focus_queries" value="<?= e($v) ?>" <?= $fqMode === $v ? 'checked' : '' ?>>
+        <span><strong><?= e($lbl) ?></strong>
+        <?php if ($v === 'auto'): ?><small class="muted">— recherches avec des résultats exacts, selon les critères ci-dessous (celles qui ressemblent à une donnée personnelle sont toujours écartées).</small><?php endif; ?>
+        <?php if ($v === 'list'): ?><small class="muted">— vous choisissez les recherches et leur ordre.</small><?php endif; ?></span></label>
+    <?php endforeach; ?>
+    <div class="st-fq-count">
+      <label for="st-fq-count">Nombre affiché</label>
+      <input id="st-fq-count" name="widget_focus_queries_count" value="<?= $fqCount ?>" inputmode="numeric" class="st-num"> <span class="st-unit">max. <?= Suggest::MAX_QUERIES ?></span>
+    </div>
+    <div class="st-fq-auto">
+      <div class="st-fp-row">
+        <label for="st-fq-days">Période</label>
+        <select id="st-fq-days" name="widget_focus_queries_days">
+          <?php foreach (Suggest::PERIODS as $d => $lbl): ?><option value="<?= $d ?>" <?= $fqDays === $d ? 'selected' : '' ?>><?= e($lbl) ?></option><?php endforeach; ?>
+        </select>
+      </div>
+      <div class="st-fp-row">
+        <label for="st-fq-min">Visiteurs différents, au moins</label>
+        <input id="st-fq-min" name="widget_focus_queries_min" value="<?= $fqMin ?>" inputmode="numeric" class="st-num"> <span class="st-unit">min. <?= Suggest::MIN_VISITORS_FLOOR ?></span>
+      </div>
+      <label for="st-fq-exclude">Mots à exclure <small class="muted">(un par ligne : une recherche qui en contient un n'est pas proposée)</small></label>
+      <textarea id="st-fq-exclude" name="widget_focus_queries_exclude" rows="3" placeholder="concurrent&#10;promo&#10;sav"><?= e($fqExclude) ?></textarea>
+      <?php if ($fqMode === 'auto'): ?>
+        <small class="muted st-fq-preview">Aujourd'hui : <?= $fqPreview ? e(implode(' · ', $fqPreview)) : 'aucune recherche ne remplit ces critères pour l\'instant (rien ne s\'affiche).' ?></small>
+      <?php endif; ?>
+    </div>
+    <div class="st-fq-list">
+      <label for="st-fq-list">Recherches à proposer (une par ligne)</label>
+      <textarea id="st-fq-list" name="widget_focus_queries_list" rows="4" placeholder="palmes&#10;masque de plongée&#10;combinaison"><?= e($fqList) ?></textarea>
+    </div>
+  </div>
   <div class="st-focus-block st-fs" data-st-side>
     <strong class="st-focus-label">Colonne de gauche <small class="muted">(facultatif : cochez les blocs à afficher, ordre avec les flèches)</small></strong>
     <?php foreach ($fsSide as $b): $ty = $b['type']; ?>
@@ -135,8 +169,10 @@ foreach (\DeepFind\Rules\CustomResults::fields(\DeepFind\Admin\Auth::lang()) as 
             </div>
           <?php endif; ?>
           <?php if ($ty === 'category' || $ty === 'attr'): ?>
-            <label for="st-fs-values-<?= e($ty) ?>">Valeurs à afficher <small class="muted">(facultatif, une par ligne, dans l'ordre ; écrites comme dans le flux)</small></label>
-            <textarea id="st-fs-values-<?= e($ty) ?>" name="side_values_<?= e($ty) ?>" rows="3"><?= e(implode("\n", $b['values'])) ?></textarea>
+            <div class="st-fs-values">
+              <label for="st-fs-values-<?= e($ty) ?>">Valeurs à afficher <small class="muted">(facultatif, une par ligne, dans l'ordre ; écrites comme dans le flux)</small></label>
+              <textarea id="st-fs-values-<?= e($ty) ?>" name="side_values_<?= e($ty) ?>" rows="3"><?= e(implode("\n", $b['values'])) ?></textarea>
+            </div>
           <?php endif; ?>
           <?php if ($ty === 'posts'): ?>
             <div class="st-fp-row">
@@ -153,40 +189,6 @@ foreach (\DeepFind\Rules\CustomResults::fields(\DeepFind\Admin\Auth::lang()) as 
     <small class="muted">Sur ordinateur, la colonne s'affiche à gauche des produits ; sur mobile, au-dessus. Sans bloc coché : produits seuls, comme avant.</small>
   </div>
 
-  <div class="st-focus-block" role="radiogroup" aria-labelledby="st-fq-title">
-    <strong id="st-fq-title">Recherches populaires <small class="muted">(facultatif : boutons au-dessus des produits, ou liste dans la colonne de gauche si ce bloc y est coché)</small></strong>
-    <?php foreach (Suggest::QUERY_MODES as $v => $lbl): ?>
-      <label class="radio-line"><input type="radio" name="widget_focus_queries" value="<?= e($v) ?>" <?= $fqMode === $v ? 'checked' : '' ?>>
-        <span><strong><?= e($lbl) ?></strong>
-        <?php if ($v === 'auto'): ?><small class="muted">— recherches avec des résultats exacts, selon les critères ci-dessous (celles qui ressemblent à une donnée personnelle sont toujours écartées).</small><?php endif; ?>
-        <?php if ($v === 'list'): ?><small class="muted">— vous choisissez les recherches et leur ordre.</small><?php endif; ?></span></label>
-    <?php endforeach; ?>
-    <div class="st-fq-count">
-      <label for="st-fq-count">Nombre affiché</label>
-      <input id="st-fq-count" name="widget_focus_queries_count" value="<?= $fqCount ?>" inputmode="numeric" class="st-num"> <span class="st-unit">max. <?= Suggest::MAX_QUERIES ?></span>
-    </div>
-    <div class="st-fq-auto">
-      <div class="st-fp-row">
-        <label for="st-fq-days">Période</label>
-        <select id="st-fq-days" name="widget_focus_queries_days">
-          <?php foreach (Suggest::PERIODS as $d => $lbl): ?><option value="<?= $d ?>" <?= $fqDays === $d ? 'selected' : '' ?>><?= e($lbl) ?></option><?php endforeach; ?>
-        </select>
-      </div>
-      <div class="st-fp-row">
-        <label for="st-fq-min">Visiteurs différents, au moins</label>
-        <input id="st-fq-min" name="widget_focus_queries_min" value="<?= $fqMin ?>" inputmode="numeric" class="st-num"> <span class="st-unit">min. <?= Suggest::MIN_VISITORS_FLOOR ?></span>
-      </div>
-      <label for="st-fq-exclude">Mots à exclure <small class="muted">(un par ligne : une recherche qui en contient un n'est pas proposée)</small></label>
-      <textarea id="st-fq-exclude" name="widget_focus_queries_exclude" rows="3" placeholder="concurrent&#10;promo&#10;sav"><?= e($fqExclude) ?></textarea>
-      <?php if ($fqMode === 'auto'): ?>
-        <small class="muted st-fq-preview">Aujourd'hui : <?= $fqPreview ? e(implode(' · ', $fqPreview)) : 'aucune recherche ne remplit ces critères pour l\'instant (rien ne s\'affiche).' ?></small>
-      <?php endif; ?>
-    </div>
-    <div class="st-fq-list">
-      <label for="st-fq-list">Recherches à proposer (une par ligne)</label>
-      <textarea id="st-fq-list" name="widget_focus_queries_list" rows="4" placeholder="palmes&#10;masque de plongée&#10;combinaison"><?= e($fqList) ?></textarea>
-    </div>
-  </div>
 </div>
 <script src="<?= e(asset('/assets/conditions.js')) ?>"></script>
 <script src="<?= e(asset('/assets/focus-setting.js')) ?>"></script>

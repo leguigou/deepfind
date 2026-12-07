@@ -1876,3 +1876,11 @@ dialog.ci-modal { width: min(1040px, calc(100vw - 32px)); height: calc(100vh - 4
 .st-fs-check { display: block; margin-top: 4px; font-weight: 600; }
 .st-fs-ok { color: var(--ok, #15803d); }
 .st-fs-ko { color: var(--warn, #b45309); }
+/* Clic dans le champ vide : options d'un bloc de la colonne sur deux colonnes (titre, attribut, nombre | valeurs) */
+@media (min-width: 1100px) {
+  .st-fs-block:not(.st-fs-off) .st-fs-opts { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 24px; align-items: start; }
+  .st-fs-opts .st-fs-values { grid-column: 2; grid-row: 1 / span 4; }
+}
+.st-fs-values { display: grid; gap: 6px; }
+.st-fs-values label { font-weight: 600; margin: 0; }
+.st-fs-values textarea { max-width: none !important; }
