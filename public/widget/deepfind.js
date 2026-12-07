@@ -673,7 +673,7 @@
     labelDefs = {};
     var css = '';
     // marge autour des libellés (0 = alignés sur le texte de la carte), réglée dans l'extranet
-    if (l && typeof l.inset === 'number' && l.inset >= 0 && l.inset <= 30 && l.inset !== 6) { css += '.df-lbls{padding:' + Math.round(l.inset) + 'px}\n'; }
+    if (l && typeof l.inset === 'number' && l.inset >= 0 && l.inset <= 30 && l.inset !== 6) { css += '.df-lbls.df-lbls{padding:' + Math.round(l.inset) + 'px}\n'; } // double classe : prioritaire sur deepfind.css quel que soit l'ordre de chargement
     if (l && Array.isArray(l.list)) {
       l.list.forEach(function (d) {
         var id = parseInt(d && d.id, 10);

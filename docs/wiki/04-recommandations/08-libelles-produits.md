@@ -65,4 +65,4 @@ Le widget reçoit le **texte, l'emplacement et le style** des libellés actifs, 
 
 ## Aligner les libellés sur le texte
 
-Par défaut, les libellés sont à 6 px du bord de l'image. Dans **Recommandations › Libellés produits**, **Marge autour des libellés** : choisissez **0 px** pour les aligner sur la marque et le nom du produit (ou une autre valeur, jusqu'à 20 px). Le réglage vaut pour tous les libellés du site (widget v55).
+Par défaut, les libellés sont à 6 px du bord de l'image. Dans **Recommandations › Libellés produits**, **Marge autour des libellés** : choisissez **0 px** pour les aligner sur la marque et le nom du produit (ou une autre valeur, jusqu'à 20 px). Le réglage vaut pour tous les libellés du site (widget v56 ou plus récent : vérifiez `?v=` dans le code d'intégration). Si un espace reste, vérifiez le **CSS du libellé** (pas de `margin`) et le thème du site.
