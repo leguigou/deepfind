@@ -182,6 +182,8 @@ final class App
         'GET /admin/security/access' => [SecurityController::class, 'access'],
         'POST /admin/security/access' => [SecurityController::class, 'saveAccess'],
         'GET /admin/security/journal' => [SecurityController::class, 'journal'],
+        'GET /admin/switches' => [SwitchesController::class, 'index'],
+        'POST /admin/switches/toggle' => [SwitchesController::class, 'toggle'],
         'GET /admin/security/alerts' => [AlertsController::class, 'index'],
         'POST /admin/security/alerts/save' => [AlertsController::class, 'save'],
         'POST /admin/security/alerts/delete' => [AlertsController::class, 'delete'],

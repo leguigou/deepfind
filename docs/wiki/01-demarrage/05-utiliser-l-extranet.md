@@ -38,7 +38,8 @@ L'extranet s'utilise depuis `/admin`, avec le jeton `ADMIN_TOKEN`. La connexion 
 |  | [Accès à l'extranet](../securite-et-rgpd/securite) | IP ou plages autorisées à ouvrir l'extranet (vide = toutes), avec garde-fou |
 |  | [Journal de sécurité](../securite-et-rgpd/securite) | Alertes par motif (robots, connexions à l'extranet refusées) et blocages d'IP de la période |
 |  | [Alertes e-mail](../securite-et-rgpd/alertes-e-mail) | Adresses prévenues par e-mail : import en échec ou bloqué, produits désactivés en masse, baisse du catalogue, pic de blocages de sécurité |
-| **Paramètres** | [Moteur de recherche](../exploitation/moteur-de-recherche) | Clic dans le champ vide (recherches populaires, premiers produits du moteur), touche Entrée, bouton « Tout voir », autocomplétion d'origine, photo au survol, réglages des résultats |
+| **Paramètres** | [Interrupteurs](../exploitation/couper-une-fonction-en-urgence) | Couper en urgence une seule fonction sur le site (moteur de recherche, bannières, carrousels, popins…), sans toucher aux autres |
+|  | [Moteur de recherche](../exploitation/moteur-de-recherche) | Clic dans le champ vide (recherches populaires, premiers produits du moteur), touche Entrée, bouton « Tout voir », autocomplétion d'origine, photo au survol, réglages des résultats |
 |  | [Projets](../exploitation/projets) | Production, Test… |
 |  | [Clés](integrer-le-widget) | Clés publiques et domaines autorisés |
 |  | [Intégration](../affichage-du-widget/layers-filtres-et-tris) | Layers, filtres, options de tri, code du site, favori de test |

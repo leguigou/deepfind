@@ -41,6 +41,11 @@ final class DashboardController
         if (in_array(Config::get('APP_SECRET', ''), ['', 'change-me'], true)) {
             $warnings[] = 'APP_SECRET n\'est pas défini : les empreintes d\'IP ne sont pas sécurisées.';
         }
+        $featuresOff = \DeepFind\Features::off();
+        if ($featuresOff !== []) {
+            $warnings[] = 'Fonction(s) coupée(s) sur le site (Paramètres › Interrupteurs) : '
+                . implode(', ', array_map(static fn ($f) => \DeepFind\Features::LIST[$f][0], $featuresOff)) . '.';
+        }
         if (Store::get()->name() === 'mysql') {
             $warnings[] = 'Compteurs anti-robots stockés en MySQL (APCu/Redis indisponible) : fonctionnel mais moins rapide.';
         }

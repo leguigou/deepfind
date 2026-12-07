@@ -45,6 +45,7 @@ $navGroups = [
         'alerts' => ['/admin/security/alerts', 'Alertes e-mail', 'mail'],
     ]],
     'administration' => ['Paramètres', 'settings', [
+        'switches' => ['/admin/switches', 'Interrupteurs', 'adjustments'],
         'search_engine' => ['/admin/search-engine', 'Moteur de recherche', 'search'],
         'projects' => ['/admin/projects', 'Projets', 'folder'],
         'keys' => ['/admin/keys', 'Clés', 'key'],

@@ -1925,3 +1925,11 @@ dialog.ci-modal { width: min(1040px, calc(100vw - 32px)); height: calc(100vh - 4
 .al-test-text { flex: 1 1 320px; display: flex; flex-direction: column; gap: 3px; }
 .al-test input { flex: 0 1 300px; margin: 0; }
 .al-test .btn { white-space: nowrap; }
+
+/* Paramètres › Interrupteurs */
+.sw-list { display: grid; gap: 12px; margin: 16px 0; }
+.sw-item { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin: 0 !important; padding: 16px 20px; }
+.sw-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.sw-text strong { font-size: 15px; }
+.sw-item.sw-off { border-color: var(--danger, #e5484d); }
+.sw-item .btn { flex: none; min-width: 110px; }

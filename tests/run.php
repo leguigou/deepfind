@@ -431,6 +431,32 @@ if ($base) {
         && $WC::verify($key, substr($vt, 0, -1) . (str_ends_with($vt, 'a') ? 'b' : 'a'), $t0) === 'invalid'
         && $WC::verify($key, $vt, $t0 + $WC::TTL + 1) === 'invalid' && $WC::verify($key, $vt, $t0 - 3600) === 'invalid'
         && $WC::verify('autre-cle', $vt, $t0) === 'invalid' && $WC::verify($key, 'abc.def', $t0) === 'invalid');
+    // Interrupteurs (Paramètres › Interrupteurs) : chaque fonction se coupe seule
+    $FT = DeepFind\Features::class;
+    [, $swOn] = $get("/api/v1/config?key=$key&lang=fr");
+    $FT::set('search', false);
+    [, $swCfg] = $get("/api/v1/config?key=$key&lang=fr");
+    [$swC, $swD] = $get("/api/v1/search?key=$key&q=combinaison&limit=1");
+    [, $swSg] = $get("/api/v1/suggest?key=$key&lang=fr");
+    $swOff1 = $FT::off();
+    $FT::set('search', true);
+    $FT::set('carousels', false);
+    $FT::set('site_banners', false);
+    $FT::set('popins', false);
+    $FT::set('labels', false);
+    [, $swCfg2] = $get("/api/v1/config?key=$key&lang=fr");
+    [$swCc, $swCd] = $get("/api/v1/carousels?key=$key&lang=fr&page=/");
+    [$swC2] = $get("/api/v1/search?key=$key&q=combinaison&limit=1");
+    foreach (array_keys($FT::LIST) as $swF) {
+        $FT::set($swF, true);
+    }
+    check('interrupteurs : moteur de recherche coupé seul (config search=false, champ vide vide, recherche 403 search_disabled)',
+        ($swOn['search'] ?? null) === true && ($swCfg['search'] ?? null) === false && ($swCfg['focus'] ?? null) === false && ($swCfg['enabled'] ?? null) === true
+        && $swC === 403 && ($swD['error'] ?? '') === 'search_disabled' && ($swSg['products'] ?? null) === [] && $swOff1 === ['search'], json_encode([$swC, $swD]));
+    check('interrupteurs : carrousels, bannières du site, popins et libellés coupés sans toucher à la recherche',
+        ($swCfg2['search'] ?? null) === true && ($swCfg2['carousels'] ?? null) === false && ($swCfg2['site_banners'] ?? null) === []
+        && ($swCfg2['popins'] ?? null) === [] && ($swCfg2['labels'] ?? null) === false && $swCc === 200 && ($swCd['carousels'] ?? null) === [] && $swC2 === 200
+        && $FT::off() === [], json_encode([$swCc, $swC2]));
     [$c, $cfgW] = $get("/api/v1/config?key=$key&lang=fr");
     $vtLive = (string) ($cfgW['vt'] ?? '');
     check('contrôle du widget : jeton dans la configuration', $c === 200 && $WC::verify($key, $vtLive) === 'valid');
