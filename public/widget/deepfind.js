@@ -2413,23 +2413,44 @@
       if (!box) { return; }
       whenBannerReady(box, function () { insertSiteBanner(b, target, box); });
     };
-    var insertSiteBanner = function (b2, target, box) {
-      if (!target.isConnected || document.querySelector('[data-df-site-banner="' + b.id + '"]')) {
-        target = find();
-        if (!target || document.querySelector('[data-df-site-banner="' + b.id + '"]')) { return; }
-      }
+    var attach = function (target, box) {
       var mode = { append: 1, prepend: 1, before: 1, after: 1, replace: 1 }[b.insert] ? b.insert : 'prepend';
       // bannière précédente au même emplacement : la suivante se place juste après (ordre de la liste)
       var marks = target.__dfSiteBanners || (target.__dfSiteBanners = {});
       var prev = marks[mode];
-      if (prev && prev.parentNode) { prev.parentNode.insertBefore(box, prev.nextSibling); }
+      if (prev && prev !== box && prev.parentNode) { prev.parentNode.insertBefore(box, prev.nextSibling); }
       else if (mode === 'before') { target.parentNode.insertBefore(box, target); }
       else if (mode === 'after') { target.parentNode.insertBefore(box, target.nextSibling); }
       else if (mode === 'prepend') { target.insertBefore(box, target.firstChild); }
       else if (mode === 'replace') { target.textContent = ''; target.appendChild(box); }
       else { target.appendChild(box); }
       marks[mode] = box;
+    };
+    var insertSiteBanner = function (b2, target, box) {
+      if (!target.isConnected || document.querySelector('[data-df-site-banner="' + b.id + '"]')) {
+        target = find();
+        if (!target || document.querySelector('[data-df-site-banner="' + b.id + '"]')) { return; }
+      }
+      attach(target, box);
       watchSiteBanner(b2, box);
+      keepSiteBanner(box);
+    };
+    // Thèmes qui reconstruisent le bloc après le chargement (le HTML est recopié : la bannière disparaît, puis une copie
+    // revient sans image chargée, d'où un clignotement). Pendant 15 s, la bannière d'origine (image déjà chargée) est remise
+    // aussitôt à sa place ou à la place de la copie, avant que le navigateur n'affiche la page modifiée.
+    var keepSiteBanner = function (box) {
+      if (!window.MutationObserver) { return; }
+      var tries = 0;
+      var guard = new MutationObserver(function () {
+        if (box.isConnected) { return; }
+        if (++tries > 20) { guard.disconnect(); return; }
+        var copy = document.querySelector('[data-df-site-banner="' + b.id + '"]');
+        if (copy) { copy.parentNode.replaceChild(box, copy); return; }
+        var t = find();
+        if (t) { attach(t, box); }
+      });
+      guard.observe(document.body, { childList: true, subtree: true });
+      setTimeout(function () { guard.disconnect(); }, 15000);
     };
     var target = find();
     if (target) { put(target); return; }
