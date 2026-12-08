@@ -103,7 +103,8 @@ final class Popins
             }
         }
         $store->set($key, $list, 300);
-        return $list;
+        // produits des gabarits « Produit » : données à jour (cache 60 s), popin retirée si un produit est introuvable ou en rupture
+        return PopinProducts::attach($lang, $list);
     }
 
     public static function payload(array $p): array
@@ -116,7 +117,7 @@ final class Popins
             'placement' => $p['placement'], 'max_width' => $p['max_width'], 'min_height' => $p['min_height'], 'mode' => $p['mode'],
         ];
         return $out + ($p['mode'] === 'code'
-            ? ['html' => $p['html']]
+            ? ['html' => $p['html'], 'skus' => PopinProducts::skus((string) $p['html'])]
             : ['desktop' => $p['image_desktop'], 'mobile' => $p['image_mobile'] ?: $p['image_desktop'], 'alt' => $p['alt'], 'link' => $p['link_url'], 'new_window' => $p['new_window']]);
     }
 

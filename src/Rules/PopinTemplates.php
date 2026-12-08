@@ -264,6 +264,62 @@ final class PopinTemplates
                 . '<p class="df-pp1-legal">Offre valable en France métropolitaine. Conditions sur le site.</p>'
                 . '</div>',
         ],
+        'pcard1' => [
+            'name' => 'Produit · fiche avec prix', 'group' => 'one', 'max_width' => 440, 'min_height' => 0,
+            'description' => 'Fiche d\'un produit du catalogue : photo, marque, nom, prix (et prix barré), stock et note, remplis avec les données du dernier import. Saisissez la référence en bas.',
+            'html' => '<div class="df-pp1"><div class="df-pf">'
+                . '<p class="df-pp1-kicker">Notre sélection</p>'
+                . '<div class="df-pf-media"><img class="df-pf-img" src="/widget/df-product.svg" alt="Photo du produit"><span class="df-pf-discount">-20%</span></div>'
+                . '<p class="df-pf-brand">Marque</p>'
+                . '<h3 class="df-pf-name">Nom du produit</h3>'
+                . '<p class="df-pf-prices"><span class="df-pf-price">39,90 €</span> <span class="df-pf-old">49,90 €</span></p>'
+                . '<p class="df-pf-meta"><span class="df-pf-stock">En stock</span> <span class="df-pf-rating">★ 4,5 / 5 (12)</span></p>'
+                . '<p class="df-pp1-cta-wrap"><a class="df-btn df-pp1-cta df-pf-link" href="#" style="background: #1069f9;">Voir le produit</a></p>'
+                . '<p class="df-pf-ref df-pf-sku">VOTRE-REF</p>'
+                . '</div></div>',
+        ],
+        'ppromo1' => [
+            'name' => 'Produit en promotion · code promo', 'group' => 'one', 'max_width' => 480, 'min_height' => 0,
+            'description' => 'Un produit du catalogue avec son prix à jour et sa remise, plus un bouton « Afficher le code promo ». Saisissez la référence en bas.',
+            'html' => '<div class="df-pp1"><div class="df-pf">'
+                . '<span class="df-pp1-tag" style="background: #e4003a;">Offre spéciale</span>'
+                . '<div class="df-pf-media"><img class="df-pf-img" src="/widget/df-product.svg" alt="Photo du produit"><span class="df-pf-discount">-20%</span></div>'
+                . '<h3 class="df-pf-name">Nom du produit</h3>'
+                . '<p class="df-pf-prices"><span class="df-pf-price">39,90 €</span> <span class="df-pf-old">49,90 €</span></p>'
+                . '<div class="df-pp1-code"><span class="df-pp1-code-label">Encore moins cher avec le code</span>'
+                . '<button class="df-code-btn" data-df-code="PRODUIT10" type="button">Afficher le code promo</button></div>'
+                . '<p class="df-pp1-cta-wrap"><a class="df-btn df-pp1-cta df-pf-link" href="#" style="background: #e4003a;">J\'en profite</a></p>'
+                . '<p class="df-pp1-legal">Code valable jusqu\'au JJ/MM inclus sur ce produit. Non cumulable.</p>'
+                . '<p class="df-pf-ref df-pf-sku">VOTRE-REF</p>'
+                . '</div></div>',
+        ],
+        'pcompact1' => [
+            'name' => 'Produit · format compact', 'group' => 'one', 'max_width' => 420, 'min_height' => 0,
+            'description' => 'Petit encart (idéal en bas d\'écran) : photo à gauche ; nom, prix à jour et bouton à droite. Saisissez la référence en bas.',
+            'html' => '<div class="df-pp1"><div class="df-pf df-pf-row">'
+                . '<div class="df-pf-media"><img class="df-pf-img" src="/widget/df-product.svg" alt="Photo du produit"></div>'
+                . '<div><p class="df-pf-brand">Marque</p>'
+                . '<h3 class="df-pf-name">Nom du produit</h3>'
+                . '<p class="df-pf-prices"><span class="df-pf-price">39,90 €</span> <span class="df-pf-old">49,90 €</span></p>'
+                . '<p class="df-pp1-cta-wrap"><a class="df-btn df-pp1-cta df-pf-link" href="#" style="background: #111827;">Voir le produit</a></p>'
+                . '<p class="df-pf-ref df-pf-sku">VOTRE-REF</p></div>'
+                . '</div></div>',
+        ],
+        'pnew1' => [
+            'name' => 'Nouveauté produit · avis clients', 'group' => 'one', 'max_width' => 460, 'min_height' => 0,
+            'description' => 'Un produit mis en avant avec sa note et ses avis, son prix et son stock à jour, un bouton vers sa page et un lien de recherche. Saisissez la référence en bas.',
+            'html' => '<div class="df-pp1"><div class="df-pf">'
+                . '<p class="df-pp1-kicker">Vous allez l\'adorer</p>'
+                . '<div class="df-pf-media"><img class="df-pf-img" src="/widget/df-product.svg" alt="Photo du produit"><span class="df-pf-new">Nouveau</span></div>'
+                . '<p class="df-pf-brand">Marque</p>'
+                . '<h3 class="df-pf-name">Nom du produit</h3>'
+                . '<p class="df-pf-meta"><span class="df-pf-rating">★ 4,5 / 5 (12)</span> <span class="df-pf-stock">En stock</span></p>'
+                . '<p class="df-pf-prices"><span class="df-pf-price">39,90 €</span> <span class="df-pf-old">49,90 €</span></p>'
+                . '<p class="df-pp1-cta-wrap"><a class="df-btn df-pp1-cta df-pf-link" href="#" style="background: #7c3aed;">Découvrir</a></p>'
+                . '<p class="df-pp1-legal">Ou <a class="df-pp-link" href="#" data-df-search="nouveautés">voir toutes les nouveautés</a></p>'
+                . '<p class="df-pf-ref df-pf-sku">VOTRE-REF</p>'
+                . '</div></div>',
+        ],
     ];
 
     /** Gabarits enregistrés du projet, par nom. @return list<array> */

@@ -489,6 +489,30 @@ html.df-lock { overflow: hidden; }
 .df-pp1 a.df-pp1-chip { display: inline-block; padding: 10px 16px; border: 1px solid #d5dae3; border-radius: 999px; background: #f3f6fb; color: #1d2433; font-weight: 700;
   text-decoration: none; }
 .df-pp1 .df-pp1-legal { margin: 0; color: #6b7280; font-size: 11.5px; line-height: 1.35; }
+/* Gabarits « Produit » (<div class="df-pf">) : champs remplis par le widget avec les données du flux */
+.df-pf { position: relative; }
+.df-pf .df-pf-media { position: relative; margin: 0 0 14px; }
+.df-pf img.df-pf-img { display: block; width: 100%; max-height: 260px; margin: 0 auto; object-fit: contain; border-radius: 8px; }
+.df-pf .df-pf-discount, .df-pf .df-pf-new { display: inline-block; padding: 4px 9px; border-radius: 4px; background: #e4003a; color: #fff; font-size: 13px; font-weight: 800; }
+.df-pf .df-pf-new { background: #1069f9; }
+.df-pf .df-pf-media .df-pf-discount, .df-pf .df-pf-media .df-pf-new { position: absolute; top: 8px; left: 8px; }
+.df-pf .df-pf-brand { margin: 0 0 4px; color: #6b7280; font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.df-pf .df-pf-name { margin: 0 0 8px; font-size: 1.25em; line-height: 1.2; }
+.df-pf .df-pf-prices { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 4px 10px; margin: 0 0 8px; }
+.df-pf .df-pf-price { font-size: 1.6em; font-weight: 800; color: #111827; }
+.df-pf .df-pf-old { color: #6b7280; text-decoration: line-through; }
+.df-pf .df-pf-meta { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; margin: 0 0 14px; color: #4b5563; font-size: 13px; }
+.df-pf .df-pf-stock { color: #15803d; font-weight: 700; }
+.df-pf .df-pf-rating { color: #b45309; font-weight: 700; }
+.df-pf .df-pf-ref { margin: 8px 0 0; color: #9ca3af; font-size: 11px; }
+.df-pf .df-pf-ref::before { content: "Réf. "; }
+/* format compact : image à gauche, informations à droite (popin en bas d'écran) */
+.df-pf.df-pf-row { display: grid; grid-template-columns: 120px 1fr; gap: 14px; align-items: center; text-align: left; }
+.df-pf.df-pf-row .df-pf-media { margin: 0; }
+.df-pf.df-pf-row .df-pf-prices, .df-pf.df-pf-row .df-pf-meta { justify-content: flex-start; }
+.df-pf.df-pf-row .df-pf-name { font-size: 1.05em; }
+.df-pf.df-pf-row .df-pf-price { font-size: 1.3em; }
+.df-pf.df-pf-row a.df-pp1-cta { min-width: 0; padding: 10px 16px; }
 /* Gabarits : boutons de recherche rapide dans 2 colonnes (alignés à gauche), liste à coches, lien secondaire */
 .df-pp2 .df-pp1-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
 .df-pp2 a.df-pp1-chip { display: inline-block; padding: 8px 14px; border: 1px solid #d5dae3; border-radius: 999px; background: #f3f6fb; color: #1d2433; font-size: 13px;

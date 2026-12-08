@@ -22,6 +22,15 @@ Un **gabarit** est un contenu de popin prêt à l'emploi (mise en page, textes e
 - Sur chaque carte : **Créer une popin** (nouvelle popin avec ce contenu et sa largeur conseillée), **Aperçu** (taille réelle ; clic sur la vignette aussi), **Modifier** et **Supprimer** (vos gabarits), **Copier pour modifier** / **Dupliquer** (copie dans « Mes gabarits »).
 - **+ Nouveau gabarit** : nom, largeur conseillée, hauteur minimale et contenu (même éditeur que les popins, avec le bouton « Gabarits » pour partir d'un gabarit existant).
 
+### Gabarits « Produit » : prix toujours à jour
+
+Quatre gabarits (*Contenu unique*) présentent **un produit du catalogue** : **Produit · fiche avec prix**, **Produit en promotion · code promo**, **Produit · format compact** (idéal en bas d'écran) et **Nouveauté produit · avis clients**.
+- Remplacez **VOTRE-REF** (en bas, après « Réf. ») par la **référence (SKU)** du produit, ou celle d'une de ses déclinaisons (majuscules ou minuscules ; « Réf. » tapé devant est ignoré).
+- Sur le site, la photo, la marque, le nom, le **prix**, le prix barré, la remise, le stock, la note et le lien du bouton sont remplis avec les données du produit **telles qu'elles sont dans le dernier import du flux** : si le prix change dans le flux, la popin affiche le nouveau prix (au plus une minute après l'import). Dans l'éditeur, ces champs montrent des valeurs d'exemple ; l'**aperçu direct** montre le vrai produit.
+- **Produit introuvable, masqué ou en rupture de stock** : la popin **ne s'affiche pas** (un avertissement le signale à l'enregistrement et dans l'aperçu). Elle réapparaît d'elle-même quand le produit redevient vendable.
+- Les textes autour (accroche, bouton, code promo, mentions) restent les vôtres ; un seul produit par bloc, 4 blocs au plus par popin.
+- Technique : bloc `div.df-pf` ; référence `.df-pf-sku` (paragraphe `p.df-pf-ref.df-pf-sku`, « Réf. » ajouté par la feuille de style) ; champs `.df-pf-name`, `.df-pf-brand`, `.df-pf-price`, `.df-pf-old`, `.df-pf-discount`, `.df-pf-new`, `.df-pf-stock`, `.df-pf-rating`, `img.df-pf-img`, `a.df-pf-link` (champ vide pour ce produit : retiré) ; format compact `df-pf df-pf-row` (`?v=56`).
+
 Dans l'éditeur d'une popin, le bouton **Gabarits** de la barre ouvre la liste (vignettes) : un clic **insère** le gabarit (il remplace le contenu, après confirmation) et reprend sa largeur et sa hauteur conseillées. En bas du panneau, **Enregistrer comme gabarit** garde le contenu actuel sous le nom choisi (même nom qu'un gabarit existant : remplacement après confirmation).
 
 Modifier ou supprimer un gabarit **ne change pas les popins déjà créées** avec lui : le contenu y a été recopié. Les gabarits sont nettoyés comme les popins (scripts, événements, liens non sûrs retirés).

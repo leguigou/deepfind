@@ -2103,6 +2103,21 @@ if ($base) {
         && count(array_filter($PT::BUILTIN, static fn ($b) => $b['group'] === 'two')) >= 3 && count(array_filter($PT::BUILTIN, static fn ($b) => $b['group'] === 'one')) >= 3
         && str_contains($PT::BUILTIN['search1']['html'], 'data-df-search=') && str_contains($PT::BUILTIN['promo1']['html'], 'data-df-code=')
         && str_contains($PT::BUILTIN['promo2r']['html'], 'df-pp2-rev'));
+    // Gabarits « Produit » : référence saisie dans .df-pf-sku, données du produit (dernier import) jointes pour le widget
+    $PPR = DeepFind\Rules\PopinProducts::class;
+    $ppHtml = str_replace('VOTRE-REF', 'c4-predator-40-41', $PT::BUILTIN['pcard1']['html']);
+    $ppFound = $PPR::lookup('fr', $PPR::skus($ppHtml));
+    $ppList = $PPR::attach('fr', [
+        ['id' => 1, 'html' => $ppHtml, 'skus' => $PPR::skus($ppHtml)],
+        ['id' => 2, 'html' => 'x', 'skus' => ['REF-INCONNUE-ZZ']],
+        ['id' => 3, 'html' => '<p>sans produit</p>', 'skus' => []],
+    ]);
+    check('popin produit : référence lue (variante acceptée), prix et nom du flux joints, popin à produit introuvable retirée',
+        $PPR::skus($ppHtml) === ['C4-PREDATOR-40-41'] && ($ppFound['C4-PREDATOR-40-41']['sku'] ?? '') === 'C4-PREDATOR'
+        && isset($ppFound['C4-PREDATOR-40-41']['final_price'], $ppFound['C4-PREDATOR-40-41']['name']) && !isset($ppFound['C4-PREDATOR-40-41']['margin_rate'])
+        && array_column($ppList, 'id') === [1, 3] && isset($ppList[0]['products']['C4-PREDATOR-40-41']) && !isset($ppList[0]['skus']) && !isset($ppList[1]['products'])
+        && $PPR::skus('<div class="df-pf"><span class="df-pf-sku">a</span><span class="df-pf-sku">Réf. : A</span><span class="df-pf-sku"> </span><p class="df-pf-sku">ref b-2</p><b class="df-pf-sku">REF-9</b></div>') === ['A', 'B-2', 'REF-9'],
+        json_encode([$PPR::skus($ppHtml), array_column($ppList, 'id')]));
     [$ptBad, $ptErr] = $PT::sanitize(['name' => '  ', 'html' => '<script>x()</script>']);
     [$ptA] = $PT::sanitize(['name' => "  Soldes   hiver ", 'html' => '<p onclick="x()">Texte</p><script>y()</script><button data-df-code="AB12">Code</button>', 'max_width' => '50', 'min_height' => '9000']);
     check('gabarits : nom et contenu obligatoires, HTML nettoyé, dimensions bornées', $ptBad === null && count($ptErr) === 2
