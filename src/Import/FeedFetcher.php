@@ -119,6 +119,25 @@ final class FeedFetcher
         ];
     }
 
+    /**
+     * Adresse « sans cache » : ajoute un paramètre variable (_df=<horodatage><aléa>) pour que le cache du site, d'un CDN ou d'un proxy
+     * ne renvoie pas une ancienne version du flux. Désactivable (FEED_NO_CACHE_PARAM=0). Jamais ajouté sur une adresse signée
+     * (lien temporaire S3, Azure, Google Cloud… : la signature ne serait plus valide).
+     */
+    public static function noCache(string $url): string
+    {
+        if (!Config::bool('FEED_NO_CACHE_PARAM', true) || !preg_match('#^https?://#i', $url)
+            || preg_match('/[?&](x-amz-signature|x-goog-signature|signature|sig|se|expires|token)=/i', $url)) {
+            return $url;
+        }
+        $hash = '';
+        if (($p = strpos($url, '#')) !== false) {
+            $hash = substr($url, $p);
+            $url = substr($url, 0, $p);
+        }
+        return $url . (str_contains($url, '?') ? '&' : '?') . '_df=' . time() . bin2hex(random_bytes(3)) . $hash;
+    }
+
     /** Options cURL communes : redirections limitées, http(s) seulement, identifiants (Basic ou Digest, négociés). */
     private static function curlOptions(array $access): array
     {
@@ -127,7 +146,8 @@ final class FeedFetcher
             CURLOPT_MAXREDIRS => 3,
             CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
             CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
-            CURLOPT_HTTPHEADER => $access['headers'],
+            // en-têtes anti-cache (cache du site, CDN, proxy) ; les en-têtes saisis sur la source restent prioritaires
+            CURLOPT_HTTPHEADER => array_merge(['Cache-Control: no-cache', 'Pragma: no-cache'], $access['headers']),
             CURLOPT_USERAGENT => 'DeepFind-Importer/1.0',
             CURLOPT_ENCODING => '',
         ];
@@ -147,7 +167,7 @@ final class FeedFetcher
         if ($fh === false) {
             throw new \RuntimeException('Impossible d\'écrire ' . $tmp);
         }
-        $ch = curl_init($url);
+        $ch = curl_init(self::noCache($url));
         curl_setopt_array($ch, self::curlOptions($access) + [
             CURLOPT_FILE => $fh,
             CURLOPT_CONNECTTIMEOUT => 20,
@@ -201,7 +221,8 @@ final class FeedFetcher
         $statuses = [];
         $headers = [];
         $body = '';
-        $ch = curl_init($url);
+        $asked = self::noCache($url);
+        $ch = curl_init($asked);
         curl_setopt_array($ch, self::curlOptions($access) + [
             CURLOPT_RANGE => '0-4095',
             CURLOPT_CONNECTTIMEOUT => 10,
@@ -238,7 +259,7 @@ final class FeedFetcher
                 'message' => 'Serveur injoignable : ' . ($errno === CURLE_OPERATION_TIMEDOUT ? 'délai dépassé (20 s)' : $err) . '.'];
         }
         $details = ['Réponse en ' . $ms . ' ms'];
-        if ($finalUrl !== '' && $finalUrl !== $url) {
+        if ($finalUrl !== '' && $finalUrl !== $asked) {
             $details[] = 'Redirigé vers ' . $finalUrl;
         }
         if (in_array($code, [200, 206], true)) {

@@ -347,6 +347,13 @@ $fsCache = DeepFind\Import\FeedFetcher::cachePath('zz_struct_test', 'full');
 file_put_contents($fsCache, '<a/>');
 $fsRef = new ReflectionMethod(DeepFind\Import\FeedFetcher::class, 'origin');
 file_put_contents($fsCache . '.src', $fsRef->invoke(null, $fsSrc, 'full'));
+$nc1 = DeepFind\Import\FeedFetcher::noCache('https://exemple.test/flux.xml');
+$nc2 = DeepFind\Import\FeedFetcher::noCache('https://exemple.test/flux.php?lang=fr#x');
+check('flux : paramètre anti-cache ajouté (aléatoire), sauf adresse signée ou fichier local',
+    preg_match('#^https://exemple\.test/flux\.xml\?_df=\d+[0-9a-f]{6}$#', $nc1) === 1 && $nc1 !== DeepFind\Import\FeedFetcher::noCache('https://exemple.test/flux.xml')
+    && preg_match('#^https://exemple\.test/flux\.php\?lang=fr&_df=\w+\#x$#', $nc2) === 1
+    && DeepFind\Import\FeedFetcher::noCache('https://b.s3.amazonaws.com/f.xml?X-Amz-Signature=abc') === 'https://b.s3.amazonaws.com/f.xml?X-Amz-Signature=abc'
+    && DeepFind\Import\FeedFetcher::noCache('samples/products_fr.xml') === 'samples/products_fr.xml', $nc1 . ' ' . $nc2);
 check('cache du flux réutilisé seulement pour la même adresse', DeepFind\Import\FeedFetcher::cacheMatches($fsSrc, 'full')
     && !DeepFind\Import\FeedFetcher::cacheMatches(['url' => 'https://exemple.test/b.xml'] + $fsSrc, 'full'));
 DeepFind\Import\FeedFetcher::forget('zz_struct_test');
@@ -1794,7 +1801,7 @@ if ($base) {
     $FF = DeepFind\Import\FeedFetcher::class;
     $fb = 'http://127.0.0.1:7797';
     $rOpen = $FF::check([], "$fb/open/feed.xml");
-    check('flux : test de connexion, fichier libre (HTTP 200, XML, taille)', $rOpen['ok'] && $rOpen['status'] === 200 && !$rOpen['protected']
+    check('flux : test de connexion, fichier libre (HTTP 200, XML, taille)', $rOpen['ok'] && $rOpen['status'] === 200 && !$rOpen['protected'] && !str_contains(implode(' ', $rOpen['details']), 'Redirigé')
         && in_array('Contenu : XML.', $rOpen['details'], true) && (bool) preg_grep('/^Taille : /', $rOpen['details']), json_encode($rOpen));
     $rNoPw = $FF::check([], "$fb/protected/feed.xml");
     check('flux : protégé sans identifiants → 401 expliqué', !$rNoPw['ok'] && $rNoPw['status'] === 401 && $rNoPw['protected'] && str_contains($rNoPw['message'], 'renseignez'), json_encode($rNoPw));
