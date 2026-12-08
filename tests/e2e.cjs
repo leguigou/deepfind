@@ -1386,7 +1386,7 @@ fs.mkdirSync(OUT, { recursive: true });
   const ptChips = await ptDlg.locator('.df-pp1 a.df-pp1-chip[data-df-search]').count();
   await page.screenshot({ path: OUT + '/popin-gabarits-apercu.png' });
   await ptDlg.locator('.modal-foot [data-dialog-close]').click();
-  check('gabarits : 12 gabarits fournis (2 colonnes, contenu unique), aperçu à la taille réelle', ptCards === 12 && ptChips === 4
+  check('gabarits : 16 gabarits fournis (2 colonnes, contenu unique), aperçu à la taille réelle', ptCards === 16 && ptChips === 4
     && (await page.textContent('body')).includes('Aucun gabarit enregistré'), ptCards + ' / ' + ptChips);
   await page.screenshot({ path: OUT + '/popin-gabarits.png', fullPage: true });
   await page.click('[data-template-card="b:product2"] a[href*="template="]');
