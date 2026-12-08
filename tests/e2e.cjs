@@ -1482,6 +1482,41 @@ fs.mkdirSync(OUT, { recursive: true });
     await Promise.all([page.waitForNavigation(), confirmModal()]);
   }
 
+  // Gabarit « Produit » : choix du produit dans l'éditeur (recherche dans le catalogue, SKU enfant)
+  await page.goto(BASE + '/admin/popins/edit');
+  await page.fill('[data-f=name]', 'Popin choix produit');
+  await page.selectOption('[data-f=mode]', 'code');
+  await page.click('.wy-btn-tpl');
+  await page.click('.wy-tpl [data-wy-tpl="b:pcompact1"]');
+  await page.waitForSelector('.wy-pf-pop:not([hidden]) [data-pf-search]');
+  const pkFocused = await page.evaluate(() => document.activeElement && document.activeElement.hasAttribute('data-pf-search'));
+  await page.fill('[data-pf-search]', 'predator');
+  await page.waitForSelector('.wy-pf-item');
+  await page.screenshot({ path: OUT + '/pick-list.png' });
+  const pkFirst = await page.textContent('.wy-pf-item');
+  await page.click('.wy-pf-item >> nth=0');
+  const pkEd = await page.evaluate(() => { const b = document.querySelector('.wy-area .df-pf'); return { sku: b.querySelector('.df-pf-sku').textContent, name: b.querySelector('.df-pf-name').textContent,
+    price: b.querySelector('.df-pf-price').textContent, img: b.querySelector('img.df-pf-img').getAttribute('src'), href: b.querySelector('a.df-pf-link').getAttribute('href'), closed: document.querySelector('.wy-pf-pop').hidden }; });
+  check('choix du produit : panneau ouvert à l\'insertion (recherche active), produit choisi → référence et aperçu remplis', pkFocused && pkEd.sku === 'C4-PREDATOR' && /Predator/.test(pkEd.name)
+    && /378,99/.test(pkEd.price) && /palme\.svg/.test(pkEd.img) && /c4-predator/.test(pkEd.href) && pkEd.closed, JSON.stringify([pkFirst, pkEd]));
+  await page.screenshot({ path: OUT + '/pick-done.png' });
+  // changer : clic sur la référence, SKU enfant
+  await page.click('.wy-area .df-pf-sku');
+  await page.waitForSelector('.wy-pf-pop:not([hidden])');
+  await page.fill('[data-pf-search]', 'c4-predator-40-41');
+  await page.waitForSelector('.wy-pf-item[data-pf-ref="C4-PREDATOR-40-41"]');
+  await page.keyboard.press('Enter');
+  const pkSku2 = await page.textContent('.wy-area .df-pf-sku');
+  const pkHtml = await page.inputValue('[data-f=html]');
+  check('choix du produit : clic sur la référence, SKU enfant choisi (Entrée), enregistré dans le HTML', pkSku2 === 'C4-PREDATOR-40-41' && pkHtml.includes('<p class="df-pf-ref df-pf-sku">C4-PREDATOR-40-41</p>'), pkSku2 + ' ' + pkHtml.slice(-200));
+  await Promise.all([page.waitForNavigation(), page.click('.cr-foot button.btn:not(.lv-open)')]);
+  const pkBody = (await page.textContent('body')).replace(/\s+/g, ' ');
+  check('choix du produit : popin enregistrée sans avertissement, référence gardée', pkBody.includes('Popin « Popin choix produit » enregistrée') && !pkBody.includes('introuvable')
+    && (await page.inputValue('[data-f=html]')).includes('C4-PREDATOR-40-41'));
+  await page.goto(BASE + '/admin/popins');
+  await menuClick('.row-menu-danger[data-confirm*="Popin choix produit"]');
+  await Promise.all([page.waitForNavigation(), confirmModal()]);
+
   // Imports › Trouver un produit dans les flux (SKU enfant) : flux, extrait XML, ligne surlignée visible
   await page.goto(BASE + '/admin/imports');
   await page.fill('#imp-find-q', 'c4-predator-40-41');

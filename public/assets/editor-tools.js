@@ -494,6 +494,13 @@
         area.focus();
         pMsg.textContent = '';
         form.dispatchEvent(new CustomEvent('df-template', { detail: t }));
+        var pfFirst = area.querySelector('.df-pf');
+        if (pfFirst && pfUrl) {
+          // gabarit « Produit » : choix du produit tout de suite
+          hint('Gabarit « ' + t.name + ' » inséré : choisissez le produit dans le panneau ci-dessous. Photo, nom, prix et stock viendront du flux ; cliquez sur la photo ou la référence pour changer de produit, sur un texte pour le modifier.');
+          openPf(pfFirst);
+          return;
+        }
         hint('Gabarit « ' + t.name + ' » inséré : cliquez sur un texte pour le modifier, sur le fond coloré (2 colonnes) pour choisir l\'image, sur un bouton pour changer son lien ou sa recherche.');
       };
       if (isEmpty() || !window.DeepFindUI) { put(); return; }
@@ -899,6 +906,125 @@
       }
       sync();
     });
+    // ------------------------------------------------ Gabarits « Produit » : choisir le produit dans le catalogue
+    // Bloc <div class="df-pf"> : la référence (.df-pf-sku) est enregistrée ; sur le site, photo, nom, prix… sont remplis avec les données du flux.
+    // Ici, le produit choisi remplit aussi l'aperçu de l'éditeur (valeurs du moment, remplacées à chaque affichage sur le site).
+    var pfUrl = forPopin ? form.getAttribute('data-product-search-url') : null;
+    var pfPop = el('div', 'wy-pop wy-pf-pop');
+    pfPop.hidden = true;
+    pfPop.setAttribute('role', 'dialog');
+    pfPop.setAttribute('aria-label', 'Choisir le produit mis en avant');
+    var pfBlock = null;
+    var pfTimer = null;
+    var pfSeq = 0;
+    var pfHead = el('div', 'wy-pop-head');
+    pfHead.appendChild(el('strong', 'wy-pop-title', 'Produit mis en avant'));
+    var pfClose = el('button', 'icon-btn', '✕'); pfClose.type = 'button'; pfClose.setAttribute('aria-label', 'Fermer');
+    pfHead.appendChild(pfClose);
+    var pfInput = el('input'); pfInput.type = 'search'; pfInput.maxLength = 100; pfInput.placeholder = 'Nom du produit, référence (SKU, SKU enfant) ou EAN';
+    pfInput.setAttribute('data-pf-search', '');
+    var pfLabel = el('label', 'wy-field');
+    pfLabel.appendChild(el('span', 'wy-field-label', 'Rechercher dans le catalogue'));
+    pfLabel.appendChild(pfInput);
+    var pfCur = el('p', 'small muted wy-pf-current');
+    var pfMsg = el('p', 'wy-msg muted');
+    pfMsg.setAttribute('role', 'status');
+    var pfList = el('div', 'wy-pf-list');
+    [pfHead, pfLabel, pfCur, pfMsg, pfList].forEach(function (n) { pfPop.appendChild(n); });
+    host.insertBefore(pfPop, area);
+    var pfMoney;
+    try { pfMoney = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }); } catch (e) { pfMoney = { format: function (n) { return Number(n).toFixed(2).replace('.', ',') + ' €'; } }; }
+    function pfRef(block) {
+      var s0 = block.querySelector('.df-pf-sku');
+      return s0 ? s0.textContent.replace(/\s+/g, ' ').trim() : '';
+    }
+    function openPf(block) {
+      if (!pfUrl) { return; }
+      pop.hidden = true; popMode = ''; target = null;
+      if (tplBtn && !tplBox.hidden) { toggleTpl(false); }
+      pfBlock = block;
+      var ref = pfRef(block);
+      pfCur.textContent = ref && ref !== 'VOTRE-REF' ? 'Produit actuel : référence ' + ref + '.' : 'Aucun produit choisi pour le moment.';
+      pfInput.value = '';
+      pfList.textContent = '';
+      pfMsg.textContent = 'Tapez au moins 2 caractères. Les produits hors stock sont montrés, mais la popin ne s\'affichera pas tant qu\'ils sont en rupture.';
+      pfPop.hidden = false;
+      pfInput.focus();
+    }
+    function closePf() { pfPop.hidden = true; pfBlock = null; clearTimeout(pfTimer); }
+    function pfSearch() {
+      var q = pfInput.value.trim();
+      clearTimeout(pfTimer);
+      if (q.length < 2) { pfList.textContent = ''; return; }
+      pfTimer = setTimeout(function () {
+        var seq = ++pfSeq;
+        pfMsg.textContent = 'Recherche…';
+        fetch(pfUrl + (pfUrl.indexOf('?') < 0 ? '?' : '&') + 'q=' + encodeURIComponent(q), { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+          .then(function (r) { return r.json(); })
+          .then(function (d) {
+            if (seq !== pfSeq) { return; }
+            pfList.textContent = '';
+            var items = d.items || [];
+            pfMsg.textContent = d.error || (items.length ? items.length + ' produit(s) : cliquez pour le choisir.' : 'Aucun produit trouvé pour « ' + q + ' ».');
+            items.forEach(function (it) {
+              var b = el('button', 'wy-pf-item'); b.type = 'button';
+              b.setAttribute('data-pf-ref', it.ref);
+              var th = el('span', 'wy-pf-thumb');
+              if (/^https?:\/\//i.test(it.image)) { var im = el('img'); im.src = it.image; im.alt = ''; im.loading = 'lazy'; th.appendChild(im); }
+              var tx = el('span', 'wy-pf-text');
+              tx.appendChild(el('strong', '', it.name || it.sku));
+              tx.appendChild(el('span', 'small muted', (it.brand ? it.brand + ' · ' : '') + 'Réf. ' + it.sku + (it.child ? ' › déclinaison ' + it.child : '')));
+              var side = el('span', 'wy-pf-side');
+              side.appendChild(el('strong', '', (it.has_price_range ? 'dès ' : '') + pfMoney.format(it.final_price)));
+              side.appendChild(el('span', 'badge ' + (!it.available ? 'badge-ko' : (it.in_stock ? 'badge-ok' : 'badge-warn')), !it.available ? 'désactivé' : (it.in_stock ? 'en stock' : 'rupture')));
+              [th, tx, side].forEach(function (n) { b.appendChild(n); });
+              b.addEventListener('click', function () { pfApply(it); });
+              pfList.appendChild(b);
+            });
+          })
+          .catch(function () { if (seq === pfSeq) { pfMsg.textContent = 'Recherche impossible (connexion perdue ?). Réessayez.'; } });
+      }, 250);
+    }
+    function pfSet(sel, text) {
+      // champ vide pour ce produit (ex. pas de prix barré) : laissé vide ici, retiré sur le site
+      pfBlock.querySelectorAll(sel).forEach(function (n) { n.textContent = text; });
+    }
+    function pfApply(it) {
+      if (!pfBlock) { return; }
+      var skuEl = pfBlock.querySelector('.df-pf-sku');
+      if (!skuEl) {
+        skuEl = el('p', 'df-pf-ref df-pf-sku');
+        pfBlock.appendChild(skuEl);
+      }
+      skuEl.textContent = it.ref;
+      pfSet('.df-pf-name', it.name || '');
+      pfSet('.df-pf-brand', it.brand || '');
+      pfSet('.df-pf-price', (it.has_price_range ? 'dès ' : '') + pfMoney.format(it.final_price));
+      pfSet('.df-pf-old', it.price > it.final_price + 0.005 ? pfMoney.format(it.price) : '');
+      pfSet('.df-pf-discount', it.on_sale && it.discount_percent > 0 ? '-' + it.discount_percent + '%' : '');
+      pfSet('.df-pf-new', it.is_new ? 'Nouveau' : '');
+      pfSet('.df-pf-stock', it.in_stock ? 'En stock' : 'Rupture');
+      pfSet('.df-pf-rating', it.rating > 0 ? '★ ' + (Math.round(it.rating * 10) / 10).toLocaleString('fr-FR') + ' / 5' + (it.reviews_count > 0 ? ' (' + it.reviews_count + ')' : '') : '');
+      if (/^https?:\/\//i.test(it.image)) {
+        pfBlock.querySelectorAll('img.df-pf-img').forEach(function (n) { n.setAttribute('src', it.image); n.setAttribute('alt', it.name || ''); });
+      }
+      if (/^https?:\/\//i.test(it.url)) {
+        pfBlock.querySelectorAll('a.df-pf-link').forEach(function (n) { n.setAttribute('href', it.url); });
+      }
+      sync();
+      var name = it.name || it.sku;
+      closePf();
+      hint('Produit choisi : « ' + name + ' » (réf. ' + it.ref + '). Sur le site, photo, nom, prix et stock sont repris du flux à chaque affichage'
+        + (it.in_stock && it.available ? '.' : ' — attention : produit ' + (it.available ? 'en rupture' : 'désactivé') + ', la popin ne s\'affichera pas pour le moment.'));
+      area.focus();
+    }
+    pfInput.addEventListener('input', pfSearch);
+    pfInput.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape') { ev.preventDefault(); closePf(); area.focus(); }
+      if (ev.key === 'Enter') { ev.preventDefault(); var first = pfList.querySelector('.wy-pf-item'); if (first) { first.click(); } }
+    });
+    pfClose.addEventListener('click', function () { closePf(); area.focus(); });
+
     // un lien cliqué dans l'éditeur ne quitte pas la page ; clic sur une image, le fond du modèle, un bouton de code ou un bouton-lien :
     // panneau pour le modifier
     area.addEventListener('click', function (ev) {
@@ -906,6 +1032,10 @@
       if (!t0.closest) { return; }
       var codeBtn = t0.closest('button[data-df-code]');
       if (codeBtn) { ev.preventDefault(); openPop('code', codeBtn); return; }
+      // gabarit « Produit » : clic sur la photo, la référence ou un champ repris du flux → choix du produit
+      var pfHit = pfUrl && t0.closest('.df-pf') && !t0.closest('a.df-btn')
+        ? t0.closest('.df-pf-sku, .df-pf-media, img.df-pf-img, .df-pf-name, .df-pf-brand, .df-pf-prices, .df-pf-price, .df-pf-old, .df-pf-meta') : null;
+      if (pfHit) { ev.preventDefault(); openPf(t0.closest('.df-pf')); return; }
       var btnLink = t0.closest('a.df-btn');
       if (btnLink) { ev.preventDefault(); openPop('button', btnLink); return; }
       if (t0.closest('a')) { ev.preventDefault(); }

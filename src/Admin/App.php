@@ -107,6 +107,7 @@ final class App
         'POST /admin/popins/reorder' => [PopinsController::class, 'reorder'],
         'POST /admin/popins/delete' => [PopinsController::class, 'delete'],
         'POST /admin/popins/upload' => [PopinsController::class, 'upload'],
+        'GET /admin/popins/products' => [PopinsController::class, 'products'],
         'GET /admin/popins/templates' => [PopinsController::class, 'templates'],
         'GET /admin/popins/templates/edit' => [PopinsController::class, 'templateEdit'],
         'POST /admin/popins/templates/save' => [PopinsController::class, 'templateSave'],
