@@ -107,6 +107,100 @@ final class PopinTemplates
                 . '<a class="df-btn df-pp1-chip" href="#" data-df-search="idées cadeaux">Idées cadeaux</a>'
                 . '</p></div>',
         ],
+        'flash2r' => [
+            'name' => 'Vente flash · image à droite', 'group' => 'two', 'max_width' => 760, 'min_height' => 0,
+            'description' => 'Compte à rebours mis en avant : textes, code promo et bouton de recherche à gauche, visuel à droite.',
+            'html' => '<div class="df-pp2 df-pp2-rev">'
+                . '<div class="df-pp2-media" style="background-color: #7f1d1d;"><div class="df-pp2-over">'
+                . '<span class="df-pp2-tag" style="background: #facc15; color: #1f2937;">Vente flash</span>'
+                . '<p class="df-pp2-big">Jusqu\'à -30 %</p>'
+                . '<p class="df-pp2-sub">Pendant 24 h seulement</p></div></div>'
+                . '<div class="df-pp2-body">'
+                . '<p class="df-pp2-kicker">Aujourd\'hui uniquement</p>'
+                . '<h3 class="df-pp2-title">Les prix chutent, faites vite</h3>'
+                . '<p class="df-pp2-text">Une sélection d\'articles à prix réduit, jusqu\'à minuit ou épuisement des stocks.</p>'
+                . '<div class="df-pp2-code"><span class="df-pp2-code-label">Code supplémentaire</span>'
+                . '<button class="df-code-btn" data-df-code="FLASH24" type="button">Afficher le code promo</button></div>'
+                . '<p class="df-pp2-cta-wrap"><a class="df-btn df-pp2-cta" href="#" data-df-search="vente flash" style="background: #b91c1c;">Voir la vente flash</a></p>'
+                . '<p class="df-pp2-legal">Offre valable le JJ/MM jusqu\'à minuit, sur les articles signalés, dans la limite des stocks.</p>'
+                . '</div></div>',
+        ],
+        'sale2' => [
+            'name' => 'Soldes · rayons en un clic', 'group' => 'two', 'max_width' => 760, 'min_height' => 0,
+            'description' => 'Visuel « Soldes » à gauche ; à droite, un bouton de recherche principal et des boutons par rayon.',
+            'html' => '<div class="df-pp2">'
+                . '<div class="df-pp2-media" style="background-color: #111827;"><div class="df-pp2-over">'
+                . '<span class="df-pp2-tag" style="background: #e4003a;">Soldes</span>'
+                . '<p class="df-pp2-big">Jusqu\'à -50 %</p>'
+                . '<p class="df-pp2-sub">Nouvelle démarque</p></div></div>'
+                . '<div class="df-pp2-body">'
+                . '<p class="df-pp2-kicker">Les soldes continuent</p>'
+                . '<h3 class="df-pp2-title">Trouvez vos bonnes affaires</h3>'
+                . '<p class="df-pp2-text">Parcourez les rayons soldés ou toute la sélection d\'un seul clic.</p>'
+                . '<p class="df-pp1-chips">'
+                . '<a class="df-btn df-pp1-chip" href="#" data-df-search="soldes maison">Maison</a> '
+                . '<a class="df-btn df-pp1-chip" href="#" data-df-search="soldes jardin">Jardin</a> '
+                . '<a class="df-btn df-pp1-chip" href="#" data-df-search="soldes décoration">Décoration</a>'
+                . '</p>'
+                . '<p class="df-pp2-cta-wrap"><a class="df-btn df-pp2-cta" href="#" data-df-search="soldes" style="background: #e4003a;">Tous les articles soldés</a></p>'
+                . '<p class="df-pp2-legal">Soldes du JJ/MM au JJ/MM, sur les articles signalés, dans la limite des stocks.</p>'
+                . '</div></div>',
+        ],
+        'guide2' => [
+            'name' => 'Conseils · guide d\'achat', 'group' => 'two', 'max_width' => 760, 'min_height' => 0,
+            'description' => 'Photo à gauche ; à droite, trois conseils en liste à coches, un bouton vers la page du guide et un lien de recherche.',
+            'html' => '<div class="df-pp2">'
+                . '<div class="df-pp2-media df-pp2-fit" style="background-color: #ecfdf5;"><div class="df-pp2-over">'
+                . '<span class="df-pp2-tag" style="background: #047857;">Nos conseils</span></div></div>'
+                . '<div class="df-pp2-body">'
+                . '<p class="df-pp2-kicker">Guide d\'achat</p>'
+                . '<h3 class="df-pp2-title">Bien choisir votre produit</h3>'
+                . '<ul class="df-pp-checks"><li>Premier critère à vérifier</li><li>Deuxième critère, selon l\'usage</li><li>Le bon entretien pour le garder longtemps</li></ul>'
+                . '<p class="df-pp2-cta-wrap"><a class="df-btn df-pp2-cta" href="https://www.example.com/" style="background: #047857;">Lire le guide</a></p>'
+                . '<p class="df-pp2-legal">Ou <a class="df-pp-link" href="#" data-df-search="produit">voir directement les produits</a></p>'
+                . '</div></div>',
+        ],
+        'shipping1' => [
+            'name' => 'Livraison offerte · contenu unique', 'group' => 'one', 'max_width' => 480, 'min_height' => 0,
+            'description' => 'Une seule colonne : seuil de livraison offerte, trois avantages en liste à coches et un bouton vers une page.',
+            'html' => '<div class="df-pp1">'
+                . '<span class="df-pp1-tag" style="background: #1069f9;">Livraison offerte</span>'
+                . '<h3 class="df-pp1-title">Livraison gratuite dès 49 €</h3>'
+                . '<p class="df-pp1-text">Profitez-en sur toute votre commande, sans code à saisir.</p>'
+                . '<ul class="df-pp-checks"><li>Livraison à domicile ou en point relais</li><li>Suivi de colis par e-mail</li><li>Retours possibles en magasin</li></ul>'
+                . '<p class="df-pp1-cta-wrap"><a class="df-btn df-pp1-cta" href="https://www.example.com/" style="background: #1069f9;">Je commande</a></p>'
+                . '<p class="df-pp1-legal">Offre valable en France métropolitaine jusqu\'au JJ/MM inclus. Conditions sur le site.</p>'
+                . '</div>',
+        ],
+        'store1' => [
+            'name' => 'Retrait en magasin · contenu unique', 'group' => 'one', 'max_width' => 480, 'min_height' => 0,
+            'description' => 'Une seule colonne : le service de retrait gratuit en magasin, ses avantages et un bouton vers la page des magasins.',
+            'html' => '<div class="df-pp1">'
+                . '<p class="df-pp1-kicker">Service gratuit</p>'
+                . '<h3 class="df-pp1-title">Commandez en ligne, retirez en magasin</h3>'
+                . '<p class="df-pp1-text">Votre commande vous attend dans le magasin de votre choix.</p>'
+                . '<ul class="df-pp-checks"><li>Retrait gratuit</li><li>Prête en quelques heures (délai à préciser)</li><li>Conseils de l\'équipe sur place</li></ul>'
+                . '<p class="df-pp1-cta-wrap"><a class="df-btn df-pp1-cta" href="https://www.example.com/" style="background: #0f766e;">Trouver mon magasin</a></p>'
+                . '<p class="df-pp1-legal">Selon disponibilité des articles dans le magasin choisi.</p>'
+                . '</div>',
+        ],
+        'welcome1' => [
+            'name' => 'Bienvenue · code et rayons', 'group' => 'one', 'max_width' => 520, 'min_height' => 0,
+            'description' => 'Une seule colonne : message de bienvenue, bouton « Afficher le code promo » et boutons de recherche par rayon.',
+            'html' => '<div class="df-pp1">'
+                . '<span class="df-pp1-tag" style="background: #7c3aed;">Bienvenue</span>'
+                . '<h3 class="df-pp1-title">Ravi de vous voir ici</h3>'
+                . '<p class="df-pp1-text">Un petit cadeau pour votre première visite, et nos rayons les plus appréciés.</p>'
+                . '<div class="df-pp1-code"><span class="df-pp1-code-label">Votre code de bienvenue</span>'
+                . '<button class="df-code-btn" data-df-code="HELLO10" type="button">Afficher le code promo</button></div>'
+                . '<p class="df-pp1-chips">'
+                . '<a class="df-btn df-pp1-chip" href="#" data-df-search="nouveautés">Nouveautés</a> '
+                . '<a class="df-btn df-pp1-chip" href="#" data-df-search="meilleures ventes">Meilleures ventes</a> '
+                . '<a class="df-btn df-pp1-chip" href="#" data-df-search="promotions">Promotions</a>'
+                . '</p>'
+                . '<p class="df-pp1-legal">Code valable une fois par client jusqu\'au JJ/MM inclus. Non cumulable.</p>'
+                . '</div>',
+        ],
     ];
 
     /** Gabarits enregistrés du projet, par nom. @return list<array> */
