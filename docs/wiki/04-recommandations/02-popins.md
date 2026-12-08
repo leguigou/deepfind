@@ -18,11 +18,17 @@ Dans **4. Contenu › Contenu HTML › Éditeur visuel** :
     - **Cadrage** : *Remplir la colonne* (photo d'ambiance : l'image couvre toute la colonne, recadrée si besoin) ou *Image entière* (produit détouré, logo : l'image n'est pas recadrée et s'affiche au-dessus des textes, sur le fond de couleur).
     - **Taille** (image entière) : très grande, grande, moyenne ou petite.
     - **Position** (grille de 9 cases) : en *Remplir la colonne*, la partie de l'image gardée visible (ex. en haut pour ne pas couper une tête) ; en *Image entière*, la place de l'image dans la colonne.
-    - Le résultat s'affiche aussitôt dans l'éditeur ; **Annuler** remet les réglages d'avant. Sur mobile, l'image entière est réduite (150 px de haut au plus).
+    - **À la souris** (ou au doigt sur tablette) : cliquez sur l'image pour la sélectionner (cadre bleu). **Glissez-la** (ou la poignée ✥) pour la déplacer, **tirez un coin** pour l'agrandir ou la réduire : ses proportions sont toujours gardées. La colonne passe alors en cadrage **Libre** ; position et taille sont enregistrées en % de la colonne, donc identiques sur le site pour la même largeur de popin. L'image peut dépasser du cadre : la partie qui sort de la colonne est coupée. Choisir un autre cadrage dans la liste annule le placement libre.
+    - Le résultat s'affiche aussitôt dans l'éditeur ; **Annuler** remet les réglages d'avant. Sur mobile (écran de 640 px ou moins), l'image entière ou libre est replacée automatiquement au centre, au-dessus des textes (150 px de haut au plus) : la colonne n'a plus les mêmes proportions.
   - **Textes** : cliquez dessus et tapez. **Bouton d'action** et **code promo** : cliquez dessus pour changer l'adresse, le texte ou le code.
   - **Couleurs** (fond de gauche, étiquette, bouton) : onglet **Code HTML**, valeurs `background: #…`.
 - **Code promo** (bouton de la barre) : ajoute un bouton « Afficher le code promo ». Au clic, le visiteur voit le code à la place du bouton, et le code est **copié** (message « Code copié »). **La popin reste ouverte.** Le clic est compté une fois par affichage dans **Codes affichés** (fiche et liste). Code : 1 à 40 caractères (lettres sans accent, chiffres, espace, tiret, souligné).
   En code HTML : `<button class="df-code-btn" data-df-code="ETE15">Afficher le code promo</button>`.
+
+- **Bouton qui lance une recherche** : cliquez sur un bouton (ou **Bouton** dans la barre), puis **Au clic › Lancer une recherche sur le site**, et saisissez les **mots recherchés** (ex. `robot piscine dolphin`, 100 caractères au plus). Au clic, la popin se ferme (clic compté) et la **fenêtre de recherche DeepFind s'ouvre avec ces mots**, comme si le visiteur les avait tapés : mêmes résultats, filtres et règles que sa propre recherche.
+  - **Moteur de recherche coupé** (Paramètres › Interrupteurs) ou widget indisponible : le bouton envoie vers la **page de secours** si vous en avez indiqué une (ex. la page de résultats du site `/catalogsearch/result/?q=robot+piscine`). Sans page de secours, la popin se ferme simplement.
+  - Les mots sont vérifiés à l'avance : testez-les dans la barre de recherche pour voir les produits obtenus.
+  - En code HTML : `<a class="df-btn" href="/page-de-secours" data-df-search="robot piscine dolphin">Choisir mon robot</a>`.
 
 > Le code promo reste lisible dans le code de la page du site : ce bouton sert à **mettre en scène** le code et à **mesurer l'intérêt**, pas à le protéger. Ne l'utilisez pas pour un code à usage unique ou confidentiel.
 
@@ -41,7 +47,7 @@ Dans **4. Contenu › Contenu HTML › Éditeur visuel** :
 - **Délai de prise en compte** : la liste des popins arrive avec la configuration du widget, gardée quelques minutes par les navigateurs. Une création, une modification ou une désactivation est visible sur le site d'ici **6 minutes** au plus.
 - **Mémorisation** : dans le navigateur du visiteur (`localStorage` pour les N jours, `sessionStorage` pour la visite), sans cookie ni identifiant, et rien n'est envoyé au serveur. Un autre navigateur, une navigation privée ou un effacement des données du site la font réapparaître.
 - **Tester** : le favori « Tester DeepFind » (Paramètres › Intégration) affiche les popins à chaque page, sans les compter ni mémoriser leur fermeture. La page Démo de l'extranet n'affiche pas de popin.
-- Projet désactivé : aucune popin. Nécessite le widget `?v=25` ou plus récent (`?v=27` pour la hauteur minimale et la croix à l'extérieur, `?v=57` pour le modèle 2 colonnes, le code promo et la popin à la sortie).
+- Projet désactivé : aucune popin. Nécessite le widget `?v=25` ou plus récent (`?v=27` pour la hauteur minimale et la croix à l'extérieur, `?v=57` pour le modèle 2 colonnes, le code promo et la popin à la sortie, `?v=58` pour le bouton qui lance une recherche).
 
 ## Ciblage selon la provenance
 
@@ -54,4 +60,4 @@ Une popin peut ne s'afficher que pour les visiteurs venus de certains canaux (ne
 - **Mémorisation** (navigateur du visiteur, sans cookie) : `localStorage` clé `df-popin:<clé>:<langue>:<id>:<version>` (fermée pour N jours), `sessionStorage` pour la visite. « Reproposer aux visiteurs » change la version. Fréquence **toujours** : rien n'est mémorisé.
 - **Mesures** : `POST /api/v1/popin` avec `e=v` (affichée), `c` (clic), `x` (fermée), `r` (code promo affiché) ; jamais en aperçu ni sur la page Démo.
 - **Accueil** reconnu : `/`, `/fr`, `/fr_fr` (racine d'une langue ou d'une boutique). Un code de boutique plus long (ex. `/default/`) n'est pas reconnu : utilisez alors une adresse « est exactement ».
-- **Modèle 2 colonnes** : classes `df-pp2`, `df-pp2-media`, `df-pp2-body`, `df-pp2-tag`, `df-pp2-big`, `df-pp2-sub`, `df-pp2-kicker`, `df-pp2-title`, `df-pp2-text`, `df-pp2-code`, `df-pp2-cta`, `df-pp2-legal` dans `public/widget/deepfind.css` (`?v=49`). Bouton de code : `button.df-code-btn[data-df-code]`, accepté par les trois filtres HTML (serveur, éditeur, widget), toujours de type `button`.
+- **Modèle 2 colonnes** : classes `df-pp2`, `df-pp2-media`, `df-pp2-body`, `df-pp2-tag`, `df-pp2-big`, `df-pp2-sub`, `df-pp2-kicker`, `df-pp2-title`, `df-pp2-text`, `df-pp2-code`, `df-pp2-cta`, `df-pp2-legal` dans `public/widget/deepfind.css` (`?v=49`). Bouton de code : `button.df-code-btn[data-df-code]` ; bouton de recherche : `data-df-search` sur un lien ou un bouton ; accepté par les trois filtres HTML (serveur, éditeur, widget), toujours de type `button`.

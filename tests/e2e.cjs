@@ -1261,20 +1261,44 @@ fs.mkdirSync(OUT, { recursive: true });
   await page.click('.wy-btn-tpl');
   await page.waitForSelector('.wy-area .df-pp2 .df-pp2-media');
   await page.click('.wy-area .df-pp2-media', { position: { x: 20, y: 20 } });
-  await page.fill('.wy-pop .wy-field:nth-child(1) input', BASE + '/assets/demo/palme.svg');
-  await page.fill('.wy-pop .wy-field:nth-child(2) input', 'Robot de piscine');
+  await page.fill('[data-wy-url]', BASE + '/assets/demo/palme.svg');
+  await page.fill('[data-wy-text]', 'Robot de piscine');
   await page.click('.wy-pop-actions .btn:not(.btn-light)');
+  // image déplacée puis agrandie à la souris (coin bas droit) : placement libre, proportions gardées
+  await page.waitForTimeout(200);
+  const mImg = page.locator('.wy-area .df-pp2-media img');
+  let mb = await mImg.boundingBox();
+  await page.mouse.click(mb.x + mb.width / 2, mb.y + 30);
+  await page.click('.wy-pop-actions .btn-light:not(.btn-danger-soft)');
+  mb = await mImg.boundingBox();
+  await page.mouse.move(mb.x + mb.width / 2, mb.y + 30); await page.mouse.down(); await page.mouse.move(mb.x + mb.width / 2 + 30, mb.y + 50, { steps: 6 }); await page.mouse.up();
+  await page.evaluate(() => document.querySelector('.wy-area').scrollIntoView({ block: 'center' }));
+  await page.waitForTimeout(150);
+  const r1 = await mImg.boundingBox();
+  const hSe = await page.locator('.wy-img-h-se').boundingBox();
+  await page.mouse.move(hSe.x + 6, hSe.y + 6); await page.mouse.down(); await page.mouse.move(hSe.x - 40, hSe.y + 6, { steps: 6 }); await page.mouse.up();
+  const r2 = await mImg.boundingBox();
+  const freeStyle = await mImg.getAttribute('style') || '';
+  check('popins : image de gauche déplacée et redimensionnée à la souris (proportions gardées, placement libre en %)',
+    /left: [\d.]+%; top: [\d.]+%; width: [\d.]+%/.test(freeStyle) && (await page.getAttribute('.wy-area .df-pp2-media', 'class')).includes('df-pp2-free')
+    && r2.width < r1.width - 20 && Math.abs(r2.height / r2.width - r1.height / r1.width) < 0.02 && await page.isVisible('.wy-img-frame'), freeStyle + ' ' + JSON.stringify([r1, r2]));
   await page.click('.wy-area button[data-df-code]');
   check('popins : panneau du code promo (titre, code prérempli)', await page.textContent('.wy-pop-title') === 'Bouton « Afficher le code promo »'
-    && await page.inputValue('.wy-pop .wy-field:nth-child(1) input') === 'CODE15');
-  await page.fill('.wy-pop .wy-field:nth-child(1) input', 'T15 !');
+    && await page.inputValue('[data-wy-url]') === 'CODE15');
+  await page.fill('[data-wy-url]', 'T15 !');
   await page.click('.wy-pop-actions .btn:not(.btn-light)');
   const badCode = await page.textContent('.wy-pop .wy-msg');
-  await page.fill('.wy-pop .wy-field:nth-child(1) input', 'T15');
+  await page.fill('[data-wy-url]', 'T15');
+  await page.click('.wy-pop-actions .btn:not(.btn-light)');
+  // bouton d'action : lance la recherche DeepFind avec des mots choisis (sans page de secours)
+  await page.click('.wy-area a.df-pp2-cta');
+  await page.selectOption('.wy-pop select >> nth=0', 'search');
+  await page.fill('[data-wy-search]', 'palme');
+  await page.fill('[data-wy-url]', '');
   await page.click('.wy-pop-actions .btn:not(.btn-light)');
   const tplHtml = await page.inputValue('[data-f=html]');
   check('popins : modèle 2 colonnes inséré (image de gauche, code promo contrôlé)', /Code promo : 1 à 40/.test(badCode) && tplHtml.includes('class="df-pp2"')
-    && tplHtml.includes('data-df-code="T15"') && tplHtml.includes('alt="Robot de piscine"') && tplHtml.includes('/assets/demo/palme.svg'), tplHtml.slice(0, 300));
+    && tplHtml.includes('data-df-search="palme"') && tplHtml.includes('df-pp2-free') && tplHtml.includes('data-df-code="T15"') && tplHtml.includes('alt="Robot de piscine"') && tplHtml.includes('/assets/demo/palme.svg'), tplHtml.slice(0, 300));
   await page.screenshot({ path: OUT + '/popin-modele.png', fullPage: true });
   await Promise.all([page.waitForNavigation(), page.click('.cr-foot button.btn:not(.lv-open)')]);
   check('popins : popin HTML enregistrée (déclencheur, code promo gardés)', (await page.textContent('body')).includes('Popin « Popin sortie e2e » enregistrée')
@@ -1296,6 +1320,12 @@ fs.mkdirSync(OUT, { recursive: true });
     open: !!document.querySelector('.df-popin'), msg: document.querySelector('.df-code-msg').textContent }));
   await pxp.click('.df-code-btn'); // deuxième clic : recopié, pas recompté
   await pxp.screenshot({ path: OUT + '/popin-code.png' });
+  await pxp.click('.df-pp2-cta');
+  await pxp.waitForFunction(() => !document.querySelector('.df-popin') && document.querySelector('.df-overlay') && !document.querySelector('.df-overlay').hidden, null, { timeout: 4000 }).catch(() => {});
+  const searchOpened = await pxp.evaluate(() => ({ popin: !!document.querySelector('.df-popin'), overlay: !!document.querySelector('.df-overlay:not([hidden])'),
+    q: (document.querySelector('input[name=q]') || {}).value, url: location.pathname }));
+  check('popins : bouton « lancer une recherche » → popin fermée, fenêtre de recherche ouverte avec les mots choisis', !searchOpened.popin && searchOpened.overlay
+    && searchOpened.q === 'palme' && searchOpened.url === '/boutique/sortie/robots.html', JSON.stringify(searchOpened));
   check('popins : 2 colonnes 50/50 ; code affiché et copié au clic, popin restée ouverte', twoCols && shown.text === 'T15' && shown.cls.includes('df-code-shown') && shown.type === 'button'
     && shown.open && /Code (copié|à recopier)/.test(shown.msg), JSON.stringify(shown));
   await pxc.close();
@@ -1397,7 +1427,7 @@ fs.mkdirSync(OUT, { recursive: true });
   await page.keyboard.type('partout en France');
   await page.keyboard.press('Enter');
   await page.click('.wy-btn[aria-label="Bouton (lien mis en avant)"]');
-  await page.fill('.wy-pop input[type=url]', BASE + '/boutique/soldes.html');
+  await page.fill('[data-wy-url]', BASE + '/boutique/soldes.html');
   await page.fill('.wy-pop input[type=text]', 'J\'en profite');
   await page.click('.wy-pop .btn:not(.btn-light)');
   const wyHtml = await page.inputValue('[data-f=html]');

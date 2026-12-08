@@ -2031,6 +2031,10 @@ if ($base) {
     check('popins : bouton code promo gardé (type button, code court), code invalide ou hors bouton retiré',
         str_contains($codeOut, '<button data-df-code="ETE-15" type="button">Afficher</button>') && !str_contains($codeOut, 'onclick') && !str_contains($codeOut, 'submit')
         && substr_count($codeOut, 'data-df-code') === 1 && !str_contains($codeOut, '<script'), $codeOut);
+    $srOut = DeepFind\Security\HtmlSanitizer::clean('<a class="df-btn" href="#" data-df-search="robot piscine">Voir</a><button data-df-search="palmes">B</button>'
+        . '<p data-df-search="x">p</p><a href="/" data-df-search="a&lt;b">c</a>');
+    check('popins : bouton « lancer une recherche » gardé sur liens et boutons, retiré ailleurs ou si les mots contiennent < > "',
+        str_contains($srOut, 'data-df-search="robot piscine"') && str_contains($srOut, 'data-df-search="palmes"') && substr_count($srOut, 'data-df-search') === 2, $srOut);
     check('popins : déclencheur « à la sortie » accepté, valeur inconnue ramenée à « après le délai »',
         $PP::sanitize(['name' => 'S', 'mode' => 'code', 'html' => '<p>x</p>', 'trigger_mode' => 'exit'])[0]['trigger_mode'] === 'exit'
         && $PP::sanitize(['name' => 'S', 'mode' => 'code', 'html' => '<p>x</p>', 'trigger_mode' => 'bof'])[0]['trigger_mode'] === 'delay');

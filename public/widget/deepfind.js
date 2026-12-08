@@ -130,7 +130,7 @@
   // ------------------------------------------------------------------ Feuille de style
   var css = document.createElement('link');
   css.rel = 'stylesheet';
-  css.href = base + '/widget/deepfind.css?v=50'; // ajoutée seulement si le projet est actif (voir démarrage en bas)
+  css.href = base + '/widget/deepfind.css?v=51'; // ajoutée seulement si le projet est actif (voir démarrage en bas)
 
   // ------------------------------------------------------------------ Utilitaires DOM
   function el(tag, cls, text) {
@@ -442,7 +442,7 @@
   // ------------------------------------------------------------------ Rendu
   // ------------------------------------------------------------------ Bannière (haut des résultats)
   var BANNER_TAGS = { A: 1, IMG: 1, PICTURE: 1, SOURCE: 1, DIV: 1, SPAN: 1, P: 1, STRONG: 1, B: 1, EM: 1, I: 1, U: 1, BR: 1, H2: 1, H3: 1, H4: 1, UL: 1, OL: 1, LI: 1, SMALL: 1, BUTTON: 1 };
-  var BANNER_ATTRS = { href: 1, target: 1, rel: 1, src: 1, srcset: 1, sizes: 1, media: 1, alt: 1, title: 1, width: 1, height: 1, class: 1, style: 1, loading: 1, 'data-df-code': 1 };
+  var BANNER_ATTRS = { href: 1, target: 1, rel: 1, src: 1, srcset: 1, sizes: 1, media: 1, alt: 1, title: 1, width: 1, height: 1, class: 1, style: 1, loading: 1, 'data-df-code': 1, 'data-df-search': 1 };
   // HTML déjà nettoyé par le serveur ; refiltré ici (balises / attributs autorisés, liens http(s) ou relatifs) avant insertion
   function cleanNode(src) {
     if (src.nodeType === 3) { return document.createTextNode(src.nodeValue); }
@@ -462,6 +462,7 @@
       if ((name === 'srcset' || name === 'style') && /javascript:|url\s*\(|expression/i.test(v)) { return; }
       // bouton « Afficher le code promo » : code court uniquement
       if (name === 'data-df-code' && (n.tagName !== 'BUTTON' || !/^[A-Za-z0-9 _-]{1,40}$/.test(v))) { return; }
+      if (name === 'data-df-search' && (!/^(A|BUTTON)$/.test(n.tagName) || !/^[^<>"\u0000-\u001f]{1,100}$/.test(v))) { return; }
       n.setAttribute(name, v);
     });
     if (n.tagName === 'BUTTON') { n.setAttribute('type', 'button'); }
@@ -2307,6 +2308,20 @@
     };
     box.addEventListener('click', linkClick);
     box.addEventListener('auxclick', linkClick);
+    // bouton ou lien « lancer une recherche » (data-df-search="mots") : moteur actif → popin fermée (clic compté), fenêtre de recherche
+    // ouverte avec ces mots ; moteur coupé → lien suivi normalement (page de secours), ou rien s'il n'a pas d'adresse
+    box.addEventListener('click', function (ev) {
+      var s = ev.target.closest ? ev.target.closest('[data-df-search]') : null;
+      if (!s || !box.contains(s)) { return; }
+      var q = (s.getAttribute('data-df-search') || '').trim();
+      var href = s.tagName === 'A' ? (s.getAttribute('href') || '').trim() : '';
+      if (!q || !searchFromContent(q)) {
+        if (href === '' || href === '#') { ev.preventDefault(); }
+        return;
+      }
+      ev.preventDefault();
+      finish('c');
+    });
     // bouton « Afficher le code promo » (data-df-code) : affiche le code, le copie ; compté une fois (r), la popin reste ouverte
     var revealed = false;
     box.addEventListener('click', function (ev) {
@@ -2337,6 +2352,14 @@
     popinRemember(p, 'v');
     popinEvent(p, 'v');
     if (modal) { try { closeX.focus({ preventScroll: true }); } catch (e4) { closeX.focus(); } }
+    return true;
+  }
+  // Recherche lancée depuis une popin (data-df-search) : seulement si le moteur DeepFind est actif sur le site
+  function searchFromContent(q) {
+    if (!started || retired || !searchOn || renderMode) { return false; }
+    var input = document.querySelector(cfg.input);
+    if (input) { activeInput = input; input.value = q; }
+    window.DeepFind.open(q);
     return true;
   }
   function firePopin() {

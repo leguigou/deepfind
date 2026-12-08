@@ -1099,7 +1099,7 @@ kbd { display: inline-block; padding: 1px 6px; border: 1px solid var(--border); 
 .wy-tabs { display: flex; gap: 4px; margin-bottom: 8px; }
 .wy-tab { padding: 7px 14px; border: 1px solid var(--border); border-radius: 999px; background: transparent; color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
 .wy-tab[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
-.wy { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--surface); }
+.wy { position: relative; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--surface); }
 .wy-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 8px; border-bottom: 1px solid var(--border); background: var(--surface-2); }
 .wy-btn { display: inline-grid; place-items: center; min-width: 34px; height: 34px; padding: 0 8px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--text); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
 .wy-btn:hover, .wy-color:hover { background: var(--surface); border-color: var(--border); }
@@ -1165,6 +1165,15 @@ kbd { display: inline-block; padding: 1px 6px; border: 1px solid var(--border); 
 .wy-area .df-pp2-media { cursor: pointer; }
 .wy-area .df-pp2-media:hover { outline: 3px dashed rgba(255, 255, 255, .7); outline-offset: -8px; }
 .wy-area button[data-df-code], .wy-area a.df-btn { cursor: pointer; }
+.wy-area .df-pp2-media img { cursor: move; touch-action: none; user-select: none; }
+/* cadre de l'image sélectionnée (déplacer, redimensionner) : hors du contenu enregistré ; poignées à l'intérieur (jamais coupées par le bord de l'éditeur) */
+.wy-img-frame { position: absolute; z-index: 3; box-sizing: border-box; border: 2px solid #1069f9; pointer-events: none; }
+.wy-img-frame[hidden] { display: none; }
+.wy-img-h { position: absolute; width: 14px; height: 14px; border: 2px solid #1069f9; border-radius: 3px; background: #fff; pointer-events: auto; touch-action: none; }
+.wy-img-h-nw { left: -2px; top: -2px; cursor: nwse-resize; } .wy-img-h-se { right: -2px; bottom: -2px; cursor: nwse-resize; }
+.wy-img-h-ne { right: -2px; top: -2px; cursor: nesw-resize; } .wy-img-h-sw { left: -2px; bottom: -2px; cursor: nesw-resize; }
+.wy-img-move { position: absolute; left: 50%; top: 6px; transform: translateX(-50%); display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
+  background: #1069f9; color: #fff; font-size: 15px; line-height: 1; cursor: move; pointer-events: auto; touch-action: none; box-shadow: 0 2px 6px rgba(0, 0, 0, .3); }
 
 /* ---------- Carrousels de produits (Recommandations › Carrousels) */
 .ca-grid { margin-top: 8px; }

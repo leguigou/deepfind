@@ -8,13 +8,13 @@ namespace DeepFind\Security;
  * Nettoyage du HTML des bannières (mode « code ») avant de l'envoyer au site : seules quelques balises de mise en page,
  * images et liens sont gardées ; aucun script, gestionnaire d'événement (on…), iframe, formulaire ni lien javascript:.
  * Exception : <button data-df-code="CODE"> (bouton « Afficher le code promo » des popins), toujours de type « button »,
- * code limité à lettres, chiffres, espace, tiret et souligné.
+ * code limité à lettres, chiffres, espace, tiret et souligné ; data-df-search="mots" sur un lien ou un bouton (lance la recherche DeepFind).
  * Le widget refait ce filtrage côté navigateur (défense en profondeur).
  */
 final class HtmlSanitizer
 {
     public const TAGS = ['a', 'img', 'picture', 'source', 'div', 'span', 'p', 'strong', 'b', 'em', 'i', 'u', 'br', 'h2', 'h3', 'h4', 'ul', 'ol', 'li', 'small', 'button'];
-    public const ATTRS = ['href', 'target', 'rel', 'src', 'srcset', 'sizes', 'media', 'alt', 'title', 'width', 'height', 'class', 'style', 'loading', 'data-df-code'];
+    public const ATTRS = ['href', 'target', 'rel', 'src', 'srcset', 'sizes', 'media', 'alt', 'title', 'width', 'height', 'class', 'style', 'loading', 'data-df-code', 'data-df-search'];
     private const URL_ATTRS = ['href', 'src'];
 
     public static function clean(string $html): string
@@ -79,6 +79,10 @@ final class HtmlSanitizer
                 }
                 if ($ok && $name === 'data-df-code') {
                     $ok = $tag === 'button' && (bool) preg_match('/^[A-Za-z0-9 _-]{1,40}$/', $value);
+                }
+                if ($ok && $name === 'data-df-search') {
+                    // bouton ou lien « lancer une recherche » (popins) : mots recherchés, 100 caractères au plus
+                    $ok = in_array($tag, ['a', 'button'], true) && (bool) preg_match('/^[^<>"\x00-\x1f]{1,100}$/u', $value);
                 }
                 if ($ok && $name === 'target') {
                     $ok = in_array($value, ['_blank', '_self'], true);
