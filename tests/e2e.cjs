@@ -1562,7 +1562,7 @@ fs.mkdirSync(OUT, { recursive: true });
   await page.keyboard.press('Enter');
   await page.click('.wy-btn[aria-label="Bouton (lien mis en avant)"]');
   await page.fill('[data-wy-url]', BASE + '/boutique/soldes.html');
-  await page.fill('.wy-pop input[type=text]', 'J\'en profite');
+  await page.fill('[data-wy-text]', 'J\'en profite');
   await page.click('.wy-pop .btn:not(.btn-light)');
   const wyHtml = await page.inputValue('[data-f=html]');
   check('éditeur visuel : titre, gras et bouton écrits dans le HTML', /<h2>Livraison offerte<\/h2>/.test(wyHtml) && /<b>partout en France<\/b>|<strong>partout en France<\/strong>/.test(wyHtml)
