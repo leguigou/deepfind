@@ -54,37 +54,56 @@ final class FeedFinder
     }
 
     /**
-     * Cherche la référence dans un fichier.
-     * @return array{found:bool, timeout:bool, position:int, element:string, matches:list<string>, xml:string, lines:list<int>, truncated:bool}
+     * Cherche la référence dans un fichier, en deux temps :
+     * 1. telle quelle dans le XML : valeur d'une balise ou d'un attribut, ou élément d'une liste (« A,B;C|D ») ;
+     * 2. sinon, telle que le mapping la construit (préfixe, remplacement, liste de SKU enfants…) : chaque élément est passé au mapping.
+     * @return array{found:bool, timeout:bool, position:int, element:string, matches:list<string>, xml:string, lines:list<int>, truncated:bool, mapped:bool, note:string}
      */
     public static function search(string $file, array $mapping, string $kind, string $q, float $deadline): array
     {
-        $res = ['found' => false, 'timeout' => false, 'position' => 0, 'element' => '', 'matches' => [], 'xml' => '', 'lines' => [], 'truncated' => false];
-        if ($q === '' || !self::contains($file, $q, $deadline, $res['timeout'])) {
+        $res = ['found' => false, 'timeout' => false, 'position' => 0, 'element' => '', 'matches' => [], 'xml' => '', 'lines' => [], 'truncated' => false, 'mapped' => false, 'note' => ''];
+        if ($q === '') {
             return $res;
         }
         $mapper = new Mapper($mapping, $kind);
         $names = [$mapper->itemElement(), $mapper->deleteElement()];
+        if (self::contains($file, $q, $deadline, $res['timeout'])) {
+            $n = 0;
+            foreach (self::outerItems($file, $names) as [$name, $outer]) {
+                $n++;
+                if (($n & 255) === 0 && microtime(true) > $deadline) {
+                    $res['timeout'] = true;
+                    return $res;
+                }
+                if (mb_stripos($outer, $q, 0, 'UTF-8') !== false && ($hit = self::textMatch($outer, $q)) !== null) {
+                    return ['found' => true, 'position' => $n, 'element' => $name, 'mapped' => false, 'note' => ''] + $hit + $res;
+                }
+            }
+        }
+        if ($res['timeout'] || $kind !== 'products') {
+            return $res;
+        }
+        return self::mappedSearch($file, $mapper, $q, $deadline) ?? $res;
+    }
+
+    /** Éléments recherchés du fichier, en XML brut (lecture en flux). @return \Generator<int, array{0:string, 1:string}> */
+    private static function outerItems(string $file, array $names): \Generator
+    {
         $uri = XmlItemReader::isGzip($file) ? 'compress.zlib://' . $file : $file;
         $prev = libxml_use_internal_errors(true);
         $r = new XMLReader();
         if (!$r->open($uri, 'UTF-8', LIBXML_NONET | LIBXML_COMPACT | LIBXML_PARSEHUGE)) {
             libxml_use_internal_errors($prev);
-            return $res;
+            return;
         }
-        $n = 0;
         try {
             $ok = $r->read();
             while ($ok) {
                 if ($r->nodeType === XMLReader::ELEMENT && in_array($r->localName, $names, true)) {
-                    $n++;
-                    if (($n & 255) === 0 && microtime(true) > $deadline) {
-                        $res['timeout'] = true;
-                        return $res;
-                    }
+                    $name = $r->localName;
                     $outer = $r->readOuterXml();
-                    if ($outer !== '' && mb_stripos($outer, $q, 0, 'UTF-8') !== false && ($hit = self::match($outer, $q)) !== null) {
-                        return ['found' => true, 'timeout' => false, 'position' => $n, 'element' => $r->localName] + $hit;
+                    if ($outer !== '') {
+                        yield [$name, $outer];
                     }
                     $ok = $r->next();
                     continue;
@@ -96,7 +115,66 @@ final class FeedFinder
             libxml_clear_errors();
             libxml_use_internal_errors($prev);
         }
-        return $res;
+    }
+
+    /**
+     * Deuxième passage : chaque élément produit passé au mapping (SKU du produit, des déclinaisons et liste de SKU enfants).
+     * Retrouve une référence transformée (ex. préfixe « PC » ajouté au SKU parent) ; lignes surlignées : valeurs brutes d'origine.
+     */
+    private static function mappedSearch(string $file, Mapper $mapper, string $q, float $deadline): ?array
+    {
+        $want = mb_strtoupper($q, 'UTF-8');
+        $map = $mapper->mapping();
+        $n = 0;
+        try {
+            foreach (XmlItemReader::items($file, [$mapper->itemElement()]) as [, $el]) {
+                $n++;
+                if (($n & 127) === 0 && microtime(true) > $deadline) {
+                    return ['found' => false, 'timeout' => true, 'position' => 0, 'element' => '', 'matches' => [], 'xml' => '', 'lines' => [], 'truncated' => false, 'mapped' => false, 'note' => ''];
+                }
+                $m = $mapper->mapProduct($el);
+                $field = null;
+                $raw = [];
+                if (mb_strtoupper((string) ($m['fields']['sku'] ?? ''), 'UTF-8') === $want) {
+                    $field = 'sku';
+                    $raw = Mapper::values($el, self::confPath($map['fields']['sku'] ?? 'sku', 'sku'));
+                } elseif (in_array($want, ProductBuilder::childSkus($m['fields']['child_skus'] ?? []), true)) {
+                    $field = 'child_skus';
+                    $raw = Mapper::values($el, self::confPath($map['fields']['child_skus'] ?? 'child_skus', 'child_skus'));
+                } else {
+                    foreach ($m['variants'] as $i => $v) {
+                        if (mb_strtoupper((string) ($v['fields']['sku'] ?? ''), 'UTF-8') === $want) {
+                            $field = 'variante n° ' . ($i + 1) . ' › sku';
+                            $vnodes = Mapper::nodes($el, (string) ($map['variants']['path'] ?? ''));
+                            $raw = isset($vnodes[$i]) ? Mapper::values($vnodes[$i], self::confPath($map['variants']['fields']['sku'] ?? 'sku', 'sku')) : [];
+                            break;
+                        }
+                    }
+                }
+                if ($field === null) {
+                    continue;
+                }
+                $conf = $field === 'child_skus' ? ($map['fields']['child_skus'] ?? 'child_skus') : ($field === 'sku' ? ($map['fields']['sku'] ?? 'sku') : ($map['variants']['fields']['sku'] ?? 'sku'));
+                $transforms = is_array($conf) ? implode(', ', (array) ($conf['transform'] ?? [])) : '';
+                $outer = (string) $el->asXML();
+                $render = self::render($outer, array_values(array_filter(array_map('trim', $raw), 'strlen')), [], true);
+                if ($render === null) {
+                    return null;
+                }
+                return ['found' => true, 'timeout' => false, 'position' => $n, 'element' => $mapper->itemElement(), 'mapped' => true,
+                    'note' => 'La référence n\'est pas écrite telle quelle dans le fichier : c\'est le mapping qui la construit (champ « ' . $field . ' », chemin '
+                        . self::confPath($conf, 'sku') . ($transforms !== '' ? ', transformations : ' . $transforms : '') . '). Lignes surlignées : valeur d\'origine.']
+                    + $render;
+            }
+        } catch (\RuntimeException $e) {
+            return null;
+        }
+        return null;
+    }
+
+    private static function confPath(mixed $conf, string $default): string
+    {
+        return is_array($conf) ? (string) ($conf['path'] ?? $default) : (string) $conf;
     }
 
     /** Pré-filtre : le texte apparaît-il quelque part dans le fichier (décompressé à la volée) ? */
@@ -133,48 +211,61 @@ final class FeedFinder
     }
 
     /**
-     * L'élément contient-il la référence comme valeur exacte (texte d'une balise ou d'un attribut, sans tenir compte de la casse) ?
-     * @return ?array{matches:list<string>, xml:string, lines:list<int>, truncated:bool}
+     * L'élément contient-il la référence comme valeur d'une balise ou d'un attribut, ou dans une liste « A,B;C|D » (casse ignorée) ?
+     * @return ?array{matches:list<string>, xml:string, lines:list<int>, truncated:bool, first_line:int}
      */
-    private static function match(string $outer, string $q): ?array
+    private static function textMatch(string $outer, string $q): ?array
+    {
+        $dom = new \DOMDocument('1.0', 'UTF-8');
+        if (!@$dom->loadXML($outer, LIBXML_NONET | LIBXML_PARSEHUGE)) {
+            return null;
+        }
+        $want = mb_strtolower($q, 'UTF-8');
+        $paths = [];
+        foreach ((new \DOMXPath($dom))->query('//*[not(*)] | //@*') ?: [] as $node) {
+            $v = mb_strtolower(trim((string) $node->nodeValue), 'UTF-8');
+            if ($v === $want) {
+                $paths[] = self::path($node);
+            } elseif (preg_match('/[,;|\s]/', $v) && in_array($want, array_map('trim', preg_split('/[,;|\s]+/u', $v) ?: []), true)) {
+                $paths[] = self::path($node) . ' (dans une liste)';
+            }
+        }
+        return $paths === [] ? null : self::render($outer, [$q], array_values(array_unique($paths)), false);
+    }
+
+    /**
+     * Mise en forme de l'élément (indenté), lignes où apparaît l'une des valeurs (mot entier), extrait limité autour de la première.
+     * @param list<string> $needles
+     * @param list<string> $paths
+     */
+    private static function render(string $outer, array $needles, array $paths, bool $mapped): ?array
     {
         $dom = new \DOMDocument('1.0', 'UTF-8');
         $dom->preserveWhiteSpace = false;
         if (!@$dom->loadXML($outer, LIBXML_NONET | LIBXML_PARSEHUGE)) {
             return null;
         }
-        $want = mb_strtolower($q, 'UTF-8');
-        $paths = [];
-        $xp = new \DOMXPath($dom);
-        foreach ($xp->query('//*[not(*)] | //@*') ?: [] as $node) {
-            if (mb_strtolower(trim((string) $node->nodeValue), 'UTF-8') === $want) {
-                $paths[] = self::path($node);
-            }
-        }
-        if ($paths === []) {
-            return null;
-        }
         $dom->formatOutput = true;
-        $xml = trim((string) $dom->saveXML($dom->documentElement));
-        $all = explode("\n", $xml);
-        $truncated = count($all) > self::MAX_FRAGMENT_LINES;
+        $all = explode("\n", trim((string) $dom->saveXML($dom->documentElement)));
         $lines = [];
         foreach ($all as $i => $line) {
-            if (preg_match('/>\s*' . preg_quote(htmlspecialchars($q, ENT_XML1), '/') . '\s*</iu', $line)
-                || preg_match('/="\s*' . preg_quote(htmlspecialchars($q, ENT_XML1 | ENT_QUOTES), '/') . '\s*"/iu', $line)
-                || preg_match('/<!\[CDATA\[\s*' . preg_quote($q, '/') . '\s*\]\]>/iu', $line)) {
-                $lines[] = $i + 1;
+            foreach ($needles as $nd) {
+                $alts = array_unique([preg_quote($nd, '/'), preg_quote(htmlspecialchars($nd, ENT_XML1 | ENT_QUOTES), '/')]);
+                // valeur entière : seule dans une balise, un attribut, un CDATA ou une liste (« A,B ») ; pas au milieu d'une adresse ou d'un texte
+                if (preg_match('/(?<=[>"\',;|\[])\s*(?:' . implode('|', $alts) . ')\s*(?=[<"\',;|\]])/iu', $line)) {
+                    $lines[] = $i + 1;
+                    break;
+                }
             }
         }
+        $truncated = count($all) > self::MAX_FRAGMENT_LINES;
         if ($truncated) {
-            // on garde le début de l'élément et la zone autour de la première ligne trouvée
+            // zone autour de la première ligne trouvée
             $first = ($lines[0] ?? 1) - 1;
             $from = max(0, min($first - 100, count($all) - self::MAX_FRAGMENT_LINES));
-            $keep = array_slice($all, $from, self::MAX_FRAGMENT_LINES, true);
-            $all = $keep;
+            $all = array_slice($all, $from, self::MAX_FRAGMENT_LINES, true);
         }
-        return ['matches' => array_values(array_unique($paths)), 'xml' => implode("\n", $all), 'lines' => $lines, 'truncated' => $truncated,
-            'first_line' => (int) array_key_first($all) + 1];
+        return ['matches' => $paths, 'xml' => implode("\n", $all), 'lines' => $lines, 'truncated' => $truncated, 'first_line' => (int) array_key_first($all) + 1];
     }
 
     /** Chemin lisible d'un nœud dans l'élément produit, ex. product/variants/variant[2]/sku ou product/ean/@type. */

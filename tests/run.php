@@ -372,6 +372,20 @@ check('flux : produit trouvé par SKU enfant ou EAN (extrait XML, chemin, ligne)
     && $ffEan['found'] && $ffEan['matches'] === ['product/variants/variant[2]/ean'] && !$ffPart['found'] && $ffZ['found'] && $ffZ['position'] === $ffChild['position']
     && $FFd::clean('  ab  c ') === 'ab c' && $FFd::clean('<x>') === '' && !$FFd::search(APP_ROOT . '/samples/products_fr.xml', $ffMap, 'products', 'ZZ-INEXISTANT', $ffLimit)['found'],
     json_encode([$ffChild['matches'], $ffChild['lines'], $ffEan['matches'] ?? null, $ffPart['found'], $ffZ['found']]));
+// Cas « référence construite » : SKU enfants listés dans une balise, SKU parent préfixé par le mapping
+$ffTmp = sys_get_temp_dir() . '/df-ff2-' . getmypid() . '.xml';
+file_put_contents($ffTmp, '<?xml version="1.0" encoding="UTF-8"?><products><product><sku>AB-1</sku><name>Autre</name></product>'
+    . '<product><sku>NU-0022419</sku><name>Interrupteur</name><enfants>NU-0022419-7064,NU-0022419-7065</enfants></product></products>');
+$ffMap2 = ['item_element' => 'product', 'fields' => ['sku' => ['path' => 'sku', 'transform' => ['prefix:PC']], 'name' => 'name', 'child_skus' => ['path' => 'enfants', 'transform' => ['split:,']]]];
+$ffList = $FFd::search($ffTmp, $ffMap2, 'products', 'nu-0022419-7064', microtime(true) + 30);
+$ffPref = $FFd::search($ffTmp, $ffMap2, 'products', 'PCNU-0022419', microtime(true) + 30);
+$ffPrefLines = explode("\n", $ffPref['xml']);
+@unlink($ffTmp);
+check('flux : SKU enfant trouvé dans une liste, SKU parent construit par le mapping (préfixe) retrouvé et expliqué',
+    $ffList['found'] && !$ffList['mapped'] && $ffList['matches'] === ['product/enfants (dans une liste)'] && $ffList['position'] === 2 && count($ffList['lines']) === 1
+    && $ffPref['found'] && $ffPref['mapped'] && $ffPref['position'] === 2 && str_contains($ffPref['note'], 'prefix:PC') && count($ffPref['lines']) === 1
+    && str_contains($ffPrefLines[$ffPref['lines'][0] - 1], '<sku>NU-0022419</sku>'),
+    json_encode([$ffList['matches'] ?? null, $ffList['lines'] ?? null, $ffPref['found'], $ffPref['note'] ?? '', $ffPref['lines'] ?? null]));
 check('cache du flux réutilisé seulement pour la même adresse', DeepFind\Import\FeedFetcher::cacheMatches($fsSrc, 'full')
     && !DeepFind\Import\FeedFetcher::cacheMatches(['url' => 'https://exemple.test/b.xml'] + $fsSrc, 'full'));
 DeepFind\Import\FeedFetcher::forget('zz_struct_test');
