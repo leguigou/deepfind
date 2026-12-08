@@ -59,7 +59,7 @@ Le serveur renvoie **toujours le dernier fichier** du widget, quel que soit le n
 | 59 | **Popins** : plusieurs images dans la colonne de gauche du modèle (chacune déplaçable, redimensionnable, supprimable), côte à côte sur mobile ; feuille de style `?v=52` |
 | 60 | **Popins** : gabarits « image à droite » (`df-pp2-rev`) et « contenu unique » (`df-pp1`, boutons de recherche rapide `df-pp1-chip`) ; feuille de style `?v=53` |
 | 61 | **Popins** : images plus grandes sur mobile (colonne de gauche du modèle 2 colonnes) et réglage « Taille sur mobile » (`df-pp2-ml` grande, `df-pp2-ms` petite) ; feuille de style `?v=54` |
-| 62 | **Popins** : 6 nouveaux gabarits fournis (vente flash, soldes, guide d'achat, livraison offerte, retrait en magasin, bienvenue) ; menu des listes en bouton rond ; feuille de style `?v=55` |
+| 62 | **Popins** : 10 nouveaux gabarits fournis (vente flash, soldes, guide d'achat, livraison offerte, retrait en magasin, bienvenue, sortie du site ×2, page panier ×2) ; menu des listes en bouton rond ; feuille de style `?v=55` |
 
 ## Nouveautés récentes (extranet)
 

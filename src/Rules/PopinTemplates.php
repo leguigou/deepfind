@@ -201,6 +201,69 @@ final class PopinTemplates
                 . '<p class="df-pp1-legal">Code valable une fois par client jusqu\'au JJ/MM inclus. Non cumulable.</p>'
                 . '</div>',
         ],
+        'exit2' => [
+            'name' => 'Sortie du site · code promo', 'group' => 'two', 'max_width' => 760, 'min_height' => 0,
+            'description' => 'À utiliser avec le déclenchement « à la sortie du site » : visuel « Attendez ! » à gauche, code promo et bouton pour continuer les achats à droite.',
+            'html' => '<div class="df-pp2">'
+                . '<div class="df-pp2-media" style="background-color: #312e81;"><div class="df-pp2-over">'
+                . '<span class="df-pp2-tag" style="background: #f59e0b; color: #1f2937;">Attendez !</span>'
+                . '<p class="df-pp2-big">-10 % avant de partir</p>'
+                . '<p class="df-pp2-sub">Votre code vous attend</p></div></div>'
+                . '<div class="df-pp2-body">'
+                . '<p class="df-pp2-kicker">Vous partez déjà ?</p>'
+                . '<h3 class="df-pp2-title">Un petit cadeau pour revenir</h3>'
+                . '<p class="df-pp2-text">Utilisez ce code sur votre commande, aujourd\'hui ou lors de votre prochaine visite.</p>'
+                . '<div class="df-pp2-code"><span class="df-pp2-code-label">Votre code promo</span>'
+                . '<button class="df-code-btn" data-df-code="RESTEZ10" type="button">Afficher le code promo</button></div>'
+                . '<p class="df-pp2-cta-wrap"><a class="df-btn df-pp2-cta" href="#" data-df-search="meilleures ventes" style="background: #4338ca;">Je continue mes achats</a></p>'
+                . '<p class="df-pp2-legal">Code valable une fois par client jusqu\'au JJ/MM inclus, dès XX € d\'achat. Non cumulable.</p>'
+                . '</div></div>',
+        ],
+        'cart2' => [
+            'name' => 'Page panier · code et livraison', 'group' => 'two', 'max_width' => 760, 'min_height' => 0,
+            'description' => 'À cibler sur la page panier : avantages en liste à coches et code promo à gauche, visuel à droite ; le bouton ferme simplement la popin pour finaliser la commande.',
+            'html' => '<div class="df-pp2 df-pp2-rev">'
+                . '<div class="df-pp2-media" style="background-color: #064e3b;"><div class="df-pp2-over">'
+                . '<span class="df-pp2-tag" style="background: #22c55e; color: #052e16;">Votre panier</span>'
+                . '<p class="df-pp2-big">-5 % sur votre commande</p>'
+                . '<p class="df-pp2-sub">Avec le code ci-contre</p></div></div>'
+                . '<div class="df-pp2-body">'
+                . '<p class="df-pp2-kicker">Dernière étape</p>'
+                . '<h3 class="df-pp2-title">Finalisez votre commande</h3>'
+                . '<ul class="df-pp-checks"><li>Livraison offerte dès XX €</li><li>Retrait gratuit en magasin</li><li>Paiement sécurisé</li></ul>'
+                . '<div class="df-pp2-code"><span class="df-pp2-code-label">À saisir dans votre panier</span>'
+                . '<button class="df-code-btn" data-df-code="PANIER5" type="button">Afficher le code promo</button></div>'
+                . '<p class="df-pp2-legal">Code valable jusqu\'au JJ/MM inclus, une fois par client. Non cumulable.</p>'
+                . '</div></div>',
+        ],
+        'exit1' => [
+            'name' => 'Sortie du site · contenu unique', 'group' => 'one', 'max_width' => 460, 'min_height' => 0,
+            'description' => 'À utiliser avec le déclenchement « à la sortie du site » : une colonne courte avec un code promo pour retenir le visiteur.',
+            'html' => '<div class="df-pp1">'
+                . '<span class="df-pp1-tag" style="background: #4338ca;">Avant de partir</span>'
+                . '<h3 class="df-pp1-title">-10 % sur votre commande</h3>'
+                . '<p class="df-pp1-text">Revenez quand vous voulez : votre code reste valable quelques jours.</p>'
+                . '<div class="df-pp1-code"><span class="df-pp1-code-label">Votre code promo</span>'
+                . '<button class="df-code-btn" data-df-code="RESTEZ10" type="button">Afficher le code promo</button></div>'
+                . '<p class="df-pp1-cta-wrap"><a class="df-btn df-pp1-cta" href="#" data-df-search="promotions" style="background: #4338ca;">Voir les promotions</a></p>'
+                . '<p class="df-pp1-legal">Code valable une fois par client jusqu\'au JJ/MM inclus. Non cumulable.</p>'
+                . '</div>',
+        ],
+        'cart1' => [
+            'name' => 'Page panier · produits à ajouter', 'group' => 'one', 'max_width' => 520, 'min_height' => 0,
+            'description' => 'À cibler sur la page panier : seuil de livraison offerte et boutons de recherche vers de petits articles à ajouter.',
+            'html' => '<div class="df-pp1">'
+                . '<p class="df-pp1-kicker">Livraison offerte</p>'
+                . '<h3 class="df-pp1-title">Plus que quelques euros pour la livraison gratuite</h3>'
+                . '<p class="df-pp1-text">Livraison offerte dès XX € d\'achat : complétez votre panier avec un petit indispensable.</p>'
+                . '<p class="df-pp1-chips">'
+                . '<a class="df-btn df-pp1-chip" href="#" data-df-search="petits prix">Petits prix</a> '
+                . '<a class="df-btn df-pp1-chip" href="#" data-df-search="accessoires">Accessoires</a> '
+                . '<a class="df-btn df-pp1-chip" href="#" data-df-search="entretien">Entretien</a>'
+                . '</p>'
+                . '<p class="df-pp1-legal">Offre valable en France métropolitaine. Conditions sur le site.</p>'
+                . '</div>',
+        ],
     ];
 
     /** Gabarits enregistrés du projet, par nom. @return list<array> */
