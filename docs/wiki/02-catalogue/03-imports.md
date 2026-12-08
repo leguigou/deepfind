@@ -21,6 +21,16 @@ php bin/console import:run --source=produits_fr
 - Mesure en test (environ 15 000 produits avec variantes) : **20 Mo de mémoire** pour un flux de **40 Mo**, comptage préalable en moins d'une seconde.
 - La durée totale dépend surtout de l'indexation par Meilisearch, à mesurer sur votre serveur. L'import complet relit aussi l'index en ligne pour calculer l'écart.
 
+## Flux toujours à jour (contournement du cache du site)
+
+À chaque téléchargement (import, « Tester la connexion », mapping), DeepFind demande une version **fraîche** du flux :
+- il ajoute à l'adresse un paramètre qui change à chaque fois, par ex. `…/products_fr.xml?_df=1765201234a1b2c3` (ou `&_df=…` si l'adresse contient déjà un `?`) : le cache du site, d'un CDN (Cloudflare…) ou d'un proxy ne peut pas renvoyer une ancienne copie ;
+- il envoie aussi les en-têtes `Cache-Control: no-cache` et `Pragma: no-cache`.
+
+Le paramètre n'est **pas ajouté** aux adresses signées (liens temporaires S3, Azure, Google Cloud : paramètres `X-Amz-Signature`, `signature`, `sig`, `se`, `expires`, `token`), car la signature ne serait plus valide. Si un serveur refuse les paramètres inconnus, désactivez-le sur le serveur DeepFind : `FEED_NO_CACHE_PARAM=0` dans `.env` (les en-têtes restent envoyés).
+
+À savoir : chaque import télécharge alors le flux depuis le site lui-même (pas depuis le cache) ; pour un très gros flux, cela sollicite un peu plus le serveur du site.
+
 ## Planification
 
 Dans la fiche de chaque flux (**Flux & mapping › nom du flux**), section « Planification des imports » :
