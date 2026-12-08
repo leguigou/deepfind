@@ -2064,6 +2064,8 @@ if ($base) {
     check('éditeur visuel : mise en forme gardée (alignement, couleur, bouton), style dangereux retiré',
         str_contains($wyOut, '<h2 style="text-align: center;">') && str_contains($wyOut, 'color: rgb(228, 0, 58)') && str_contains($wyOut, 'rel="noopener"')
         && str_contains($wyOut, 'background: #e4003a') && !str_contains($wyOut, 'url('), $wyOut);
+    $zoomOut = DeepFind\Security\HtmlSanitizer::clean('<div class="df-pf"><div class="df-pf-media df-pf-zoom-160"><img class="df-pf-img" src="/widget/df-product.svg" alt="x"></div></div>');
+    check('popin produit : zoom photo (classe df-pf-zoom-160) gardé au nettoyage', str_contains($zoomOut, 'class="df-pf-media df-pf-zoom-160"'), $zoomOut);
     // bouton « Afficher le code promo » : gardé (type forcé à button), code limité ; ailleurs que sur un bouton, l'attribut est retiré
     $codeOut = DeepFind\Security\HtmlSanitizer::clean('<div class="df-pp2"><button data-df-code="ETE-15" onclick="x()" type="submit">Afficher</button>'
         . '<button data-df-code="&quot;><script>">B</button><a href="/" data-df-code="X1">lien</a></div>');

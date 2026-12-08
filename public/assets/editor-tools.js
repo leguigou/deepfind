@@ -930,7 +930,20 @@
     var pfMsg = el('p', 'wy-msg muted');
     pfMsg.setAttribute('role', 'status');
     var pfList = el('div', 'wy-pf-list');
-    [pfHead, pfLabel, pfCur, pfMsg, pfList].forEach(function (n) { pfPop.appendChild(n); });
+    // Zoom photo : classe df-pf-zoom-130 / df-pf-zoom-160 sur le cadre de la photo (photos du flux avec beaucoup de marge blanche)
+    var pfZoom = el('div', 'wy-pf-zoom');
+    pfZoom.setAttribute('role', 'group');
+    pfZoom.setAttribute('aria-label', 'Zoom photo');
+    pfZoom.appendChild(el('span', 'wy-field-label', 'Zoom photo'));
+    var PF_ZOOMS = ['100', '130', '160'];
+    PF_ZOOMS.forEach(function (z) {
+      var zb = el('button', 'btn btn-sm btn-light', z + ' %'); zb.type = 'button';
+      zb.setAttribute('data-pf-zoom', z);
+      zb.addEventListener('click', function () { pfSetZoom(z); });
+      pfZoom.appendChild(zb);
+    });
+    pfZoom.appendChild(el('span', 'small muted', 'Agrandit la photo dans son cadre (bords rognés) : utile si le produit paraît petit au milieu d\'un fond blanc.'));
+    [pfHead, pfLabel, pfZoom, pfCur, pfMsg, pfList].forEach(function (n) { pfPop.appendChild(n); });
     host.insertBefore(pfPop, area);
     var pfMoney;
     try { pfMoney = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }); } catch (e) { pfMoney = { format: function (n) { return Number(n).toFixed(2).replace('.', ',') + ' €'; } }; }
@@ -948,8 +961,28 @@
       pfInput.value = '';
       pfList.textContent = '';
       pfMsg.textContent = 'Tapez au moins 2 caractères. Les produits hors stock sont montrés, mais la popin ne s\'affichera pas tant qu\'ils sont en rupture.';
+      pfZoomShow();
       pfPop.hidden = false;
       pfInput.focus();
+    }
+    function pfZoomOf(block) {
+      var m = block && block.querySelector('.df-pf-media');
+      if (!m) { return ''; }
+      return m.classList.contains('df-pf-zoom-160') ? '160' : (m.classList.contains('df-pf-zoom-130') ? '130' : '100');
+    }
+    function pfZoomShow() {
+      var cur = pfZoomOf(pfBlock);
+      pfZoom.hidden = !cur;
+      pfZoom.querySelectorAll('[data-pf-zoom]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-pf-zoom') === cur ? 'true' : 'false'); });
+    }
+    function pfSetZoom(z) {
+      if (!pfBlock) { return; }
+      pfBlock.querySelectorAll('.df-pf-media').forEach(function (m) {
+        m.classList.remove('df-pf-zoom-130', 'df-pf-zoom-160');
+        if (z !== '100') { m.classList.add('df-pf-zoom-' + z); }
+      });
+      pfZoomShow();
+      sync();
     }
     function closePf() { pfPop.hidden = true; pfBlock = null; clearTimeout(pfTimer); }
     function pfSearch() {
@@ -1020,10 +1053,10 @@
     }
     pfInput.addEventListener('input', pfSearch);
     pfInput.addEventListener('keydown', function (ev) {
-      if (ev.key === 'Escape') { ev.preventDefault(); closePf(); area.focus(); }
       if (ev.key === 'Enter') { ev.preventDefault(); var first = pfList.querySelector('.wy-pf-item'); if (first) { first.click(); } }
     });
     pfClose.addEventListener('click', function () { closePf(); area.focus(); });
+    pfPop.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { ev.preventDefault(); closePf(); area.focus(); } });
 
     // un lien cliqué dans l'éditeur ne quitte pas la page ; clic sur une image, le fond du modèle, un bouton de code ou un bouton-lien :
     // panneau pour le modifier
