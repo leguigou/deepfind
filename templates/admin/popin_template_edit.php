@@ -7,7 +7,7 @@ use DeepFind\Rules\PopinTemplates;
 <form method="post" action="<?= e(url('/admin/popins/templates/save')) ?>" class="form cr-form pt-form" data-popin-template-form data-max-kb="<?= $maxKb ?>"
       data-upload-url="<?= e(url('/admin/popins/upload')) ?>" data-csrf="<?= e(\DeepFind\Admin\Auth::csrf()) ?>"
       data-templates="<?= e(\DeepFind\Text::json(array_values(array_filter(PopinTemplates::all(), static fn ($x) => $x['key'] !== (string) $t['id'])))) ?>"
-      data-templates-url="<?= e(url('/admin/popins/templates')) ?>">
+      data-templates-url="<?= e(url('/admin/popins/templates')) ?>" data-product-search-url="<?= e(url('/admin/popins/products')) ?>">
   <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $t['id'] ?>">
 
   <div class="cr-head">

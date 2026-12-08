@@ -129,6 +129,51 @@ final class PopinsController
         Response::json(['item' => $item] + ($note !== '' ? ['note' => $note] : []));
     }
 
+    /**
+     * Sélecteur de produit de l'éditeur (gabarits « Produit ») : recherche par nom, SKU, SKU enfant ou EAN dans le catalogue de la langue.
+     * JSON : items [{ref (référence à enregistrer), sku, child (SKU enfant trouvé), name, brand, image, url, price, final_price, …}].
+     */
+    public function products(): void
+    {
+        session_write_close();
+        $q = trim(preg_replace('/\s+/u', ' ', (string) ($_GET['q'] ?? '')) ?? '');
+        if ($q === '' || mb_strlen($q) > 100) {
+            Response::json(['items' => []]);
+            return;
+        }
+        $lang = Auth::lang();
+        $up = mb_strtoupper($q, 'UTF-8');
+        $fields = ['sku', 'name', 'brand', 'image', 'url', 'price', 'final_price', 'has_price_range', 'on_sale', 'discount_percent', 'in_stock', 'is_new',
+            'rating', 'reviews_count', 'available', 'all_skus', 'all_eans'];
+        try {
+            $res = \DeepFind\Meili\MeiliClient::search()->multiSearch([
+                ['indexUid' => \DeepFind\Config::productIndex($lang), 'q' => '', 'limit' => 1, 'attributesToRetrieve' => $fields,
+                    'filter' => [[\DeepFind\Search\Filter::eq('all_skus', $up), \DeepFind\Search\Filter::eq('all_eans', $q)]]],
+                ['indexUid' => \DeepFind\Config::productIndex($lang), 'q' => $q, 'limit' => 8, 'attributesToRetrieve' => $fields],
+            ]);
+        } catch (\Throwable $e) {
+            Response::json(['items' => [], 'error' => 'Recherche du catalogue indisponible pour le moment.']);
+            return;
+        }
+        $items = [];
+        foreach ([...($res[0]['hits'] ?? []), ...($res[1]['hits'] ?? [])] as $h) {
+            $sku = (string) ($h['sku'] ?? '');
+            if ($sku === '' || isset($items[$sku])) {
+                continue;
+            }
+            $skus = array_map(static fn ($s) => mb_strtoupper((string) $s, 'UTF-8'), (array) ($h['all_skus'] ?? []));
+            // référence saisie = SKU enfant de ce produit : c'est elle qui est enregistrée (même produit, déclinaison précise)
+            $child = $up !== mb_strtoupper($sku, 'UTF-8') && in_array($up, $skus, true) ? $up : '';
+            $items[$sku] = ['ref' => $child !== '' ? $child : $sku, 'sku' => $sku, 'child' => $child,
+                'name' => (string) ($h['name'] ?? ''), 'brand' => (string) ($h['brand'] ?? ''), 'image' => (string) ($h['image'] ?? ''), 'url' => (string) ($h['url'] ?? ''),
+                'price' => (float) ($h['price'] ?? 0), 'final_price' => (float) ($h['final_price'] ?? 0), 'has_price_range' => !empty($h['has_price_range']),
+                'on_sale' => !empty($h['on_sale']), 'discount_percent' => (int) ($h['discount_percent'] ?? 0), 'in_stock' => !empty($h['in_stock']),
+                'is_new' => !empty($h['is_new']), 'rating' => (float) ($h['rating'] ?? 0), 'reviews_count' => (int) ($h['reviews_count'] ?? 0),
+                'available' => (int) ($h['available'] ?? 1) !== 0];
+        }
+        Response::json(['items' => array_values($items)]);
+    }
+
     /** Téléversement d'une image (JSON : url ou erreur) ; même stockage que les bannières. */
     public function upload(): void
     {

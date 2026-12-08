@@ -8,7 +8,7 @@ use DeepFind\Rules\Popins;
       data-popin="<?= e(\DeepFind\Text::json($p)) ?>" data-url-ops="<?= e(\DeepFind\Text::json($urlOps)) ?>"
       data-upload-url="<?= e(url('/admin/popins/upload')) ?>" data-preview-url="<?= e(url('/admin/popins/preview')) ?>"
       data-frame-url="<?= e(url('/admin/live-preview', ['type' => 'popin'])) ?>" data-csrf="<?= e(\DeepFind\Admin\Auth::csrf()) ?>"
-      data-templates="<?= e(\DeepFind\Text::json($templates)) ?>" data-templates-url="<?= e(url('/admin/popins/templates')) ?>"
+      data-templates="<?= e(\DeepFind\Text::json($templates)) ?>" data-templates-url="<?= e(url('/admin/popins/templates')) ?>" data-product-search-url="<?= e(url('/admin/popins/products')) ?>"
       data-template-save-url="<?= e(url('/admin/popins/templates/save')) ?>">
   <?= csrf_field() ?><input type="hidden" name="payload" value="">
 

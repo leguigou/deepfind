@@ -2210,3 +2210,21 @@ dialog.ci-modal { width: min(1040px, calc(100vw - 32px)); height: calc(100vh - 4
 .ff-history summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .ff-history[open] summary { margin-bottom: 10px; }
 .ff-history .table { margin: 0; }
+
+/* Éditeur de popin : choix du produit (gabarits « Produit ») */
+.wy-pf-pop { max-width: 760px; }
+.wy-pf-pop .wy-pf-current { margin: -4px 0 0; }
+.wy-pf-list { display: grid; gap: 6px; max-height: 360px; overflow: auto; }
+.wy-pf-item { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; padding: 8px 10px; border: 1px solid var(--border);
+  border-radius: 10px; background: var(--surface-2); color: var(--text); text-align: left; cursor: pointer; font: inherit; }
+.wy-pf-item:hover, .wy-pf-item:focus-visible { border-color: var(--accent); outline: none; }
+.wy-pf-thumb { display: grid; place-items: center; width: 48px; height: 48px; overflow: hidden; border-radius: 8px; background: #fff; }
+.wy-pf-thumb img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.wy-pf-text { display: grid; gap: 2px; min-width: 0; }
+.wy-pf-text strong, .wy-pf-text span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wy-pf-side { display: grid; justify-items: end; gap: 4px; white-space: nowrap; }
+/* dans l'éditeur : photo et référence cliquables (choix du produit) */
+.wy-area .df-pf .df-pf-media, .wy-area .df-pf .df-pf-sku, .wy-area .df-pf .df-pf-name, .wy-area .df-pf .df-pf-prices { cursor: pointer; }
+.wy-area .df-pf .df-pf-media:hover, .wy-area .df-pf .df-pf-sku:hover { outline: 2px dashed var(--accent); outline-offset: 3px; border-radius: 6px; }
+.wy-area .df-pf .df-pf-sku { display: inline-block; padding: 2px 8px; border: 1px dashed #9ca3af; border-radius: 6px; }
+.wy-area .df-pf .df-pf-sku::after { content: " · changer"; color: #e4003a; font-weight: 700; }
