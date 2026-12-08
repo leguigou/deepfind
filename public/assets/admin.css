@@ -2169,8 +2169,9 @@ dialog.ci-modal { width: min(1040px, calc(100vw - 32px)); height: calc(100vh - 4
 
 /* Menu ⋯ des lignes de liste (popins, carrousels, bannières) : Modifier, Dupliquer, Copier vers un projet, Supprimer */
 .row-menu { position: relative; display: inline-block; }
-.row-menu > summary { list-style: none; display: inline-grid; place-items: center; width: 34px; height: 32px; border: 1px solid var(--border); border-radius: 8px;
-  background: var(--surface-2); color: var(--text); font-size: 20px; font-weight: 700; line-height: 1; letter-spacing: 1px; cursor: pointer; user-select: none; }
+.row-menu > summary { list-style: none; display: inline-grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--border); border-radius: 50%;
+  background: var(--surface-2); color: var(--text); cursor: pointer; user-select: none; }
+.row-menu-dots { display: block; width: 4px; height: 4px; border-radius: 50%; background: currentColor; box-shadow: 0 -6px 0 currentColor, 0 6px 0 currentColor; }
 .row-menu > summary::-webkit-details-marker { display: none; }
 .row-menu > summary:hover, .row-menu[open] > summary { border-color: var(--accent); }
 .row-menu-list { position: fixed; z-index: 50; display: flex; flex-direction: column; min-width: 220px; padding: 6px; border: 1px solid var(--border); border-radius: 12px;

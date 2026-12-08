@@ -5,7 +5,7 @@
 $rmOthers = count(\DeepFind\Project::all()) > 1;
 ?>
 <details class="row-menu">
-  <summary class="icon-btn row-menu-btn" aria-label="Actions pour « <?= e($rm['name']) ?> »" title="Actions">⋯</summary>
+  <summary class="icon-btn row-menu-btn" aria-label="Actions pour « <?= e($rm['name']) ?> »" title="Actions"><span class="row-menu-dots" aria-hidden="true"></span></summary>
   <div class="row-menu-list" role="menu">
     <a role="menuitem" href="<?= e($rm['edit']) ?>"><?= admin_icon('pencil') ?> Modifier</a>
     <form method="post" action="<?= e(url('/admin/items/duplicate')) ?>"><?= csrf_field() ?><input type="hidden" name="type" value="<?= e($rm['type']) ?>"><input type="hidden" name="id" value="<?= (int) $rm['id'] ?>">
