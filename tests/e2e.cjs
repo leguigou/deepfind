@@ -20,6 +20,15 @@ fs.mkdirSync(OUT, { recursive: true });
   let ok = 0; const fail = [];
   // Fenêtre de confirmation de l'extranet (remplace confirm() du navigateur) : bouton de validation
   const confirmModal = async () => { await page.click('dialog.modal-confirm[open] [data-ok]'); };
+  // action d'une ligne de liste rangée dans le menu ⋯ (Dupliquer, Supprimer…) : ouvre le menu d'abord
+  // (la liste du menu ouvert est rattachée à la page : le bouton est repéré avant l'ouverture)
+  const menuClick = async (sel) => {
+    const b = await page.locator(sel).first().elementHandle();
+    const menu = await b.evaluateHandle((n) => n.closest('details.row-menu'));
+    const d = menu.asElement();
+    if (d && !(await d.evaluate((x) => x.open))) { await (await d.$('summary')).click(); }
+    await b.click();
+  };
   const check = (name, cond, detail) => { if (cond) { ok++; console.log('  ✔ ' + name); } else { fail.push(name); console.log('  ✘ ' + name + (detail !== undefined ? '\n      ' + String(detail).slice(0, 600) : '')); } };
   // Fiche enregistrée : « Supprimer » sur la même ligne et à la même hauteur que le bouton « Enregistrer »
   const deleteAligned = async () => page.evaluate(() => {
@@ -955,7 +964,7 @@ fs.mkdirSync(OUT, { recursive: true });
     await dlg.evaluate((d) => d.close());
   }
   await page.goto(BASE + '/admin/labels');
-  await page.click('form[action$="/admin/labels/delete"] button');
+  await menuClick('form[action$="/admin/labels/delete"] button');
   await Promise.all([page.waitForNavigation(), confirmModal()]);
   check('libellés : suppression', !(await page.textContent('body')).includes('Exclu e2e') || (await page.textContent('body')).includes('supprimé'));
 
@@ -1244,7 +1253,7 @@ fs.mkdirSync(OUT, { recursive: true });
   // N°, affichages, clics, CTR, fermetures
   check('popins : statistiques (3 affichages, 1 clic, 2 fermetures)', ppNums[1] === '3' && ppNums[2] === '1' && ppNums[4] === '2');
   await page.screenshot({ path: OUT + '/popin-liste.png', fullPage: true });
-  await page.click('form[action$="/admin/popins/delete"] button, .cr-delete-btn');
+  await menuClick('form[action$="/admin/popins/delete"] button, .cr-delete-btn');
   await Promise.all([page.waitForNavigation(), confirmModal()]);
   check('popins : suppression', (await page.textContent('body')).includes('Popin supprimée'));
 
@@ -1360,7 +1369,7 @@ fs.mkdirSync(OUT, { recursive: true });
   // N°, affichages, clics, CTR, fermetures, codes
   check('popins : code affiché compté une fois (colonne « Codes »), affichage « à la sortie » dans la liste', pxNums[1] === '1' && pxNums[5] === '1'
     && (await page.textContent('.pp-table')).includes('à la sortie'), JSON.stringify(pxNums));
-  await page.click('form[action$="/admin/popins/delete"] button, .cr-delete-btn');
+  await menuClick('form[action$="/admin/popins/delete"] button, .cr-delete-btn');
   await Promise.all([page.waitForNavigation(), confirmModal()]);
 
   // Gabarits de popin : page des gabarits (fournis, aperçu), popin créée depuis un gabarit, gabarit inséré et enregistré depuis l'éditeur,
@@ -1427,6 +1436,46 @@ fs.mkdirSync(OUT, { recursive: true });
   await page.click('form[action$="/admin/popins/templates/delete"] button');
   await Promise.all([page.waitForNavigation(), confirmModal()]);
 
+  // Menu ⋯ des listes : dupliquer, copier vers un autre projet (ajoutée désactivée, puis remplacement)
+  await page.goto(BASE + '/admin/popins/edit');
+  await page.fill('[data-f=name]', 'Popin menu e2e');
+  await page.fill('[data-f=image_desktop]', BASE + '/assets/demo/palme.svg');
+  await Promise.all([page.waitForNavigation(), page.click('.cr-foot button.btn:not(.lv-open):not([form])')]);
+  await page.goto(BASE + '/admin/popins');
+  await page.click('.pp-table tbody tr:first-child .row-menu > summary');
+  const rmItems = await page.locator('body > .row-menu-list [role=menuitem]').allTextContents();
+  const rmBox = await page.locator('body > .row-menu-list').boundingBox();
+  const rmBtn = await page.locator('.pp-table tbody tr:first-child .row-menu > summary').boundingBox();
+  await page.screenshot({ path: OUT + '/menu-actions.png' });
+  check('menu ⋯ : Modifier, Dupliquer, Copier vers un projet, Supprimer (affiché sous le bouton)', rmItems.map((t) => t.trim()).join('|') === 'Modifier|Dupliquer|Copier vers un projet…|Supprimer'
+    && rmBox && rmBox.width > 150 && rmBox.x >= 0 && rmBox.x + rmBox.width <= 1440 && Math.abs(rmBox.y - (rmBtn.y + rmBtn.height + 4)) < 2, JSON.stringify([rmItems, rmBox, rmBtn]));
+  await page.keyboard.press('Escape');
+  await Promise.all([page.waitForNavigation(), menuClick('.pp-table tbody tr:first-child .row-menu-list button:has-text("Dupliquer")')]);
+  check('menu ⋯ : dupliquer → copie désactivée ouverte', await page.inputValue('[data-f=name]') === 'Popin menu e2e (copie)' && !(await page.isChecked('[data-f=active]')));
+  for (const mode of ['copy', 'replace']) {
+    await page.goto(BASE + '/admin/popins');
+    await menuClick('.pp-table tbody tr:first-child .row-menu-list button[data-dialog-open=copy-dialog]');
+    await page.waitForSelector('#copy-dialog[open]');
+    await page.selectOption('#copy-dialog select[name=project]', { label: 'Projet Test' });
+    await page.check('#copy-dialog input[name=on_conflict][value=' + mode + ']');
+    await Promise.all([page.waitForNavigation(), page.click('#copy-dialog .modal-foot button.btn:not(.btn-light)')]);
+  }
+  const cpMsg = await page.textContent('body');
+  check('menu ⋯ : copie vers le projet Test (même nom : remplacée)', cpMsg.includes('« Popin menu e2e » remplacé dans le projet « Projet Test »'), cpMsg.slice(0, 200));
+  await Promise.all([page.waitForNavigation(), page.selectOption('.project-switch select', { label: 'Projet Test' })]);
+  await page.goto(BASE + '/admin/popins');
+  const tRows = await page.locator('.pp-table tbody tr[data-row]').count();
+  const tOff = !(await page.isChecked('.pp-table tbody tr:first-child input[role=switch]'));
+  check('menu ⋯ : popin présente une seule fois dans le projet Test, désactivée', tRows === 1 && tOff && (await page.textContent('.pp-table tbody')).includes('Popin menu e2e'), tRows);
+  await menuClick('.pp-table tbody tr:first-child form[action$="/admin/popins/delete"] button');
+  await Promise.all([page.waitForNavigation(), confirmModal()]);
+  await Promise.all([page.waitForNavigation(), page.selectOption('.project-switch select', { label: 'Production' })]);
+  await page.goto(BASE + '/admin/popins');
+  while (await page.locator('.pp-table form[action$="/admin/popins/delete"] button').count()) {
+    await menuClick('.pp-table form[action$="/admin/popins/delete"] button');
+    await Promise.all([page.waitForNavigation(), confirmModal()]);
+  }
+
   // Bannières du site : création (emplacement, classe, CSS, nouvel onglet), insertion sur un faux site, vue et clic comptés,
   // recherche et statut dans la liste, duplication
   await page.goto(BASE + '/admin/site-banners/edit');
@@ -1481,7 +1530,7 @@ fs.mkdirSync(OUT, { recursive: true });
   check('bannières du site : recherche, statut « En ligne », vue(s) et 1 clic comptés', (await page.textContent('.sb-table tbody')).includes('En ligne')
     && Number(sbNums[1]) >= 1 && sbNums[2] === '1', JSON.stringify(sbNums));
   await page.screenshot({ path: OUT + '/bannieres-site-liste.png', fullPage: true });
-  await Promise.all([page.waitForNavigation(), page.click('.sb-table tbody tr:first-child form[action$="/duplicate"] button')]);
+  await Promise.all([page.waitForNavigation(), menuClick('.sb-table tbody tr:first-child form[action$="/items/duplicate"] button')]);
   check('bannières du site : duplication (copie désactivée)', await page.inputValue('[data-f=name]') === 'Bannière site e2e (copie)'
     && !(await page.isChecked('[data-f=active]')) && await page.inputValue('[data-f=selector]') === 'h1');
   await page.goto(BASE + '/admin/site-banners?status=off');
@@ -1491,7 +1540,7 @@ fs.mkdirSync(OUT, { recursive: true });
   check('bannières du site : recherche sans résultat', (await page.textContent('.sb-table tbody')).includes('Aucune bannière ne correspond'));
   for (let i = 0; i < 2; i++) {
     await page.goto(BASE + '/admin/site-banners');
-    await page.click('.sb-table tbody tr:first-child form[action$="/delete"] button');
+    await menuClick('.sb-table tbody tr:first-child form[action$="/delete"] button');
     await Promise.all([page.waitForNavigation(), confirmModal()]);
   }
   check('bannières du site : suppression', (await page.textContent('body')).includes('Bannière supprimée') && await page.locator('.sb-table tbody tr[data-row]').count() === 0);
@@ -1557,7 +1606,7 @@ fs.mkdirSync(OUT, { recursive: true });
   await pp3.waitForTimeout(400);
   await pp3.screenshot({ path: OUT + '/popin-html-site.png' });
   await pc3.close();
-  await page.click('form[action$="/admin/popins/delete"] button, .cr-delete-btn');
+  await menuClick('form[action$="/admin/popins/delete"] button, .cr-delete-btn');
   await Promise.all([page.waitForNavigation(), confirmModal()]);
 
   // Carrousels de produits : création (produit épinglé, tri), aperçu, affichage sur un faux site (emplacement, défilement, glisser,
@@ -1721,7 +1770,7 @@ fs.mkdirSync(OUT, { recursive: true });
   await cc3.close();
   for (let k = 0; k < 2; k++) {
     await page.goto(BASE + '/admin/carousels');
-    await page.click('form[action$="/admin/carousels/delete"] button, .cr-delete-btn');
+    await menuClick('form[action$="/admin/carousels/delete"] button, .cr-delete-btn');
     await Promise.all([page.waitForNavigation(), confirmModal()]);
   }
   check('carrousels : suppression', (await page.textContent('body')).includes('Carrousel supprimé') && await page.locator('.ca-table tbody tr[data-row]').count() === 0);

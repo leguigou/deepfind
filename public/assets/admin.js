@@ -286,6 +286,44 @@
       }
     }
 
+    // Menu ⋯ des lignes de liste (details.row-menu) : un seul ouvert, liste placée sous le bouton (hors du tableau qui défile),
+    // fermé par un clic ailleurs, Échap ou le choix d'une action
+    var menus = document.querySelectorAll('details.row-menu');
+    function closeMenus(except) { menus.forEach(function (d) { if (d !== except && d.open) { d.open = false; } }); }
+    function placeMenu(d) {
+      var list = d.rmList;
+      var r = d.querySelector('summary').getBoundingClientRect();
+      var w = list.offsetWidth, h = list.offsetHeight;
+      list.style.left = Math.max(8, Math.min(r.right - w, window.innerWidth - w - 8)) + 'px';
+      list.style.top = (r.bottom + 4 + h > window.innerHeight - 8 ? Math.max(8, r.top - 4 - h) : r.bottom + 4) + 'px';
+    }
+    menus.forEach(function (d) {
+      // la liste est rattachée à la page pendant l'ouverture : ni coupée par le tableau qui défile, ni décalée par ses effets visuels
+      d.rmList = d.querySelector('.row-menu-list');
+      d.addEventListener('toggle', function () {
+        if (!d.open) { d.appendChild(d.rmList); return; }
+        closeMenus(d);
+        document.body.appendChild(d.rmList);
+        placeMenu(d);
+        var first = d.rmList.querySelector('a, button:not([disabled])');
+        if (first) { first.focus(); }
+      });
+      d.rmList.querySelectorAll('[data-dialog-open]').forEach(function (b) { b.addEventListener('click', function () { d.open = false; }); });
+      d.rmList.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { d.open = false; d.querySelector('summary').focus(); } });
+    });
+    if (menus.length) {
+      document.addEventListener('click', function (ev) { if (!ev.target.closest('details.row-menu, .row-menu-list')) { closeMenus(null); } });
+      document.addEventListener('keydown', function (ev) {
+        if (ev.key !== 'Escape') { return; }
+        var open = document.querySelector('details.row-menu[open]');
+        if (open) { open.open = false; open.querySelector('summary').focus(); }
+      });
+      // défilement ou redimensionnement : le menu ouvert suit son bouton
+      var follow = function () { var open = document.querySelector('details.row-menu[open]'); if (open) { placeMenu(open); } };
+      window.addEventListener('scroll', follow, true);
+      window.addEventListener('resize', follow);
+    }
+
     // Fenêtres modales (<dialog>) : ouverture par data-dialog-open="id", fermeture par bouton, Échap ou clic hors du cadre
     document.querySelectorAll('[data-dialog-open]').forEach(function (b) {
       b.addEventListener('click', function () {

@@ -54,11 +54,8 @@ $insertShort = ['append' => 'dans (fin)', 'prepend' => 'dans (début)', 'before'
       <td class="num"><?= fmt_n($s['views']) ?></td>
       <td class="num"><?= fmt_n($s['clicks']) ?></td>
       <td class="num"><?= $s['ctr'] === null ? '—' : fmt_n($s['ctr'], 1) . ' %' ?></td>
-      <td class="actions">
-        <a class="btn btn-sm btn-light" href="<?= e(url('/admin/carousels/edit', ['id' => $c['id']])) ?>">Modifier</a>
-        <form method="post" action="<?= e(url('/admin/carousels/delete')) ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $c['id'] ?>">
-          <button class="btn btn-sm btn-danger" data-confirm="Supprimer le carrousel « <?= e($c['name']) ?> » et ses statistiques ?">Supprimer</button></form>
-      </td>
+      <td class="actions"><?php $rm = ['type' => 'carousel', 'id' => $c['id'], 'name' => $c['name'], 'edit' => url('/admin/carousels/edit', ['id' => $c['id']]),
+        'delete' => url('/admin/carousels/delete'), 'confirm' => 'Supprimer le carrousel « ' . $c['name'] . ' » et ses statistiques ?']; include __DIR__ . '/_row_menu.php'; ?></td>
     </tr>
   <?php endforeach; ?>
   <?php if (!$list): ?><tr><td colspan="11" class="muted">Aucun carrousel. Exemple : « Meilleures ventes » sur la page d'accueil, dans le bloc <code>#deepfind-carrousel</code>, produits en stock triés par ventes.</td></tr><?php endif; ?>
@@ -82,3 +79,4 @@ $insertShort = ['append' => 'dans (fin)', 'prepend' => 'dans (début)', 'before'
 <p class="muted small">Une modification est visible sur le site d'ici quelques minutes.
   Les « produits similaires » et l'historique des pages produit nécessitent un <strong>import complet</strong> après la mise à jour (adresse des produits indexée).</p>
 <script src="<?= e(asset('/assets/page-rules.js')) ?>"></script>
+<?php $copyType = 'carousel'; include __DIR__ . '/_copy_dialog.php'; ?>

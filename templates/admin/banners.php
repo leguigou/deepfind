@@ -37,14 +37,12 @@ use DeepFind\Rules\CustomResults;
       <td class="num"><?= fmt_n($s['impressions']) ?></td>
       <td class="num"><?= fmt_n($s['clicks']) ?></td>
       <td class="num"><?= $s['ctr'] === null ? '—' : fmt_n($s['ctr'], 1) . ' %' ?></td>
-      <td class="actions">
-        <a class="btn btn-sm btn-light" href="<?= e(url('/admin/banners/edit', ['id' => $b['id']])) ?>">Modifier</a>
-        <form method="post" action="<?= e(url('/admin/banners/delete')) ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $b['id'] ?>">
-          <button class="btn btn-sm btn-danger" data-confirm="Supprimer la bannière « <?= e($b['name']) ?> » ?">Supprimer</button></form>
-      </td>
+      <td class="actions"><?php $rm = ['type' => 'banner', 'id' => $b['id'], 'name' => $b['name'], 'edit' => url('/admin/banners/edit', ['id' => $b['id']]),
+        'delete' => url('/admin/banners/delete'), 'confirm' => 'Supprimer la bannière « ' . $b['name'] . ' » ?']; include __DIR__ . '/_row_menu.php'; ?></td>
     </tr>
   <?php endforeach; ?>
   <?php if (!$list): ?><tr><td colspan="8" class="muted">Aucune bannière. Exemple : une bannière « Soldes palmes -30 % » pour les recherches contenant « palme ».</td></tr><?php endif; ?>
   </tbody>
 </table>
 </div>
+<?php $copyType = 'banner'; include __DIR__ . '/_copy_dialog.php'; ?>

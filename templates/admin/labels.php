@@ -75,11 +75,8 @@ foreach ($list as $l) {
           </td>
           <td><span class="df-lbl df-lbl-<?= (int) $l['id'] ?> lb-sample"><?= e(str_replace(Labels::VAR_DISCOUNT, '20', $l['text'])) ?></span></td>
           <td class="br-desc"><?= e(BoostRules::describe($l, $lang)) ?></td>
-          <td class="actions">
-            <a class="btn btn-sm btn-light" href="<?= e(url('/admin/labels/edit', ['id' => $l['id']])) ?>">Modifier</a>
-            <form method="post" action="<?= e(url('/admin/labels/delete')) ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $l['id'] ?>">
-              <button class="btn btn-sm btn-danger" data-confirm="Supprimer le libellé « <?= e($l['name']) ?> » ?">Supprimer</button></form>
-          </td>
+          <td class="actions"><?php $rm = ['type' => 'label', 'id' => $l['id'], 'name' => $l['name'], 'edit' => url('/admin/labels/edit', ['id' => $l['id']]),
+            'delete' => url('/admin/labels/delete'), 'confirm' => 'Supprimer le libellé « ' . $l['name'] . ' » ?']; include __DIR__ . '/_row_menu.php'; ?></td>
         </tr>
       <?php endforeach; ?>
       </tbody>
@@ -87,4 +84,5 @@ foreach ($list as $l) {
     </div>
   </section>
 <?php endforeach; ?>
+<?php $copyType = 'label'; include __DIR__ . '/_copy_dialog.php'; ?>
 <script src="<?= e(asset('/assets/labels.js')) ?>"></script>

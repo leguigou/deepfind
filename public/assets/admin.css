@@ -2166,3 +2166,19 @@ dialog.ci-modal { width: min(1040px, calc(100vw - 32px)); height: calc(100vh - 4
 .wy-tpl-save label { flex: 1 1 220px; margin: 0; }
 .wy-tpl-save input { width: 100%; }
 .pp-head-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Menu ⋯ des lignes de liste (popins, carrousels, bannières) : Modifier, Dupliquer, Copier vers un projet, Supprimer */
+.row-menu { position: relative; display: inline-block; }
+.row-menu > summary { list-style: none; display: inline-grid; place-items: center; width: 34px; height: 32px; border: 1px solid var(--border); border-radius: 8px;
+  background: var(--surface-2); color: var(--text); font-size: 20px; font-weight: 700; line-height: 1; letter-spacing: 1px; cursor: pointer; user-select: none; }
+.row-menu > summary::-webkit-details-marker { display: none; }
+.row-menu > summary:hover, .row-menu[open] > summary { border-color: var(--accent); }
+.row-menu-list { position: fixed; z-index: 50; display: flex; flex-direction: column; min-width: 220px; padding: 6px; border: 1px solid var(--border); border-radius: 12px;
+  background: var(--surface-solid); box-shadow: var(--shadow); text-align: left; }
+.row-menu-list form { display: contents; }
+.row-menu-list a, .row-menu-list button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 12px; border: 0; border-radius: 8px; background: transparent;
+  color: var(--text); font: inherit; font-size: 13.5px; font-weight: 600; text-align: left; text-decoration: none; white-space: nowrap; cursor: pointer; }
+.row-menu-list a:hover, .row-menu-list button:hover, .row-menu-list a:focus-visible, .row-menu-list button:focus-visible { background: var(--surface-2); outline: none; }
+.row-menu-list button[disabled] { opacity: .5; cursor: not-allowed; }
+.row-menu-list .row-menu-danger { color: var(--ko); }
+.row-menu-list svg { width: 16px; height: 16px; flex: none; }

@@ -72,13 +72,8 @@ $tabUrl = static fn (string $s) => url('/admin/site-banners', array_filter(['sta
       <td class="num"><?= fmt_n($s['views']) ?></td>
       <td class="num"><?= fmt_n($s['clicks']) ?></td>
       <td class="num"><?= $s['ctr'] === null ? '—' : fmt_n($s['ctr'], 1) . ' %' ?></td>
-      <td class="actions">
-        <a class="btn btn-sm btn-light" href="<?= e(url('/admin/site-banners/edit', ['id' => $b['id']])) ?>">Modifier</a>
-        <form method="post" action="<?= e(url('/admin/site-banners/duplicate')) ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $b['id'] ?>">
-          <button class="btn btn-sm btn-light" title="Créer une copie désactivée"><?= admin_icon('copy') ?> Dupliquer</button></form>
-        <form method="post" action="<?= e(url('/admin/site-banners/delete')) ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $b['id'] ?>">
-          <button class="btn btn-sm btn-danger" data-confirm="Supprimer la bannière « <?= e($b['name']) ?> » et ses statistiques ?">Supprimer</button></form>
-      </td>
+      <td class="actions"><?php $rm = ['type' => 'site_banner', 'id' => $b['id'], 'name' => $b['name'], 'edit' => url('/admin/site-banners/edit', ['id' => $b['id']]),
+        'delete' => url('/admin/site-banners/delete'), 'confirm' => 'Supprimer la bannière « ' . $b['name'] . ' » et ses statistiques ?']; include __DIR__ . '/_row_menu.php'; ?></td>
     </tr>
   <?php endforeach; ?>
   <?php if (!$list): ?><tr><td colspan="<?= $sortable ? 11 : 10 ?>" class="muted">
@@ -90,3 +85,4 @@ $tabUrl = static fn (string $s) => url('/admin/site-banners', array_filter(['sta
 <p class="muted small">Une modification est visible sur le site d'ici quelques minutes (configuration gardée en cache par les navigateurs). Pour tester : le favori « Tester DeepFind »
   (Paramètres › Intégration) affiche les bannières sans compter les vues ni les clics.</p>
 <?php if ($sortable): ?><script src="<?= e(asset('/assets/page-rules.js')) ?>"></script><?php endif; ?>
+<?php $copyType = 'site_banner'; include __DIR__ . '/_copy_dialog.php'; ?>
