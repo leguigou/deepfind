@@ -62,7 +62,7 @@
             <div class="bn-code-head"><span>HTML</span><button type="button" class="icon-btn" data-copy aria-label="Copier le code">⧉</button></div>
             <textarea data-f="html" class="bn-code-area" rows="10" spellcheck="false" placeholder="&lt;a href=&quot;https://www.example.com/…&quot;&gt;&lt;img src=&quot;https://…&quot; alt=&quot;…&quot;&gt;&lt;/a&gt;"></textarea>
           </div>
-          <small class="muted">L'éditeur visuel et le code HTML modifient le même contenu. Balises autorisées : liens, images, titres, paragraphes, listes, textes et blocs, avec leur mise en forme (couleur, alignement…). Les scripts, iframes, formulaires, événements (onclick…) et liens javascript: sont retirés à l'enregistrement.</small>
+          <small class="muted">L'éditeur visuel et le code HTML modifient le même contenu. Balises autorisées : liens, images, titres, paragraphes, listes, textes et blocs, avec leur mise en forme (couleur, alignement…), et le bouton « Afficher le code promo ». Les scripts, iframes, formulaires, événements (onclick…) et liens javascript: sont retirés à l'enregistrement.</small>
         </div>
         <?php if (!empty($mediaTarget)): ?>
         <label class="bn-target">Ouverture des liens

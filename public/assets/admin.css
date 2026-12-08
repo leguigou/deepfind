@@ -1083,6 +1083,7 @@ kbd { display: inline-block; padding: 1px 6px; border: 1px solid var(--border); 
 .pp-excl-help { margin: 12px 0 0; }
 .pp-grid { margin-top: 8px; }
 .pp-grid label small, .pp-remember small { display: block; margin-top: 4px; }
+.pp-grid small[hidden] { display: none; }
 .pp-remember { margin-top: 10px; max-width: 720px; }
 .pp-inline { display: inline-flex; align-items: center; gap: 8px; }
 .pp-inline input { width: 90px; margin: 0; }
@@ -1110,13 +1111,35 @@ kbd { display: inline-block; padding: 1px 6px; border: 1px solid var(--border); 
 .wy-color { position: relative; display: inline-grid; place-items: center; width: 34px; height: 34px; border: 1px solid transparent; border-radius: 8px; cursor: pointer; }
 .wy-color-a { font-weight: 800; line-height: 1; padding-bottom: 1px; border-bottom: 4px solid; }
 .wy-color input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; opacity: 0; cursor: pointer; }
-.wy-pop { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; padding: 12px; border-bottom: 1px solid var(--border); background: var(--surface-2); }
+.wy-pop { display: grid; gap: 12px; margin: 10px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, .10); }
 .wy-pop[hidden], .wy-pop [hidden] { display: none !important; }
-.wy-field { display: flex; flex-direction: column; gap: 4px; flex: 1 1 220px; margin: 0; }
+.wy-pop-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.wy-pop-title { font-size: 14.5px; }
+.wy-pop-body { display: grid; gap: 14px; }
+.wy-pop-body.has-thumb { grid-template-columns: 180px minmax(0, 1fr); align-items: start; }
+.wy-pop-fields { display: grid; gap: 10px; }
+.wy-field { display: grid; gap: 4px; margin: 0; }
+.wy-field-label { font-weight: 600; font-size: 13.5px; }
 .wy-field input { margin: 0; }
-.wy-check { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 8px; }
-.wy-pop-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-left: auto; }
-.wy-msg { font-size: 13px; }
+.wy-check { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
+.wy-thumb { position: relative; display: grid; place-items: center; box-sizing: border-box; width: 100%; aspect-ratio: 4 / 3; padding: 8px; overflow: hidden;
+  border: 2px dashed var(--border); border-radius: 10px; background: var(--surface-2); color: var(--text); font: inherit; text-align: center; cursor: pointer; }
+.wy-thumb:hover, .wy-thumb.is-over { border-color: var(--accent); }
+.wy-thumb:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.wy-thumb.is-filled { padding: 0; border-style: solid; background: repeating-conic-gradient(#eef0f4 0 25%, #fff 0 50%) 0 0 / 16px 16px; }
+.wy-thumb img { width: 100%; height: 100%; object-fit: contain; }
+.wy-thumb.is-busy { opacity: .6; cursor: progress; }
+.wy-thumb-empty { display: grid; gap: 4px; justify-items: center; font-size: 12.5px; line-height: 1.3; }
+.wy-thumb-ico { font-size: 22px; color: var(--accent); }
+.wy-pop-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.wy-pop-gap { flex: 1; }
+.wy-msg { margin: 0; font-size: 13px; }
+.wy-msg:empty { display: none; }
+.wy-msg-error { color: var(--danger, #c62828); }
+.wy-hint { margin: 0; padding: 8px 12px; border-bottom: 1px solid var(--border); background: var(--surface-2); font-size: 13px; }
+.wy-btn-tpl { border-color: var(--border); }
+@media (max-width: 640px) { .wy-pop-body.has-thumb { grid-template-columns: 1fr; } .wy-thumb { aspect-ratio: 16 / 9; } }
 .wy-area { position: relative; box-sizing: border-box; min-height: 220px; max-height: 560px; overflow: auto; margin: 0 auto; padding: 28px 26px 26px; background: #fff; color: #1d2433;
   font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; outline: none; overflow-wrap: anywhere; }
 .wy-area:focus { box-shadow: inset 0 0 0 2px var(--accent); }
@@ -1127,6 +1150,11 @@ kbd { display: inline-block; padding: 1px 6px; border: 1px solid var(--border); 
 .wy-area ul, .wy-area ol { padding-left: 1.4em; }
 .wy-area img { max-width: 100%; height: auto; }
 .wy-area a { color: #1069f9; }
+/* modèle 2 colonnes (styles du widget, deepfind.css chargé sur la page) : collé aux bords comme dans la popin ; les zones cliquables le montrent */
+.wy-area:has(> .df-pp2) { padding: 0; }
+.wy-area .df-pp2-media { cursor: pointer; }
+.wy-area .df-pp2-media:hover { outline: 3px dashed rgba(255, 255, 255, .7); outline-offset: -8px; }
+.wy-area button[data-df-code], .wy-area a.df-btn { cursor: pointer; }
 
 /* ---------- Carrousels de produits (Recommandations › Carrousels) */
 .ca-grid { margin-top: 8px; }
