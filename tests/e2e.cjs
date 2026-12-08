@@ -52,7 +52,7 @@ fs.mkdirSync(OUT, { recursive: true });
   await page.screenshot({ path: OUT + '/01-dashboard-sombre.png', fullPage: true });
 
   const pages = ['/admin/sources', '/admin/sources/edit?id=1', '/admin/sources/test?id=1', '/admin/imports', '/admin/imports/view?id=1',
-    '/admin/synonyms', '/admin/custom-results', '/admin/custom-results/edit', '/admin/page-rules', '/admin/page-rules/edit', '/admin/banners', '/admin/banners/edit', '/admin/popins', '/admin/popins/edit', '/admin/site-banners', '/admin/site-banners/edit', '/admin/site-banner-slots', '/admin/security/alerts', '/admin/imports/compare', '/admin/carousels', '/admin/carousels/edit', '/admin/labels', '/admin/labels/edit', '/admin/redirects', '/admin/redirects/edit', '/admin/preview?q=palme', '/admin/preview?q=palme&brand[]=C4&show_disabled=1', '/admin/disabled', '/admin/business-score', '/admin/boost-rules', '/admin/monitor', '/admin/stats', '/admin/audience', '/admin/audience?days=365', '/admin/logs', '/admin/logs?zero=1&nofilter=1&days=30', '/admin/bots', '/admin/security/ips', '/admin/security/widget', '/admin/security/access', '/admin/security/journal', '/admin/security/journal?days=30&reason=user_agent',
+    '/admin/synonyms', '/admin/custom-results', '/admin/custom-results/edit', '/admin/page-rules', '/admin/page-rules/edit', '/admin/banners', '/admin/banners/edit', '/admin/popins', '/admin/popins/edit', '/admin/site-banners', '/admin/site-banners/edit', '/admin/site-banner-slots', '/admin/security/alerts', '/admin/imports/compare', '/admin/imports/find?q=C4-PREDATOR-40-41', '/admin/carousels', '/admin/carousels/edit', '/admin/labels', '/admin/labels/edit', '/admin/redirects', '/admin/redirects/edit', '/admin/preview?q=palme', '/admin/preview?q=palme&brand[]=C4&show_disabled=1', '/admin/disabled', '/admin/business-score', '/admin/boost-rules', '/admin/monitor', '/admin/stats', '/admin/audience', '/admin/audience?days=365', '/admin/logs', '/admin/logs?zero=1&nofilter=1&days=30', '/admin/bots', '/admin/security/ips', '/admin/security/widget', '/admin/security/access', '/admin/security/journal', '/admin/security/journal?days=30&reason=user_agent',
     '/admin/keys', '/admin/variables', '/admin/integration', '/admin/integration?tab=filters', '/admin/integration?tab=sorts', '/admin/settings', '/admin/search-engine'];
   for (const p of pages) {
     const resp = await page.goto(BASE + p);
@@ -1481,6 +1481,19 @@ fs.mkdirSync(OUT, { recursive: true });
     await menuClick('.row-menu-danger[data-confirm*="' + nm + '"]');
     await Promise.all([page.waitForNavigation(), confirmModal()]);
   }
+
+  // Imports › Trouver un produit dans les flux (SKU enfant) : flux, extrait XML, ligne surlignée visible
+  await page.goto(BASE + '/admin/imports');
+  await page.fill('#imp-find-q', 'c4-predator-40-41');
+  await Promise.all([page.waitForNavigation(), page.click('.imp-find button')]);
+  await page.waitForLoadState('load');
+  const ffInfo = await page.evaluate(() => { const pre = document.querySelector('.ff-xml'); const hit = pre && pre.querySelector('.ff-hit');
+    const pr = pre && pre.getBoundingClientRect(); const hr = hit && hit.getBoundingClientRect();
+    return { summary: (document.querySelector('.ff-summary') || {}).textContent || '', hit: hit ? hit.textContent : '', visible: !!(pr && hr && hr.top >= pr.top && hr.bottom <= pr.bottom),
+      path: (document.querySelector('.ff-file code') || {}).textContent || '' }; });
+  await page.screenshot({ path: OUT + '/imports-trouver.png' });
+  check('imports : produit trouvé dans le flux par SKU enfant (parent indiqué, extrait XML, ligne surlignée visible)', /déclinaison \(SKU enfant\) du produit C4-PREDATOR/.test(ffInfo.summary.replace(/\s+/g, ' '))
+    && ffInfo.hit.includes('<sku>C4-PREDATOR-40-41</sku>') && ffInfo.visible && ffInfo.path === 'product/variants/variant[2]/sku', JSON.stringify(ffInfo).slice(0, 400));
 
   // Menu ⋯ des listes : dupliquer, copier vers un autre projet (ajoutée désactivée, puis remplacement)
   await page.goto(BASE + '/admin/popins/edit');

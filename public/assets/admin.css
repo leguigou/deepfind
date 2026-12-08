@@ -2183,3 +2183,21 @@ dialog.ci-modal { width: min(1040px, calc(100vw - 32px)); height: calc(100vh - 4
 .row-menu-list button[disabled] { opacity: .5; cursor: not-allowed; }
 .row-menu-list .row-menu-danger { color: var(--ko); }
 .row-menu-list svg { width: 16px; height: 16px; flex: none; }
+
+/* Imports › Trouver un produit dans les flux */
+.imp-find { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 14px; }
+.imp-find input[type=search], .ff-form input[type=search] { flex: 1 1 260px; max-width: 420px; }
+.ff-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 16px; }
+.ff-summary p { margin: 0 0 6px; }
+.ff-summary .badge { margin-left: 4px; }
+.ff-source h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin: 0 0 10px; font-size: 1.1rem; }
+.ff-file { padding: 10px 0; border-top: 1px solid var(--border); }
+.ff-file-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.ff-file-label { font-weight: 600; }
+.ff-xml { position: relative; max-height: 520px; overflow: auto; margin: 8px 0 0; padding: 10px 0; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2);
+  font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre; }
+.ff-line { display: block; padding: 0 12px 0 0; }
+.ff-no { display: inline-block; width: 4.5em; margin-right: 12px; padding-right: 8px; border-right: 1px solid var(--border); color: var(--muted); text-align: right; user-select: none; }
+.ff-hit { background: color-mix(in srgb, var(--warn) 22%, transparent); font-weight: 700; }
+.ff-history { margin-top: 10px; }
+.ff-history summary { cursor: pointer; font-weight: 600; }

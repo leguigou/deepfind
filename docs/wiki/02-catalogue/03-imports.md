@@ -52,6 +52,15 @@ Le contrôle de sécurité de l'import (« Bloquer l'import si le catalogue bais
 
 > Après une mise à jour qui apporte cette fonction, lancez un **import complet** : le filtre « vendable » ne s'active qu'une fois l'index reconstruit.
 
+## Trouver un produit dans les flux
+
+En haut de **Catalogues › Imports**, saisissez une référence : **SKU** d'un produit, **SKU enfant** (déclinaison : taille, couleur…) ou **EAN**, puis **Trouver un produit dans les flux**. La page indique :
+- **dans la recherche du site** : le produit qui porte cette référence (avec son SKU parent s'il s'agit d'une déclinaison), en ligne ou désactivé automatiquement, en stock ou non, et un lien vers l'aperçu interne ;
+- **pour chaque flux de produits** du projet : si la référence est dans le fichier du **dernier import complet** et dans celui du **dernier delta** (fichiers gardés sur le serveur ; à défaut, le dernier téléchargement du flux), à quelle position, et **l'extrait XML du produit** tel qu'il a été reçu, avec la ligne de la référence surlignée et son emplacement (ex. `product/variants/variant[2]/sku`) ;
+- **le produit dans les derniers imports** de ce flux (déplier) : indexé, rejeté (avec le motif), exclu, supprimé par un delta ou absent du fichier, avec le prix et le stock à chaque fois.
+
+La recherche porte sur la **valeur exacte** d'une balise ou d'un attribut (majuscules et minuscules confondues) : « C4-PREDATOR-40 » ne trouve pas « C4-PREDATOR-40-41 ». Les fichiers très volumineux sont parcourus en flux ; si la recherche dépasse environ 90 secondes, elle est interrompue et signalée (téléchargez alors le XML complet). Les fichiers ne sont gardés que pendant la durée réglée dans **Paramètres › Imports du catalogue** (5 jours par défaut).
+
 ## Historique des fichiers : consulter, télécharger, comparer
 
 Chaque import garde sur le serveur, pendant **5 jours** par défaut (**Paramètres › Imports du catalogue › Garder les fichiers d'import**, de 0 à 90 jours, commun à tous les projets) :

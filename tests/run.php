@@ -354,6 +354,24 @@ check('flux : paramètre anti-cache ajouté (aléatoire), sauf adresse signée o
     && preg_match('#^https://exemple\.test/flux\.php\?lang=fr&_df=\w+\#x$#', $nc2) === 1
     && DeepFind\Import\FeedFetcher::noCache('https://b.s3.amazonaws.com/f.xml?X-Amz-Signature=abc') === 'https://b.s3.amazonaws.com/f.xml?X-Amz-Signature=abc'
     && DeepFind\Import\FeedFetcher::noCache('samples/products_fr.xml') === 'samples/products_fr.xml', $nc1 . ' ' . $nc2);
+// Trouver un produit dans les flux : SKU enfant, EAN, casse ignorée, valeur exacte seulement, fichier compressé
+$FFd = DeepFind\Import\FeedFinder::class;
+$ffMap = ['item_element' => 'product'];
+$ffLimit = microtime(true) + 30;
+$ffChild = $FFd::search(APP_ROOT . '/samples/products_fr.xml', $ffMap, 'products', 'c4-predator-40-41', $ffLimit);
+$ffEan = $FFd::search(APP_ROOT . '/samples/products_fr.xml', $ffMap, 'products', '3000000010101', $ffLimit);
+$ffPart = $FFd::search(APP_ROOT . '/samples/products_fr.xml', $ffMap, 'products', 'C4-PREDATOR-40', $ffLimit);
+$ffGz = sys_get_temp_dir() . '/df-ff-' . getmypid() . '.xml.gz';
+file_put_contents($ffGz, gzencode((string) file_get_contents(APP_ROOT . '/samples/products_fr.xml')));
+$ffZ = $FFd::search($ffGz, $ffMap, 'products', 'C4-PREDATOR-40-41', $ffLimit);
+@unlink($ffGz);
+$ffXmlLines = explode("\n", $ffChild['xml']);
+check('flux : produit trouvé par SKU enfant ou EAN (extrait XML, chemin, ligne), valeur partielle ignorée, fichier compressé lu',
+    $ffChild['found'] && $ffChild['element'] === 'product' && $ffChild['matches'] === ['product/variants/variant[2]/sku'] && str_starts_with($ffChild['xml'], '<product>')
+    && count($ffChild['lines']) === 1 && str_contains($ffXmlLines[$ffChild['lines'][0] - 1], 'C4-PREDATOR-40-41')
+    && $ffEan['found'] && $ffEan['matches'] === ['product/variants/variant[2]/ean'] && !$ffPart['found'] && $ffZ['found'] && $ffZ['position'] === $ffChild['position']
+    && $FFd::clean('  ab  c ') === 'ab c' && $FFd::clean('<x>') === '' && !$FFd::search(APP_ROOT . '/samples/products_fr.xml', $ffMap, 'products', 'ZZ-INEXISTANT', $ffLimit)['found'],
+    json_encode([$ffChild['matches'], $ffChild['lines'], $ffEan['matches'] ?? null, $ffPart['found'], $ffZ['found']]));
 check('cache du flux réutilisé seulement pour la même adresse', DeepFind\Import\FeedFetcher::cacheMatches($fsSrc, 'full')
     && !DeepFind\Import\FeedFetcher::cacheMatches(['url' => 'https://exemple.test/b.xml'] + $fsSrc, 'full'));
 DeepFind\Import\FeedFetcher::forget('zz_struct_test');

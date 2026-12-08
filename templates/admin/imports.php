@@ -1,3 +1,8 @@
+<form class="imp-find" method="get" action="<?= e(url('/admin/imports/find')) ?>" role="search">
+  <label for="imp-find-q" class="sr-only">Référence à trouver dans les flux</label>
+  <input id="imp-find-q" type="search" name="q" placeholder="SKU, SKU enfant ou EAN" maxlength="100" required>
+  <button class="btn btn-light"><?= admin_icon('file-search') ?> Trouver un produit dans les flux</button>
+</form>
 <div class="imp-actions">
   <a class="btn" href="<?= e(url('/admin/imports/compare')) ?>"><?= admin_icon('file-search') ?> Comparer deux imports</a>
   <span class="muted small">Fichiers gardés <?= \DeepFind\Import\ImportArchive::days() ?> jour(s) sur le serveur (<a href="<?= e(url('/admin/settings')) ?>">Paramètres › Imports du catalogue</a>).</span>
