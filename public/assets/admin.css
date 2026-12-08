@@ -2188,7 +2188,13 @@ dialog.ci-modal { width: min(1040px, calc(100vw - 32px)); height: calc(100vh - 4
 .imp-find { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 14px; }
 .imp-find input[type=search], .ff-form input[type=search] { flex: 1 1 260px; max-width: 420px; }
 .ff-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 16px; }
+.ff-summary, .ff-source { margin: 0 0 16px; }
 .ff-summary p { margin: 0 0 6px; }
+.ff-summary p:last-child { margin-bottom: 0; }
+.ff-file-head a { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.ff-file-head a svg { width: 15px; height: 15px; }
+.ff-file p { margin: 8px 0 0; }
+.ff-note { padding: 8px 12px; border-left: 3px solid var(--info); border-radius: 6px; background: var(--info-bg); }
 .ff-summary .badge { margin-left: 4px; }
 .ff-source h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin: 0 0 10px; font-size: 1.1rem; }
 .ff-file { padding: 10px 0; border-top: 1px solid var(--border); }
@@ -2199,5 +2205,8 @@ dialog.ci-modal { width: min(1040px, calc(100vw - 32px)); height: calc(100vh - 4
 .ff-line { display: block; padding: 0 12px 0 0; }
 .ff-no { display: inline-block; width: 4.5em; margin-right: 12px; padding-right: 8px; border-right: 1px solid var(--border); color: var(--muted); text-align: right; user-select: none; }
 .ff-hit { background: color-mix(in srgb, var(--warn) 22%, transparent); font-weight: 700; }
-.ff-history { margin-top: 10px; }
-.ff-history summary { cursor: pointer; font-weight: 600; }
+.ff-history { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+.ff-history summary { cursor: pointer; font-weight: 600; padding: 4px 2px; border-radius: 6px; }
+.ff-history summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ff-history[open] summary { margin-bottom: 10px; }
+.ff-history .table { margin: 0; }

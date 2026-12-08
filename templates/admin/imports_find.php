@@ -35,8 +35,10 @@ foreach ($results as $res) {
     <?php else: ?>
       <p><strong>Dans la recherche du site :</strong> aucun produit ne porte cette référence (ni en SKU, ni en déclinaison, ni en EAN).</p>
     <?php endif; ?>
-    <p class="muted small"><?= $found ? 'Trouvée dans ' . $found . ' fichier(s) de flux.' : 'Introuvable dans les fichiers de flux gardés.' ?>
-      Recherche exacte (majuscules et minuscules confondues) dans les valeurs des balises et des attributs.</p>
+    <p class="muted small"><?= $found ? 'Trouvée dans ' . $found . ' fichier(s) de flux.' : ($index !== null
+        ? 'Introuvable dans les fichiers de flux gardés, ni telle quelle ni telle que le mapping la construit : le produit vient peut-être d\'un autre projet ou d\'une autre langue, ou la recherche a été interrompue (voir ci-dessous).'
+        : 'Introuvable dans les fichiers de flux gardés.') ?>
+      Valeur entière (majuscules et minuscules confondues) : seule dans une balise ou un attribut, dans une liste (« A,B,C »), ou telle que le mapping la construit (préfixe, remplacement…).</p>
   </div>
 
   <?php if ($results === []): ?>
@@ -63,11 +65,12 @@ foreach ($results as $res) {
             <?php endif; ?>
             <?php if ($f['run']): ?>
               <a class="small" href="<?= e(url('/admin/imports/view', ['id' => $f['run']['id']])) ?>">Import #<?= (int) $f['run']['id'] ?></a>
-              <a class="small" href="<?= e(url('/admin/imports/file', ['id' => $f['run']['id']])) ?>"><?= admin_icon('download') ?> XML complet</a>
+              <a class="small" href="<?= e(url('/admin/imports/file', ['id' => $f['run']['id']])) ?>"><?= admin_icon('download') ?><span>XML complet</span></a>
             <?php endif; ?>
           </div>
           <?php if ($h['found']): ?>
-            <p class="small">Trouvée dans : <?= implode(', ', array_map(static fn ($p) => '<code>' . e($p) . '</code>', $h['matches'])) ?></p>
+            <?php if ($h['matches'] !== []): ?><p class="small">Trouvée dans : <?= implode(', ', array_map(static fn ($p) => '<code>' . e($p) . '</code>', $h['matches'])) ?></p><?php endif; ?>
+            <?php if (!empty($h['note'])): ?><p class="small ff-note"><?= e($h['note']) ?></p><?php endif; ?>
             <?php if ($h['truncated']): ?><p class="muted small">Élément très long : extrait de <?= \DeepFind\Import\FeedFinder::MAX_FRAGMENT_LINES ?> lignes autour de la référence.</p><?php endif; ?>
             <pre class="ff-xml" tabindex="0"><?php
               $no = (int) ($h['first_line'] ?? 1);

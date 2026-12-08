@@ -59,7 +59,10 @@ En haut de **Catalogues › Imports**, saisissez une référence : **SKU** d'un 
 - **pour chaque flux de produits** du projet : si la référence est dans le fichier du **dernier import complet** et dans celui du **dernier delta** (fichiers gardés sur le serveur ; à défaut, le dernier téléchargement du flux), à quelle position, et **l'extrait XML du produit** tel qu'il a été reçu, avec la ligne de la référence surlignée et son emplacement (ex. `product/variants/variant[2]/sku`) ;
 - **le produit dans les derniers imports** de ce flux (déplier) : indexé, rejeté (avec le motif), exclu, supprimé par un delta ou absent du fichier, avec le prix et le stock à chaque fois.
 
-La recherche porte sur la **valeur exacte** d'une balise ou d'un attribut (majuscules et minuscules confondues) : « C4-PREDATOR-40 » ne trouve pas « C4-PREDATOR-40-41 ». Les fichiers très volumineux sont parcourus en flux ; si la recherche dépasse environ 90 secondes, elle est interrompue et signalée (téléchargez alors le XML complet). Les fichiers ne sont gardés que pendant la durée réglée dans **Paramètres › Imports du catalogue** (5 jours par défaut).
+La recherche porte sur la **valeur entière** (majuscules et minuscules confondues) : « C4-PREDATOR-40 » ne trouve pas « C4-PREDATOR-40-41 ». Elle trouve la référence :
+- seule dans une balise ou un attribut (`<sku>NU-0022419-7064</sku>`) ;
+- dans une **liste** de références (`<enfants>NU-0022419-7064,NU-0022419-7065</enfants>`, séparateurs `,` `;` `|`) ;
+- **construite par le mapping** quand elle n'est pas écrite telle quelle dans le fichier (ex. préfixe « PC » ajouté au SKU parent, remplacement) : chaque produit est alors passé au mapping, comme à l'import ; la page l'explique (champ, chemin, transformations) et surligne la valeur d'origine. Les fichiers très volumineux sont parcourus en flux ; si la recherche dépasse environ 90 secondes, elle est interrompue et signalée (téléchargez alors le XML complet). Les fichiers ne sont gardés que pendant la durée réglée dans **Paramètres › Imports du catalogue** (5 jours par défaut).
 
 ## Historique des fichiers : consulter, télécharger, comparer
 
