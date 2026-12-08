@@ -576,6 +576,8 @@ CREATE TABLE IF NOT EXISTS popins (
   segments TEXT NULL,
   device ENUM('all','desktop','mobile') NOT NULL DEFAULT 'all',
   delay_seconds SMALLINT UNSIGNED NOT NULL DEFAULT 3,
+  -- déclencheur : après le délai (delay) ou quand le visiteur s'apprête à quitter le site, une fois le délai écoulé (exit)
+  trigger_mode ENUM('delay','exit') NOT NULL DEFAULT 'delay',
   repeat_mode ENUM('visit','page','always') NOT NULL DEFAULT 'visit',
   remember_days SMALLINT UNSIGNED NOT NULL DEFAULT 7,
   placement ENUM('center','bottom_right','bottom_left') NOT NULL DEFAULT 'center',
@@ -594,7 +596,7 @@ CREATE TABLE IF NOT EXISTS popins (
   KEY idx_project_lang (project_id, lang, position)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Statistiques des popins, agrégées par jour (aucune donnée personnelle) : affichages, clics, fermetures.
+-- Statistiques des popins, agrégées par jour (aucune donnée personnelle) : affichages, clics, fermetures, codes promo affichés.
 CREATE TABLE IF NOT EXISTS popin_stats (
   project_id INT UNSIGNED NOT NULL,
   popin_id INT UNSIGNED NOT NULL,
@@ -602,6 +604,8 @@ CREATE TABLE IF NOT EXISTS popin_stats (
   views INT UNSIGNED NOT NULL DEFAULT 0,
   clicks INT UNSIGNED NOT NULL DEFAULT 0,
   closes INT UNSIGNED NOT NULL DEFAULT 0,
+  -- clics sur un bouton « Afficher le code promo » (data-df-code) : le code est affiché et copié, la popin reste ouverte
+  reveals INT UNSIGNED NOT NULL DEFAULT 0,
   PRIMARY KEY (project_id, popin_id, day)
 ) ENGINE=InnoDB DEFAULT CHARSET=ascii;
 

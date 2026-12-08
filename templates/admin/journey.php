@@ -20,7 +20,7 @@ $describe = static function (array $ev) use ($euro): array {
         'click' => ['Clic sur « ' . (($d['name'] ?? '') !== '' ? $d['name'] : ($d['id'] ?? '')) . ' »', 'position ' . (int) ($d['pos'] ?? 0) . (($d['q'] ?? '') !== '' ? ' · recherche « ' . $d['q'] . ' »' : '')],
         'close' => ['Fenêtre de recherche fermée sans clic', ($d['q'] ?? '') !== '' ? 'dernière recherche « ' . $d['q'] . ' »' : ''],
         'carousel_click' => ['Clic dans le carrousel « ' . ($d['carousel'] ?? '') . ' »', ($d['name'] ?? '') !== '' ? $d['name'] : ($d['id'] ?? '')],
-        'popin' => [($d['e'] ?? '') === 'c' ? 'Clic sur la popin « ' . ($d['popin'] ?? '') . ' »' : 'Popin « ' . ($d['popin'] ?? '') . ' » fermée', ''],
+        'popin' => [sprintf(['c' => 'Clic sur la popin « %s »', 'r' => 'Code promo affiché dans la popin « %s »'][$d['e'] ?? ''] ?? 'Popin « %s » fermée', $d['popin'] ?? ''), ''],
         'cart' => ['Ajout au panier : ' . (($d['name'] ?? '') !== '' ? $d['name'] : ($d['sku'] ?? '')), '× ' . (int) ($d['qty'] ?? 1) . ((int) ($d['value'] ?? 0) > 0 ? ' · ' . $euro((int) $d['value']) : '') . (($d['sku'] ?? '') !== '' ? ' · SKU ' . $d['sku'] : '')],
         'order' => ['Commande : ' . $euro((int) ($d['value'] ?? 0)), (int) ($d['items'] ?? 0) > 0 ? (int) $d['items'] . ' article(s)' : ''],
         default => [Journeys::TYPES[$ev['type']] ?? $ev['type'], ''],

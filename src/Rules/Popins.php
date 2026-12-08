@@ -30,7 +30,12 @@ final class Popins
         'always' => 'Toujours : à chaque page concernée, même si le visiteur l\'a fermée (rien n\'est mémorisé)',
     ];
     public const PLACEMENTS = ['center' => 'Au centre (fond assombri)', 'bottom_right' => 'En bas à droite', 'bottom_left' => 'En bas à gauche'];
-    public const EVENTS = ['v' => 'views', 'c' => 'clicks', 'x' => 'closes'];
+    /** Déclencheur : après le délai, ou à la sortie (souris vers le haut de la fenêtre / remontée rapide sur mobile) une fois le délai écoulé. */
+    public const TRIGGERS = ['delay' => 'Après le délai', 'exit' => 'Quand le visiteur s\'apprête à quitter le site'];
+    /** v = affichage, c = clic (lien), x = fermeture, r = code promo affiché (bouton data-df-code) */
+    public const EVENTS = ['v' => 'views', 'c' => 'clicks', 'x' => 'closes', 'r' => 'reveals'];
+    /** Codes promo des boutons « Afficher le code » : lettres, chiffres, espace, tiret, souligné. */
+    public const CODE_RE = '/^[A-Za-z0-9 _-]{1,40}$/';
     /** Popins envoyées au widget au plus (les suivantes de la liste sont ignorées). */
     public const MAX_WIDGET = 30;
 
@@ -51,7 +56,7 @@ final class Popins
     {
         return [
             'id' => 0, 'name' => '', 'active' => true, 'position' => 0, 'starts_at' => null, 'ends_at' => null,
-            'pages' => 'all', 'home' => false, 'urls' => [], 'exclude_urls' => [], 'device' => 'all', 'delay_seconds' => 3,
+            'pages' => 'all', 'home' => false, 'urls' => [], 'exclude_urls' => [], 'device' => 'all', 'delay_seconds' => 3, 'trigger_mode' => 'delay',
             'repeat_mode' => 'visit', 'remember_days' => 7, 'placement' => 'center', 'max_width' => 600, 'min_height' => 0,
             'mode' => 'visual', 'image_desktop' => '', 'image_mobile' => '', 'alt' => '', 'link_url' => '', 'new_window' => false, 'html' => '', 'rev' => 1,
         ];
@@ -67,6 +72,7 @@ final class Popins
             'urls' => json_decode((string) $r['urls'], true) ?: [], 'exclude_urls' => json_decode((string) $r['exclude_urls'], true) ?: [],
             'segments' => Segments::sanitize(json_decode((string) ($r['segments'] ?? ''), true) ?: []),
             'device' => $pick(self::DEVICES, $r['device'], 'all'), 'delay_seconds' => (int) $r['delay_seconds'],
+            'trigger_mode' => $pick(self::TRIGGERS, $r['trigger_mode'] ?? 'delay', 'delay'),
             'repeat_mode' => $pick(self::REPEATS, $r['repeat_mode'], 'visit'), 'remember_days' => (int) $r['remember_days'],
             'placement' => $pick(self::PLACEMENTS, $r['placement'], 'center'), 'max_width' => (int) $r['max_width'],
             'min_height' => (int) ($r['min_height'] ?? 0),
@@ -106,7 +112,7 @@ final class Popins
             'id' => $p['id'], 'rev' => $p['rev'], 'pages' => $p['pages'], 'home' => $p['home'], 'urls' => $p['urls'], 'exclude' => $p['exclude_urls'],
             // ciblage selon la provenance (null : tout le monde) ; le widget compare avec la provenance du visiteur reçue dans /config
             'segments' => Segments::isEmpty($p['segments'] ?? null) ? null : $p['segments'],
-            'device' => $p['device'], 'delay' => $p['delay_seconds'], 'repeat' => $p['repeat_mode'], 'remember_days' => $p['remember_days'],
+            'device' => $p['device'], 'delay' => $p['delay_seconds'], 'trigger' => $p['trigger_mode'] ?? 'delay', 'repeat' => $p['repeat_mode'], 'remember_days' => $p['remember_days'],
             'placement' => $p['placement'], 'max_width' => $p['max_width'], 'min_height' => $p['min_height'], 'mode' => $p['mode'],
         ];
         return $out + ($p['mode'] === 'code'
@@ -173,6 +179,7 @@ final class Popins
             'exclude_urls' => PageRules::sanitizeUrls((array) ($in['exclude_urls'] ?? [])),
             'segments' => Segments::sanitize($in['segments'] ?? []),
             'device' => $pick(self::DEVICES, 'device', 'all'), 'delay_seconds' => $int('delay_seconds', 0, 600, 3),
+            'trigger_mode' => $pick(self::TRIGGERS, 'trigger_mode', 'delay'),
             'repeat_mode' => $pick(self::REPEATS, 'repeat_mode', 'visit'), 'remember_days' => $int('remember_days', 0, 365, 7),
             'placement' => $pick(self::PLACEMENTS, 'placement', 'center'), 'max_width' => $int('max_width', 280, 1200, 600),
             'min_height' => $int('min_height', 0, 1200, 0),
@@ -195,7 +202,7 @@ final class Popins
             'name' => $p['name'], 'active' => $p['active'] ? 1 : 0, 'starts_at' => $p['starts_at'], 'ends_at' => $p['ends_at'],
             'pages' => $p['pages'], 'home' => $p['home'] ? 1 : 0, 'urls' => Text::json($p['urls']), 'exclude_urls' => Text::json($p['exclude_urls']),
             'segments' => Segments::isEmpty($p['segments'] ?? null) ? null : Text::json($p['segments']),
-            'device' => $p['device'], 'delay_seconds' => $p['delay_seconds'], 'repeat_mode' => $p['repeat_mode'], 'remember_days' => $p['remember_days'],
+            'device' => $p['device'], 'delay_seconds' => $p['delay_seconds'], 'trigger_mode' => $p['trigger_mode'] ?? 'delay', 'repeat_mode' => $p['repeat_mode'], 'remember_days' => $p['remember_days'],
             'placement' => $p['placement'], 'max_width' => $p['max_width'], 'min_height' => $p['min_height'], 'mode' => $p['mode'], 'image_desktop' => $p['image_desktop'],
             'image_mobile' => $p['image_mobile'], 'alt' => $p['alt'], 'link_url' => $p['link_url'], 'new_window' => $p['new_window'] ? 1 : 0,
             'html' => $p['html'], 'updated_at' => date('Y-m-d H:i:s'),
@@ -244,7 +251,7 @@ final class Popins
     }
 
     /**
-     * Compte un événement envoyé par le widget (v = affichage, c = clic, x = fermeture).
+     * Compte un événement envoyé par le widget (v = affichage, c = clic, x = fermeture, r = code promo affiché).
      * Seules les popins en cours (celles que le widget a pu recevoir) sont comptées : pas de ligne pour un identifiant inventé.
      */
     public static function record(string $lang, int $id, string $event): bool
@@ -258,24 +265,25 @@ final class Popins
         return true;
     }
 
-    /** @return array<int, array{views:int, clicks:int, closes:int, ctr:?float}> sur les $days derniers jours (aujourd'hui compris) */
+    /** @return array<int, array{views:int, clicks:int, closes:int, reveals:int, ctr:?float, reveal_rate:?float}> sur les $days derniers jours (aujourd'hui compris) */
     public static function stats(array $ids, int $days): array
     {
         $out = [];
         foreach ($ids as $id) {
-            $out[(int) $id] = ['views' => 0, 'clicks' => 0, 'closes' => 0, 'ctr' => null];
+            $out[(int) $id] = ['views' => 0, 'clicks' => 0, 'closes' => 0, 'reveals' => 0, 'ctr' => null, 'reveal_rate' => null];
         }
         if ($out === []) {
             return $out;
         }
         $in = implode(',', array_fill(0, count($out), '?'));
         $since = date('Y-m-d', time() - (max(1, $days) - 1) * 86400);
-        foreach (Db::all("SELECT popin_id, SUM(views) AS v, SUM(clicks) AS c, SUM(closes) AS x FROM popin_stats
+        foreach (Db::all("SELECT popin_id, SUM(views) AS v, SUM(clicks) AS c, SUM(closes) AS x, SUM(reveals) AS r FROM popin_stats
                 WHERE project_id = ? AND day >= ? AND popin_id IN ($in) GROUP BY popin_id", [\DeepFind\Project::id(), $since, ...array_keys($out)]) as $r) {
-            $out[(int) $r['popin_id']] = ['views' => (int) $r['v'], 'clicks' => (int) $r['c'], 'closes' => (int) $r['x'], 'ctr' => null];
+            $out[(int) $r['popin_id']] = ['views' => (int) $r['v'], 'clicks' => (int) $r['c'], 'closes' => (int) $r['x'], 'reveals' => (int) $r['r'], 'ctr' => null, 'reveal_rate' => null];
         }
         foreach ($out as &$s) {
             $s['ctr'] = $s['views'] > 0 ? round(100 * $s['clicks'] / $s['views'], 1) : null;
+            $s['reveal_rate'] = $s['views'] > 0 ? round(100 * $s['reveals'] / $s['views'], 1) : null;
         }
         unset($s);
         return $out;

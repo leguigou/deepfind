@@ -32,9 +32,9 @@ $freq = static function (array $p): string {
 <div class="table-scroll">
 <table class="table cr-table pp-table">
   <thead><tr><th class="ly-grip" aria-label="Ordre"></th><th class="num">N°</th><th>Statut</th><th>Popin</th><th>Pages</th><th>Affichage</th>
-    <th class="num">Affichages</th><th class="num">Clics</th><th class="num">CTR</th><th class="num" title="Fermetures">Ferm.</th><th></th></tr></thead>
+    <th class="num">Affichages</th><th class="num">Clics</th><th class="num">CTR</th><th class="num" title="Fermetures">Ferm.</th><th class="num" title="Codes promo affichés (bouton « Afficher le code »)">Codes</th><th></th></tr></thead>
   <tbody data-pr-list>
-  <?php foreach ($list as $i => $p): $s = $stats[$p['id']] ?? ['views' => 0, 'clicks' => 0, 'closes' => 0, 'ctr' => null]; $per = CustomResults::period($p); ?>
+  <?php foreach ($list as $i => $p): $s = $stats[$p['id']] ?? ['views' => 0, 'clicks' => 0, 'closes' => 0, 'reveals' => 0, 'ctr' => null]; $per = CustomResults::period($p); ?>
     <tr draggable="true" data-row data-id="<?= (int) $p['id'] ?>" class="<?= $p['active'] && $per === 'current' ? '' : 'dim-soft' ?>">
       <td class="ly-grip"><span class="ly-handle" title="Faire glisser pour changer l'ordre de priorité"><?= admin_icon('grip-vertical') ?></span></td>
       <td class="num muted" data-rank><?= $i + 1 ?></td>
@@ -55,11 +55,12 @@ $freq = static function (array $p): string {
         <?php endif; ?>
         <?php if ($p['exclude_urls']): ?><small class="muted pp-except">sauf <?= e(implode(', ', array_column($p['exclude_urls'], 'text'))) ?></small><?php endif; ?>
       </td>
-      <td class="nowrap" title="<?= e(Popins::DEVICES[$p['device']] . ' · ' . Popins::REPEATS[$p['repeat_mode']]) ?>"><small><?= e($devices[$p['device']]) ?> · <?= (int) $p['delay_seconds'] ?> s<br><?= e($freq($p)) ?></small></td>
+      <td class="nowrap" title="<?= e(Popins::DEVICES[$p['device']] . ' · ' . Popins::REPEATS[$p['repeat_mode']]) ?>"><small><?= e($devices[$p['device']]) ?> · <?= ($p['trigger_mode'] ?? 'delay') === 'exit' ? 'à la sortie' : (int) $p['delay_seconds'] . ' s' ?><br><?= e($freq($p)) ?></small></td>
       <td class="num"><?= fmt_n($s['views']) ?></td>
       <td class="num"><?= fmt_n($s['clicks']) ?></td>
       <td class="num"><?= $s['ctr'] === null ? '—' : fmt_n($s['ctr'], 1) . ' %' ?></td>
       <td class="num"><?= fmt_n($s['closes']) ?></td>
+      <td class="num"><?= $s['reveals'] > 0 ? fmt_n($s['reveals']) : '—' ?></td>
       <td class="actions">
         <a class="btn btn-sm btn-light" href="<?= e(url('/admin/popins/edit', ['id' => $p['id']])) ?>">Modifier</a>
         <form method="post" action="<?= e(url('/admin/popins/delete')) ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $p['id'] ?>">
@@ -67,7 +68,7 @@ $freq = static function (array $p): string {
       </td>
     </tr>
   <?php endforeach; ?>
-  <?php if (!$list): ?><tr><td colspan="11" class="muted">Aucune popin. Exemple : « Soldes d'hiver » sur la page d'accueil et les pages dont l'adresse contient <code>/nautisme/</code>, après 5 secondes, une fois par visite.</td></tr><?php endif; ?>
+  <?php if (!$list): ?><tr><td colspan="12" class="muted">Aucune popin. Exemple : « Soldes d'hiver » sur la page d'accueil et les pages dont l'adresse contient <code>/nautisme/</code>, après 5 secondes, une fois par visite.</td></tr><?php endif; ?>
   </tbody>
 </table>
 </div>

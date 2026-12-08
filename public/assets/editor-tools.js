@@ -210,8 +210,9 @@
    * l'onglet « Code HTML » montre et modifie ce même champ. Le HTML chargé ou collé est refiltré ici (balises et attributs
    * autorisés, comme HtmlSanitizer côté serveur, qui reste la référence à l'enregistrement).
    */
-  var WY_TAGS = { A: 1, IMG: 1, PICTURE: 1, SOURCE: 1, DIV: 1, SPAN: 1, P: 1, STRONG: 1, B: 1, EM: 1, I: 1, U: 1, BR: 1, H2: 1, H3: 1, H4: 1, UL: 1, OL: 1, LI: 1, SMALL: 1 };
-  var WY_ATTRS = { href: 1, target: 1, rel: 1, src: 1, srcset: 1, sizes: 1, media: 1, alt: 1, title: 1, width: 1, height: 1, class: 1, style: 1, loading: 1 };
+  var WY_TAGS = { A: 1, IMG: 1, PICTURE: 1, SOURCE: 1, DIV: 1, SPAN: 1, P: 1, STRONG: 1, B: 1, EM: 1, I: 1, U: 1, BR: 1, H2: 1, H3: 1, H4: 1, UL: 1, OL: 1, LI: 1, SMALL: 1, BUTTON: 1 };
+  var WY_ATTRS = { href: 1, target: 1, rel: 1, src: 1, srcset: 1, sizes: 1, media: 1, alt: 1, title: 1, width: 1, height: 1, class: 1, style: 1, loading: 1, 'data-df-code': 1 };
+  var CODE_RE = /^[A-Za-z0-9 _-]{1,40}$/; // code promo des boutons « Afficher le code » (comme HtmlSanitizer)
   var WY_PASTE_ATTRS = { href: 1, target: 1, src: 1, alt: 1 }; // texte collé (Word, page web…) : mise en forme d'origine retirée
   function wyClean(src, attrs) {
     if (src.nodeType === 3) { return document.createTextNode(src.nodeValue); }
@@ -232,8 +233,10 @@
       if ((name === 'href' || name === 'src') && v !== '' && !/^(https?:\/\/|\/(?!\/)|#)/i.test(v)) { return; }
       if ((name === 'srcset' || name === 'style') && /javascript:|data:|url\s*\(|expression|@import|behavior/i.test(v)) { return; }
       if (name === 'target' && v !== '_blank' && v !== '_self') { return; }
+      if (name === 'data-df-code' && (src.tagName !== 'BUTTON' || !CODE_RE.test(v))) { return; }
       n.setAttribute(name, v);
     });
+    if (n.tagName === 'BUTTON') { n.setAttribute('type', 'button'); }
     if (n.tagName === 'A' && n.getAttribute('target') === '_blank') { n.setAttribute('rel', 'noopener'); }
     Array.prototype.forEach.call(src.childNodes, function (c) { n.appendChild(wyClean(c, attrs)); });
     return n;
@@ -354,6 +357,13 @@
     button('Lien', 'Lien', function () { openPop('link'); });
     button('Bouton (lien mis en avant)', 'Bouton', function () { openPop('button'); });
     button('Image', 'Image', function () { openPop('image'); });
+    // popins : bouton « Afficher le code promo » (clic compté) et modèle prêt à l'emploi en 2 colonnes
+    var forPopin = form.hasAttribute('data-popin-form');
+    if (forPopin) {
+      button('Bouton « Afficher le code promo » (clic compté dans les statistiques)', 'Code promo', function () { openPop('code'); });
+      sep();
+      button('Modèle 2 colonnes : image à gauche, texte, code promo et bouton à droite', 'Modèle 2 colonnes', insertTemplate).classList.add('wy-btn-tpl');
+    }
     sep();
     button('Effacer la mise en forme', 'Effacer', function () { exec('removeFormat'); exec('formatBlock', '<p>'); });
     button('Annuler', '↶', function () { exec('undo'); });
@@ -377,49 +387,143 @@
       block.value = n && n !== area && (n.tagName === 'H2' || n.tagName === 'H3') ? n.tagName.toLowerCase() : 'p';
     }
 
-    // ------------------------------------------------ Lien, bouton, image : petit formulaire sous la barre
+    // ------------------------------------------------ Modèle « 2 colonnes » (popins) : textes d'exemple à remplacer
+    var TEMPLATE = '<div class="df-pp2">'
+      + '<div class="df-pp2-media" style="background-color: #0b2545;"><div class="df-pp2-over">'
+      + '<span class="df-pp2-tag" style="background: #e4003a;">Dernier jour</span>'
+      + '<p class="df-pp2-big">-15 % sur une sélection</p>'
+      + '<p class="df-pp2-sub">L\'offre se termine ce soir à minuit</p></div></div>'
+      + '<div class="df-pp2-body">'
+      + '<p class="df-pp2-kicker">Sélection du moment</p>'
+      + '<h3 class="df-pp2-title">Titre de votre offre</h3>'
+      + '<p class="df-pp2-text">Une phrase qui donne envie : le bénéfice principal, pour qui, jusqu\'à quand.</p>'
+      + '<div class="df-pp2-code"><span class="df-pp2-code-label">Votre code promo</span>'
+      + '<button type="button" class="df-code-btn" data-df-code="CODE15">Afficher le code promo</button></div>'
+      + '<p class="df-pp2-cta-wrap"><a class="df-btn df-pp2-cta" href="https://www.example.com/" style="background: #e4003a;">J\'en profite</a></p>'
+      + '<p class="df-pp2-legal">Offre valable jusqu\'au JJ/MM inclus sur la sélection, dans la limite des stocks. Non cumulable.</p>'
+      + '</div></div>';
+    function insertTemplate() {
+      var put = function () {
+        area.textContent = '';
+        area.appendChild(wyFragment(TEMPLATE));
+        sync();
+        area.focus();
+        pMsg.textContent = '';
+        hint('Modèle inséré : cliquez sur le fond de gauche pour choisir l\'image, sur un texte pour le modifier, sur le code promo ou le bouton pour les changer.');
+      };
+      if (isEmpty() || !window.DeepFindUI) { put(); return; }
+      window.DeepFindUI.confirm('Remplacer le contenu actuel par le modèle 2 colonnes ?', { ok: 'Remplacer' }).then(function (yes) { if (yes) { put(); } });
+    }
+    var hintBox = el('p', 'wy-hint');
+    hintBox.hidden = true;
+    host.insertBefore(hintBox, area);
+    function hint(text) { hintBox.textContent = text; hintBox.hidden = !text; }
+
+    // ------------------------------------------------ Lien, bouton, image, code promo : panneau sous la barre
     var popMode = '';
-    function field(label, input) { var l = el('label', 'wy-field'); l.appendChild(el('span', '', label)); l.appendChild(input); return l; }
+    var target = null; // élément modifié (image cliquée, fond du modèle, bouton de code, bouton-lien)
+    function field(label, input, help) {
+      var l = el('label', 'wy-field');
+      l.appendChild(el('span', 'wy-field-label', label));
+      l.appendChild(input);
+      if (help) { l.appendChild(el('small', 'muted', help)); }
+      return l;
+    }
+    var popHead = el('div', 'wy-pop-head');
+    var popTitle = el('strong', 'wy-pop-title');
+    var popClose = el('button', 'icon-btn', '✕'); popClose.type = 'button'; popClose.setAttribute('aria-label', 'Fermer');
+    popHead.appendChild(popTitle); popHead.appendChild(popClose);
     var pUrl = el('input'); pUrl.type = 'url'; pUrl.placeholder = 'https://www.example.com/…';
     var pText = el('input'); pText.type = 'text'; pText.maxLength = 80;
     var pBlank = el('input'); pBlank.type = 'checkbox';
     var blankLabel = el('label', 'wy-check'); blankLabel.appendChild(pBlank); blankLabel.appendChild(el('span', '', 'Ouvrir dans un nouvel onglet'));
     var pFile = el('input'); pFile.type = 'file'; pFile.accept = 'image/jpeg,image/png,image/gif,image/webp'; pFile.className = 'vh'; pFile.tabIndex = -1;
-    var pUpload = el('button', 'btn btn-sm btn-light', 'Téléverser une image…'); pUpload.type = 'button';
-    var pMsg = el('span', 'wy-msg muted');
-    var pOk = el('button', 'btn btn-sm', 'Valider'); pOk.type = 'button';
+    // image : vignette + bouton de téléversement (ou glisser-déposer sur la vignette)
+    var pThumb = el('button', 'wy-thumb'); pThumb.type = 'button';
+    var thumbImg = el('img'); thumbImg.alt = '';
+    var thumbEmpty = el('span', 'wy-thumb-empty');
+    thumbEmpty.appendChild(el('span', 'wy-thumb-ico', '⇪'));
+    thumbEmpty.appendChild(el('strong', '', 'Téléverser une image'));
+    thumbEmpty.appendChild(el('span', 'muted', 'ou glissez-la ici · JPG, PNG, GIF, WebP'));
+    pThumb.appendChild(thumbImg); pThumb.appendChild(thumbEmpty);
+    var pMsg = el('p', 'wy-msg');
+    var pOk = el('button', 'btn btn-sm', 'Insérer'); pOk.type = 'button';
     var pCancel = el('button', 'btn btn-sm btn-light', 'Annuler'); pCancel.type = 'button';
+    var pRemove = el('button', 'btn btn-sm btn-light btn-danger-soft', 'Retirer'); pRemove.type = 'button';
     var urlField = field('Adresse', pUrl);
     var textField = field('Texte', pText);
+    var fields = el('div', 'wy-pop-fields');
+    [urlField, textField, blankLabel].forEach(function (n) { fields.appendChild(n); });
+    var body = el('div', 'wy-pop-body');
+    body.appendChild(pThumb); body.appendChild(fields);
     var actions = el('div', 'wy-pop-actions');
-    [pUpload, pFile, pMsg, pCancel, pOk].forEach(function (n) { actions.appendChild(n); });
-    [urlField, textField, blankLabel, actions].forEach(function (n) { pop.appendChild(n); });
+    [pFile, pRemove, el('span', 'wy-pop-gap'), pCancel, pOk].forEach(function (n) { actions.appendChild(n); });
+    [popHead, body, pMsg, actions].forEach(function (n) { pop.appendChild(n); });
+    pop.setAttribute('role', 'group');
+    pop.setAttribute('aria-labelledby', 'wy-pop-title-' + (window.__wyCount = (window.__wyCount || 0) + 1));
+    popTitle.id = pop.getAttribute('aria-labelledby');
 
-    function openPop(mode) {
-      saveRange();
-      popMode = mode;
-      var link = mode === 'link' ? currentLink() : null;
-      var selected = saved ? saved.toString() : '';
-      pUrl.value = link ? link.getAttribute('href') || '' : '';
-      pUrl.placeholder = mode === 'image' ? 'Adresse de l\'image (https://…) ou téléversez-la' : 'https://www.example.com/…';
-      pBlank.checked = !!(link && link.target === '_blank');
-      pText.value = mode === 'button' ? (selected || 'Je découvre') : (mode === 'image' ? '' : selected);
-      textField.firstChild.textContent = mode === 'image' ? 'Texte alternatif' : (mode === 'button' ? 'Texte du bouton' : 'Texte (si rien n\'est sélectionné)');
-      textField.hidden = mode === 'link' && (!!link || selected !== '');
-      blankLabel.hidden = mode === 'image';
-      pUpload.hidden = mode !== 'image';
-      pMsg.textContent = mode === 'link' && link ? 'Adresse vide = retirer le lien.' : '';
-      pop.hidden = false;
-      pUrl.focus();
+    var TITLES = { link: 'Lien', button: 'Bouton (lien mis en avant)', image: 'Image', media: 'Image de la colonne de gauche', code: 'Bouton « Afficher le code promo »' };
+    function showThumb() {
+      var u = pUrl.value.trim();
+      var ok = (popMode === 'image' || popMode === 'media') && validUrl(u);
+      thumbImg.hidden = !ok;
+      thumbEmpty.hidden = ok;
+      if (ok && thumbImg.getAttribute('src') !== u) { thumbImg.src = u; }
+      pThumb.classList.toggle('is-filled', ok);
     }
-    function closePop() { pop.hidden = true; popMode = ''; restoreRange(); }
+    function openPop(mode, el0) {
+      if (!el0) { saveRange(); }
+      popMode = mode;
+      target = el0 || null;
+      var link = mode === 'link' ? currentLink() : (mode === 'button' && el0 ? el0 : null);
+      var selected = !el0 && saved ? saved.toString() : '';
+      var isImg = mode === 'image' || mode === 'media';
+      var mediaImg = mode === 'media' && el0 ? el0.querySelector('img') : null;
+      pUrl.type = mode === 'code' ? 'text' : 'url';
+      pUrl.value = link ? link.getAttribute('href') || '' : (mode === 'image' && el0 ? el0.getAttribute('src') || '' : (mediaImg ? mediaImg.getAttribute('src') || '' : (mode === 'code' && el0 ? el0.getAttribute('data-df-code') || '' : '')));
+      pUrl.placeholder = isImg ? 'https://… (ou téléversez l\'image)' : (mode === 'code' ? 'ex. ETE15' : 'https://www.example.com/…');
+      pUrl.maxLength = mode === 'code' ? 40 : 500;
+      urlField.firstChild.textContent = isImg ? 'Adresse de l\'image' : (mode === 'code' ? 'Code promo' : 'Adresse de la page');
+      pBlank.checked = !!(link && link.target === '_blank');
+      if (mode === 'button') { pText.value = el0 ? el0.textContent.trim() : (selected || 'Je découvre'); }
+      else if (mode === 'code') { pText.value = el0 && !el0.classList.contains('df-code-shown') ? el0.textContent.trim() : 'Afficher le code promo'; }
+      else if (mode === 'image') { pText.value = el0 ? el0.getAttribute('alt') || '' : ''; }
+      else if (mode === 'media') { pText.value = mediaImg ? mediaImg.getAttribute('alt') || '' : ''; }
+      else { pText.value = selected; }
+      textField.firstChild.textContent = isImg ? 'Texte alternatif (décrit l\'image)' : (mode === 'button' || mode === 'code' ? 'Texte du bouton' : 'Texte (si rien n\'est sélectionné)');
+      textField.hidden = mode === 'link' && (!!link || selected !== '');
+      blankLabel.hidden = isImg || mode === 'code';
+      pThumb.hidden = !isImg;
+      pRemove.hidden = !(el0 && mode !== 'media') && !mediaImg && !(mode === 'link' && link);
+      pOk.textContent = el0 || link ? 'Appliquer' : 'Insérer';
+      popTitle.textContent = TITLES[mode];
+      pMsg.className = 'wy-msg muted';
+      pMsg.textContent = mode === 'code' ? 'Le visiteur clique sur le bouton : le code s\'affiche à sa place et est copié. Chaque clic est compté (« Codes affichés »), la popin reste ouverte.'
+        : (mode === 'media' ? 'L\'image remplit la colonne de gauche (recadrée si besoin). Conseillé : format portrait, 800 px de haut environ.' : '');
+      body.classList.toggle('has-thumb', isImg);
+      showThumb();
+      pop.hidden = false;
+      (isImg && !pUrl.value ? pThumb : pUrl).focus();
+    }
+    function closePop() { pop.hidden = true; popMode = ''; target = null; restoreRange(); }
+    function error(msg, focus) { pMsg.className = 'wy-msg wy-msg-error'; pMsg.textContent = msg; if (focus) { focus.focus(); } }
     function esc(v) { return String(v).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
     function validUrl(u) { return /^(https?:\/\/|\/(?!\/)|#)/i.test(u); }
+    function done() { pop.hidden = true; popMode = ''; target = null; sync(); }
     function applyPop() {
       var url = pUrl.value.trim();
       var text = pText.value.trim();
-      var target = pBlank.checked ? ' target="_blank" rel="noopener"' : '';
-      if (url && !validUrl(url)) { pMsg.textContent = 'Adresse complète attendue (https://…) ou chemin du site (/…).'; pUrl.focus(); return; }
+      var tgt = pBlank.checked ? ' target="_blank" rel="noopener"' : '';
+      if (popMode === 'code') {
+        if (!CODE_RE.test(url)) { error('Code promo : 1 à 40 caractères, lettres sans accent, chiffres, espace, tiret ou souligné.', pUrl); return; }
+        if (target) { target.setAttribute('data-df-code', url); target.textContent = text || 'Afficher le code promo'; target.classList.remove('df-code-shown'); done(); return; }
+        exec('insertHTML', '<div class="df-pp2-code"><span class="df-pp2-code-label">Votre code promo</span><button type="button" class="df-code-btn" data-df-code="' + esc(url) + '">'
+          + esc(text || 'Afficher le code promo') + '</button></div><p><br></p>');
+        done();
+        return;
+      }
+      if (url && !validUrl(url)) { error('Adresse complète attendue (https://…) ou chemin du site (/…).', pUrl); return; }
       if (popMode === 'link') {
         var link = (function () { restoreRange(); return currentLink(); })();
         if (link) {
@@ -432,47 +536,85 @@
             var made = currentLink();
             if (made && pBlank.checked) { made.target = '_blank'; made.rel = 'noopener'; sync(); }
           } else {
-            exec('insertHTML', '<a href="' + esc(url) + '"' + target + '>' + esc(text || url) + '</a>&nbsp;');
+            exec('insertHTML', '<a href="' + esc(url) + '"' + tgt + '>' + esc(text || url) + '</a>&nbsp;');
           }
-        }
+        } else { error('Indiquez l\'adresse de la page.', pUrl); return; }
       } else if (popMode === 'button') {
-        if (!url) { pMsg.textContent = 'Indiquez l\'adresse de la page.'; pUrl.focus(); return; }
+        if (!url) { error('Indiquez l\'adresse de la page.', pUrl); return; }
+        if (target) {
+          target.setAttribute('href', url);
+          target.textContent = text || 'Je découvre';
+          if (pBlank.checked) { target.target = '_blank'; target.rel = 'noopener'; } else { target.removeAttribute('target'); target.removeAttribute('rel'); }
+          done();
+          return;
+        }
         var bg = /^#[0-9a-f]{6}$/i.test(color.value) ? color.value : '#e4003a';
-        exec('insertHTML', '<p style="text-align: center;"><a class="df-btn" href="' + esc(url) + '"' + target + ' style="display: inline-block; padding: 12px 22px; border-radius: 8px; background: ' + bg
+        exec('insertHTML', '<p style="text-align: center;"><a class="df-btn" href="' + esc(url) + '"' + tgt + ' style="display: inline-block; padding: 12px 22px; border-radius: 8px; background: ' + bg
           + '; color: #ffffff; font-weight: 700; text-decoration: none;">' + esc(text || 'Je découvre') + '</a></p><p><br></p>');
         // Chrome retire « text-decoration: none » à l'insertion : remis sur les boutons
-        area.querySelectorAll('a.df-btn').forEach(function (a) { a.style.textDecoration = 'none'; });
+        area.querySelectorAll('a.df-btn').forEach(function (a) { if (!a.classList.contains('df-pp2-cta')) { a.style.textDecoration = 'none'; } });
         sync();
-      } else if (popMode === 'image') {
-        if (!url) { pMsg.textContent = 'Indiquez l\'adresse de l\'image ou téléversez-la.'; pUrl.focus(); return; }
+      } else if (popMode === 'image' || popMode === 'media') {
+        if (!url) { error('Indiquez l\'adresse de l\'image ou téléversez-la.', pThumb); return; }
+        if (popMode === 'media') {
+          var img = target.querySelector('img');
+          if (!img) { img = el('img'); target.insertBefore(img, target.firstChild); }
+          img.setAttribute('src', url);
+          img.setAttribute('alt', text);
+          done();
+          return;
+        }
+        if (target) { target.setAttribute('src', url); target.setAttribute('alt', text); done(); return; }
         exec('insertHTML', '<img src="' + esc(url) + '" alt="' + esc(text) + '" style="max-width: 100%; height: auto;">');
       }
       pop.hidden = true;
       popMode = '';
+      target = null;
     }
     pOk.addEventListener('click', applyPop);
     pCancel.addEventListener('click', closePop);
+    popClose.addEventListener('click', closePop);
+    pRemove.addEventListener('click', function () {
+      if (popMode === 'media') { var im = target && target.querySelector('img'); if (im) { im.remove(); } }
+      else if (popMode === 'link' && !target) { pUrl.value = ''; applyPop(); return; }
+      else if (target) {
+        // bouton de code : son encadré du modèle part avec lui
+        var box = popMode === 'code' && target.parentNode && target.parentNode.classList && target.parentNode.classList.contains('df-pp2-code') ? target.parentNode : target;
+        box.remove();
+      }
+      done();
+    });
+    pUrl.addEventListener('input', showThumb);
+    thumbImg.addEventListener('error', function () { if (!thumbImg.hidden) { error('Image introuvable à cette adresse.'); } });
     pop.addEventListener('keydown', function (ev) {
       if (ev.key === 'Enter' && ev.target.tagName === 'INPUT' && ev.target.type !== 'checkbox') { ev.preventDefault(); applyPop(); }
       if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); closePop(); }
     });
     // téléversement : même adresse et mêmes limites que les zones d'image de la page
-    pUpload.addEventListener('click', function () { pFile.click(); });
-    pFile.addEventListener('change', function () {
-      var f0 = pFile.files[0];
-      pFile.value = '';
+    pThumb.addEventListener('click', function () { pFile.click(); });
+    ['dragenter', 'dragover'].forEach(function (t) { pThumb.addEventListener(t, function (ev) { ev.preventDefault(); pThumb.classList.add('is-over'); }); });
+    ['dragleave', 'drop'].forEach(function (t) { pThumb.addEventListener(t, function (ev) { ev.preventDefault(); pThumb.classList.remove('is-over'); }); });
+    pThumb.addEventListener('drop', function (ev) { upload(ev.dataTransfer && ev.dataTransfer.files[0]); });
+    pFile.addEventListener('change', function () { var f0 = pFile.files[0]; pFile.value = ''; upload(f0); });
+    function upload(f0) {
       if (!f0) { return; }
       var maxKb = parseInt(form.getAttribute('data-max-kb') || '500', 10);
-      if (f0.size > maxKb * 1024) { pMsg.textContent = 'Image trop lourde : ' + Math.ceil(f0.size / 1024) + ' Ko pour ' + maxKb + ' Ko maximum.'; return; }
+      if (f0.size > maxKb * 1024) { error('Image trop lourde : ' + Math.ceil(f0.size / 1024) + ' Ko pour ' + maxKb + ' Ko maximum.'); return; }
+      pMsg.className = 'wy-msg muted';
       pMsg.textContent = 'Téléversement…';
+      pThumb.classList.add('is-busy');
       var data = new FormData();
       data.append('_csrf', form.getAttribute('data-csrf'));
       data.append('image', f0);
       fetch(form.getAttribute('data-upload-url'), { method: 'POST', body: data, credentials: 'same-origin', headers: { Accept: 'application/json' } })
         .then(function (r) { return r.json().catch(function () { return { error: 'réponse illisible du serveur' }; }); })
-        .then(function (d) { if (d.url) { pUrl.value = d.url; pMsg.textContent = 'Image téléversée : cliquez sur Valider.'; } else { pMsg.textContent = 'Image non téléversée : ' + (d.error || 'erreur inconnue'); } })
-        .catch(function () { pMsg.textContent = 'Téléversement impossible : vérifiez la connexion.'; });
-    });
+        .then(function (d) {
+          pThumb.classList.remove('is-busy');
+          if (d.url) { pUrl.value = d.url; showThumb(); pMsg.className = 'wy-msg muted'; pMsg.textContent = 'Image téléversée : cliquez sur « ' + pOk.textContent + ' ».'; pOk.focus(); }
+          else { error('Image non téléversée : ' + (d.error || 'erreur inconnue')); }
+        })
+        .catch(function () { pThumb.classList.remove('is-busy'); error('Téléversement impossible : vérifiez la connexion.'); });
+    }
 
     // ------------------------------------------------ Saisie, collage, onglets
     try { document.execCommand('defaultParagraphSeparator', false, 'p'); } catch (e) { /* ignoré */ }
@@ -494,8 +636,20 @@
       }
       sync();
     });
-    // un lien cliqué dans l'éditeur ne quitte pas la page
-    area.addEventListener('click', function (ev) { if (ev.target.closest && ev.target.closest('a')) { ev.preventDefault(); } });
+    // un lien cliqué dans l'éditeur ne quitte pas la page ; clic sur une image, le fond du modèle, un bouton de code ou un bouton-lien :
+    // panneau pour le modifier
+    area.addEventListener('click', function (ev) {
+      var t0 = ev.target;
+      if (!t0.closest) { return; }
+      var codeBtn = t0.closest('button[data-df-code]');
+      if (codeBtn) { ev.preventDefault(); openPop('code', codeBtn); return; }
+      var btnLink = t0.closest('a.df-btn');
+      if (btnLink) { ev.preventDefault(); openPop('button', btnLink); return; }
+      if (t0.closest('a')) { ev.preventDefault(); }
+      var media = t0.closest('.df-pp2-media');
+      if (media && (t0 === media || t0.tagName === 'IMG' || t0.classList.contains('df-pp2-over'))) { openPop('media', media); return; }
+      if (t0.tagName === 'IMG') { openPop('image', t0); }
+    });
 
     var tabs = form.querySelectorAll('[data-wy-tab]');
     function showTab(name) {

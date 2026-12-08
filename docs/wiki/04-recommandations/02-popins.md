@@ -6,17 +6,38 @@ Une popin comprend :
 - **Statut** et **Durée** : en continu ou sur une période (dates de début et de fin incluses).
 - **Pages concernées** : **toutes les pages**, ou seulement **la page d'accueil** (« / » ou la racine d'une langue, ex. `/fr`) et/ou des **adresses**, avec les mêmes comparaisons que les filtres par page (*contient*, *commence par*, *finit par*, *est exactement*). Ex. contient `/nautisme/` pour une catégorie et ses produits.
   **Pages exclues** (facultatif) : jamais de popin sur ces pages, même si elles correspondent. Conseillé : contient `/checkout` (panier, paiement), contient `/customer/` (compte client).
-- **Affichage** : appareils (tous, ordinateur ou mobile, d'après la largeur de l'écran : mobile jusqu'à 900 px), position (au centre avec fond assombri, en bas à droite ou à gauche), **délai avant l'affichage** en secondes à partir de l'ouverture de la page (0 à 600), largeur maximale, **hauteur minimale** (0 = selon le contenu ; le contenu est alors centré verticalement ; jamais plus haute que l'écran). La croix de fermeture est placée au-dessus de la popin, à l'extérieur, à droite. Si la fenêtre de recherche est ouverte au bout du délai, la popin attend qu'elle se referme.
+- **Affichage** : appareils (tous, ordinateur ou mobile, d'après la largeur de l'écran : mobile jusqu'à 900 px), position (au centre avec fond assombri, en bas à droite ou à gauche), **déclenchement** (après le délai, ou **à la sortie du site**, voir plus bas), **délai avant l'affichage** en secondes à partir de l'ouverture de la page (0 à 600), largeur maximale, **hauteur minimale** (0 = selon le contenu ; le contenu est alors centré verticalement ; jamais plus haute que l'écran). La croix de fermeture est placée au-dessus de la popin, à l'extérieur, à droite. Si la fenêtre de recherche est ouverte au bout du délai, la popin attend qu'elle se referme.
 - **Fréquence** : **une seule fois par visite** (même si le visiteur ne la ferme pas), **à chaque page concernée** tant qu'il ne l'a pas fermée, ou **toujours** : à chaque page concernée, même s'il l'a fermée (rien n'est mémorisé ; à réserver aux messages importants, car elle revient à chaque page). Une fois **fermée ou cliquée**, elle ne lui est plus proposée pendant **N jours** (0 = jusqu'à la fin de sa visite). Après un changement de contenu, cochez « reproposer aux visiteurs qui l'ont déjà fermée ».
 - **Contenu** : comme les bannières, **image** ordinateur + image mobile (facultative) + texte alternatif + lien, ou **contenu HTML** rédigé dans l'**éditeur visuel** ou en code (voir « Contenu HTML : éditeur visuel » ci-dessous). Images stockées dans `public/uploads/banners/`.
 
+## Modèle « 2 colonnes » et code promo
+
+Dans **4. Contenu › Contenu HTML › Éditeur visuel** :
+- **Modèle 2 colonnes** : insère une popin prête à l'emploi, **image à gauche et texte à droite (50/50)** : étiquette, accroche et sous-titre sur l'image ; surtitre, titre, texte, encadré « Votre code promo », bouton d'action et mentions légales à droite. Sur mobile (écran de 640 px ou moins), les deux colonnes s'empilent (image en haut, 170 px de haut). Conseillé : **largeur maximale 760 à 860 px**.
+  - **Image de gauche** : cliquez sur le fond de gauche, puis téléversez l'image (ou collez son adresse). Elle remplit la colonne, recadrée si besoin : le centre de l'image reste visible. Sans image, le fond de couleur reste affiché.
+  - **Textes** : cliquez dessus et tapez. **Bouton d'action** et **code promo** : cliquez dessus pour changer l'adresse, le texte ou le code.
+  - **Couleurs** (fond de gauche, étiquette, bouton) : onglet **Code HTML**, valeurs `background: #…`.
+- **Code promo** (bouton de la barre) : ajoute un bouton « Afficher le code promo ». Au clic, le visiteur voit le code à la place du bouton, et le code est **copié** (message « Code copié »). **La popin reste ouverte.** Le clic est compté une fois par affichage dans **Codes affichés** (fiche et liste). Code : 1 à 40 caractères (lettres sans accent, chiffres, espace, tiret, souligné).
+  En code HTML : `<button class="df-code-btn" data-df-code="ETE15">Afficher le code promo</button>`.
+
+> Le code promo reste lisible dans le code de la page du site : ce bouton sert à **mettre en scène** le code et à **mesurer l'intérêt**, pas à le protéger. Ne l'utilisez pas pour un code à usage unique ou confidentiel.
+
+## Popin à la sortie du site
+
+**2. Affichage › Déclenchement › Quand le visiteur s'apprête à quitter le site** :
+- **Sur ordinateur** : la popin s'affiche quand la souris quitte la page **par le haut** (vers les onglets, la barre d'adresse ou la croix de fermeture).
+- **Sur mobile**, il n'existe pas de signal fiable de départ. La popin s'affiche quand le visiteur **remonte rapidement la page** après l'avoir fait défiler d'au moins un écran. C'est une **approximation** : elle se déclenche moins souvent que sur ordinateur, et parfois chez un visiteur qui ne part pas. Pour ne cibler que l'ordinateur, choisissez **Appareils › Ordinateur uniquement**.
+- Le **délai** devient le **temps minimal passé sur la page** avant de surveiller la sortie. Conseillé : 5 à 15 secondes, pour ne pas viser un visiteur qui vient d'arriver.
+- Une seule fois par page. Pas d'affichage si la fenêtre de recherche est ouverte. La fréquence et la mémorisation sont les mêmes que pour les autres popins.
+- Une popin ne peut pas empêcher le visiteur de fermer l'onglet ou de cliquer sur « Précédent » : les navigateurs l'interdisent. Elle s'affiche seulement **juste avant**, tant que la page est encore ouverte.
+
 **Fonctionnement**
 - **Une seule popin par page** : la première de la liste (ordre par glisser-déposer) qui correspond à la page, à l'appareil et que le visiteur n'a pas déjà fermée (ou déjà vue pendant sa visite).
-- **Statistiques** (7, 30 ou 90 jours, dans la liste et la fiche) : **affichages**, **clics** sur un lien de la popin, **CTR** (clics / affichages) et **fermetures** (croix, touche Échap, clic sur le fond). Ce sont des totaux par jour, sans donnée personnelle, comptés même si le journal des recherches est désactivé. Les robots et IP bloquées ne sont pas comptés.
+- **Statistiques** (7, 30 ou 90 jours, dans la liste et la fiche) : **affichages**, **clics** sur un lien de la popin, **CTR** (clics / affichages), **fermetures** (croix, touche Échap, clic sur le fond) et **codes affichés** (clics sur « Afficher le code promo », une fois par affichage, avec le taux par rapport aux affichages). Ce sont des totaux par jour, sans donnée personnelle, comptés même si le journal des recherches est désactivé. Les robots et IP bloquées ne sont pas comptés.
 - **Délai de prise en compte** : la liste des popins arrive avec la configuration du widget, gardée quelques minutes par les navigateurs. Une création, une modification ou une désactivation est visible sur le site d'ici **6 minutes** au plus.
 - **Mémorisation** : dans le navigateur du visiteur (`localStorage` pour les N jours, `sessionStorage` pour la visite), sans cookie ni identifiant, et rien n'est envoyé au serveur. Un autre navigateur, une navigation privée ou un effacement des données du site la font réapparaître.
 - **Tester** : le favori « Tester DeepFind » (Paramètres › Intégration) affiche les popins à chaque page, sans les compter ni mémoriser leur fermeture. La page Démo de l'extranet n'affiche pas de popin.
-- Projet désactivé : aucune popin. Nécessite le widget `?v=25` ou plus récent (`?v=27` pour la hauteur minimale et la croix à l'extérieur).
+- Projet désactivé : aucune popin. Nécessite le widget `?v=25` ou plus récent (`?v=27` pour la hauteur minimale et la croix à l'extérieur, `?v=57` pour le modèle 2 colonnes, le code promo et la popin à la sortie).
 
 ## Ciblage selon la provenance
 
@@ -24,8 +45,9 @@ Une popin peut ne s'afficher que pour les visiteurs venus de certains canaux (ne
 
 ## Détails techniques
 
-- **Données** : table `popins` (réglages), `popin_stats` (affichages, clics, fermetures par jour, sans donnée personnelle). Code : `src/Rules/Popins.php`, fiche `templates/admin/popin_edit.php` et `public/assets/popins.js`.
+- **Données** : table `popins` (réglages), `popin_stats` (affichages, clics, fermetures, codes affichés par jour, sans donnée personnelle). Déclenchement : colonne `popins.trigger_mode` (`delay` ou `exit`), envoyé au widget dans `trigger`. Code : `src/Rules/Popins.php`, fiche `templates/admin/popin_edit.php` et `public/assets/popins.js`.
 - **Diffusion** : les popins en cours arrivent avec `/api/v1/config` ; le choix de la page (adresses, accueil, appareil) se fait **dans le widget**, sans requête supplémentaire par page vue. Configuration gardée 5 minutes dans la session du visiteur et 1 minute par le navigateur : une modification apparaît en 6 minutes au plus.
 - **Mémorisation** (navigateur du visiteur, sans cookie) : `localStorage` clé `df-popin:<clé>:<langue>:<id>:<version>` (fermée pour N jours), `sessionStorage` pour la visite. « Reproposer aux visiteurs » change la version. Fréquence **toujours** : rien n'est mémorisé.
-- **Mesures** : `POST /api/v1/popin` avec `e=v` (affichée), `c` (clic), `x` (fermée) ; jamais en aperçu ni sur la page Démo.
+- **Mesures** : `POST /api/v1/popin` avec `e=v` (affichée), `c` (clic), `x` (fermée), `r` (code promo affiché) ; jamais en aperçu ni sur la page Démo.
 - **Accueil** reconnu : `/`, `/fr`, `/fr_fr` (racine d'une langue ou d'une boutique). Un code de boutique plus long (ex. `/default/`) n'est pas reconnu : utilisez alors une adresse « est exactement ».
+- **Modèle 2 colonnes** : classes `df-pp2`, `df-pp2-media`, `df-pp2-body`, `df-pp2-tag`, `df-pp2-big`, `df-pp2-sub`, `df-pp2-kicker`, `df-pp2-title`, `df-pp2-text`, `df-pp2-code`, `df-pp2-cta`, `df-pp2-legal` dans `public/widget/deepfind.css` (`?v=49`). Bouton de code : `button.df-code-btn[data-df-code]`, accepté par les trois filtres HTML (serveur, éditeur, widget), toujours de type `button`.

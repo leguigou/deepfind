@@ -1248,6 +1248,70 @@ fs.mkdirSync(OUT, { recursive: true });
   await Promise.all([page.waitForNavigation(), confirmModal()]);
   check('popins : suppression', (await page.textContent('body')).includes('Popin supprimée'));
 
+  // Popin HTML : modèle 2 colonnes (éditeur visuel), bouton « Afficher le code promo » compté, affichage à la sortie du site
+  await page.goto(BASE + '/admin/popins/edit');
+  await page.fill('[data-f=name]', 'Popin sortie e2e');
+  await page.check('input[name=pp_pages][value=custom]');
+  await page.fill('[data-urls=urls] .pr-url-text', '/boutique/sortie/');
+  await page.selectOption('[data-f=trigger_mode]', 'exit');
+  check('popins : déclencheur « à la sortie » (aide et libellé du délai adaptés)', await page.textContent('[data-delay-label]') === 'Temps minimal sur la page (secondes)'
+    && await page.isVisible('small[data-trigger-help=exit]') && !(await page.isVisible('small[data-trigger-help=delay]')));
+  await page.fill('[data-f=delay_seconds]', '0');
+  await page.selectOption('[data-f=mode]', 'code');
+  await page.click('.wy-btn-tpl');
+  await page.waitForSelector('.wy-area .df-pp2 .df-pp2-media');
+  await page.click('.wy-area .df-pp2-media', { position: { x: 20, y: 20 } });
+  await page.fill('.wy-pop .wy-field:nth-child(1) input', BASE + '/assets/demo/palme.svg');
+  await page.fill('.wy-pop .wy-field:nth-child(2) input', 'Robot de piscine');
+  await page.click('.wy-pop-actions .btn:not(.btn-light)');
+  await page.click('.wy-area button[data-df-code]');
+  check('popins : panneau du code promo (titre, code prérempli)', await page.textContent('.wy-pop-title') === 'Bouton « Afficher le code promo »'
+    && await page.inputValue('.wy-pop .wy-field:nth-child(1) input') === 'CODE15');
+  await page.fill('.wy-pop .wy-field:nth-child(1) input', 'T15 !');
+  await page.click('.wy-pop-actions .btn:not(.btn-light)');
+  const badCode = await page.textContent('.wy-pop .wy-msg');
+  await page.fill('.wy-pop .wy-field:nth-child(1) input', 'T15');
+  await page.click('.wy-pop-actions .btn:not(.btn-light)');
+  const tplHtml = await page.inputValue('[data-f=html]');
+  check('popins : modèle 2 colonnes inséré (image de gauche, code promo contrôlé)', /Code promo : 1 à 40/.test(badCode) && tplHtml.includes('class="df-pp2"')
+    && tplHtml.includes('data-df-code="T15"') && tplHtml.includes('alt="Robot de piscine"') && tplHtml.includes('/assets/demo/palme.svg'), tplHtml.slice(0, 300));
+  await page.screenshot({ path: OUT + '/popin-modele.png', fullPage: true });
+  await Promise.all([page.waitForNavigation(), page.click('.cr-foot button.btn:not(.lv-open)')]);
+  check('popins : popin HTML enregistrée (déclencheur, code promo gardés)', (await page.textContent('body')).includes('Popin « Popin sortie e2e » enregistrée')
+    && await page.inputValue('[data-f=trigger_mode]') === 'exit' && (await page.inputValue('[data-f=html]')).includes('data-df-code="T15"'));
+  const [pxc, pxp] = await popinCtx();
+  await pxc.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: BASE });
+  await pxp.goto(BASE + '/boutique/sortie/robots.html');
+  await pxp.waitForFunction(() => window.DeepFind && window.DeepFind.isActive());
+  await pxp.waitForTimeout(1200);
+  const beforeExit = await pxp.locator('.df-popin').count();
+  // la souris quitte la page par le haut
+  await pxp.evaluate(() => document.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, clientX: 400, clientY: -2, relatedTarget: null })));
+  await pxp.waitForSelector('.df-popin .df-pp2', { timeout: 3000 });
+  check('popins : à la sortie seulement (rien avant, affichée quand la souris quitte la page par le haut)', beforeExit === 0);
+  const twoCols = await pxp.evaluate(() => { const m = document.querySelector('.df-pp2-media').getBoundingClientRect(); const b = document.querySelector('.df-pp2-body').getBoundingClientRect(); return Math.abs(m.width - b.width) < 2 && Math.abs(m.top - b.top) < 1; });
+  await pxp.click('.df-code-btn');
+  await pxp.waitForSelector('.df-code-msg:not(:empty)');
+  const shown = await pxp.evaluate(() => ({ text: document.querySelector('.df-code-btn').textContent, cls: document.querySelector('.df-code-btn').className, type: document.querySelector('.df-code-btn').type,
+    open: !!document.querySelector('.df-popin'), msg: document.querySelector('.df-code-msg').textContent }));
+  await pxp.click('.df-code-btn'); // deuxième clic : recopié, pas recompté
+  await pxp.screenshot({ path: OUT + '/popin-code.png' });
+  check('popins : 2 colonnes 50/50 ; code affiché et copié au clic, popin restée ouverte', twoCols && shown.text === 'T15' && shown.cls.includes('df-code-shown') && shown.type === 'button'
+    && shown.open && /Code (copié|à recopier)/.test(shown.msg), JSON.stringify(shown));
+  await pxc.close();
+  let pxNums = [];
+  for (let i = 0; i < 8; i++) {
+    await page.goto(BASE + '/admin/popins');
+    pxNums = await page.locator('.pp-table tbody tr:first-child td.num').evaluateAll((tds) => tds.map((td) => td.textContent.trim()));
+    if (pxNums[5] === '1') { break; }
+    await page.waitForTimeout(750);
+  }
+  // N°, affichages, clics, CTR, fermetures, codes
+  check('popins : code affiché compté une fois (colonne « Codes »), affichage « à la sortie » dans la liste', pxNums[1] === '1' && pxNums[5] === '1'
+    && (await page.textContent('.pp-table')).includes('à la sortie'), JSON.stringify(pxNums));
+  await page.click('form[action$="/admin/popins/delete"] button, .cr-delete-btn');
+  await Promise.all([page.waitForNavigation(), confirmModal()]);
+
   // Bannières du site : création (emplacement, classe, CSS, nouvel onglet), insertion sur un faux site, vue et clic comptés,
   // recherche et statut dans la liste, duplication
   await page.goto(BASE + '/admin/site-banners/edit');

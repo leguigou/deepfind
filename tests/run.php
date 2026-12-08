@@ -2025,6 +2025,16 @@ if ($base) {
     check('éditeur visuel : mise en forme gardée (alignement, couleur, bouton), style dangereux retiré',
         str_contains($wyOut, '<h2 style="text-align: center;">') && str_contains($wyOut, 'color: rgb(228, 0, 58)') && str_contains($wyOut, 'rel="noopener"')
         && str_contains($wyOut, 'background: #e4003a') && !str_contains($wyOut, 'url('), $wyOut);
+    // bouton « Afficher le code promo » : gardé (type forcé à button), code limité ; ailleurs que sur un bouton, l'attribut est retiré
+    $codeOut = DeepFind\Security\HtmlSanitizer::clean('<div class="df-pp2"><button data-df-code="ETE-15" onclick="x()" type="submit">Afficher</button>'
+        . '<button data-df-code="&quot;><script>">B</button><a href="/" data-df-code="X1">lien</a></div>');
+    check('popins : bouton code promo gardé (type button, code court), code invalide ou hors bouton retiré',
+        str_contains($codeOut, '<button data-df-code="ETE-15" type="button">Afficher</button>') && !str_contains($codeOut, 'onclick') && !str_contains($codeOut, 'submit')
+        && substr_count($codeOut, 'data-df-code') === 1 && !str_contains($codeOut, '<script'), $codeOut);
+    check('popins : déclencheur « à la sortie » accepté, valeur inconnue ramenée à « après le délai »',
+        $PP::sanitize(['name' => 'S', 'mode' => 'code', 'html' => '<p>x</p>', 'trigger_mode' => 'exit'])[0]['trigger_mode'] === 'exit'
+        && $PP::sanitize(['name' => 'S', 'mode' => 'code', 'html' => '<p>x</p>', 'trigger_mode' => 'bof'])[0]['trigger_mode'] === 'delay');
+    $ppCode['trigger_mode'] = 'exit';
     $idPA = $PP::save('fr', $ppA, null);
     $idPC = $PP::save('fr', $ppCode, null);
     [$ppOld] = $PP::sanitize(['name' => 'Passée', 'active' => true, 'duration' => 'period', 'starts_at' => '2020-01-01', 'ends_at' => '2020-01-31',
@@ -2039,9 +2049,9 @@ if ($base) {
     $wp = $cfP['popins'] ?? [];
     check('popins : envoyées au widget (en cours, actives, du projet, dans l\'ordre), sans champ interne',
         array_column($wp, 'id') === [$idPA, $idPC] && ($wp[0]['exclude'][0]['text'] ?? '') === '/checkout' && ($wp[0]['link'] ?? '') === 'https://www.example.com/soldes'
-        && ($wp[0]['mobile'] ?? '') === 'https://cdn.example.com/a.jpg' && !isset($wp[0]['name']) && !isset($wp[0]['starts_at']) && ($wp[1]['mode'] ?? '') === 'code'
+        && ($wp[0]['mobile'] ?? '') === 'https://cdn.example.com/a.jpg' && ($wp[0]['trigger'] ?? '') === 'delay' && ($wp[1]['trigger'] ?? '') === 'exit' && !isset($wp[0]['name']) && !isset($wp[0]['starts_at']) && ($wp[1]['mode'] ?? '') === 'code'
         && !str_contains(json_encode($wp), 'Soldes'), json_encode($wp));
-    $ppEvents = [[$idPA, 'v'], [$idPA, 'v'], [$idPA, 'c'], [$idPA, 'x'], [$idPC, 'v'], [$idPO, 'v'], [$idPI, 'v'], [424242, 'v'], [$idPA, 'z']];
+    $ppEvents = [[$idPA, 'v'], [$idPA, 'v'], [$idPA, 'c'], [$idPA, 'x'], [$idPA, 'r'], [$idPC, 'v'], [$idPO, 'v'], [$idPI, 'v'], [424242, 'v'], [$idPA, 'z']];
     $ppCodes = [];
     foreach ($ppEvents as [$pid0, $ev0]) {
         $ppCodes[] = $post('/api/v1/popin', ['key' => $key, 'lang' => 'fr', 'id' => $pid0, 'e' => $ev0]);
@@ -2050,8 +2060,8 @@ if ($base) {
     $ppCodes[] = $post('/api/v1/popin', ['key' => $key, 'lang' => 'fr', 'id' => $idPA, 'e' => 'v'], ''); // navigateur vide : robot
     usleep(400000);
     $ppSt = $PP::stats([$idPA, $idPC, $idPO, $idPI], 30);
-    check('popins : affichages, clics, fermetures et CTR comptés (aperçu, robots, popins hors ligne et inconnues ignorés)',
-        array_unique($ppCodes) === [204] && $ppSt[$idPA] === ['views' => 2, 'clicks' => 1, 'closes' => 1, 'ctr' => 50.0] && $ppSt[$idPC]['views'] === 1
+    check('popins : affichages, clics, fermetures, codes affichés et CTR comptés (aperçu, robots, popins hors ligne et inconnues ignorés)',
+        array_unique($ppCodes) === [204] && $ppSt[$idPA] === ['views' => 2, 'clicks' => 1, 'closes' => 1, 'reveals' => 1, 'ctr' => 50.0, 'reveal_rate' => 50.0] && $ppSt[$idPC]['views'] === 1
         && $ppSt[$idPO]['views'] === 0 && $ppSt[$idPI]['views'] === 0 && (int) DeepFind\Db::value('SELECT COUNT(*) FROM popin_stats') === 2,
         json_encode([$ppCodes, $ppSt]));
     $PP::reorder('fr', [$idPC]);
@@ -2555,7 +2565,7 @@ if ($base) {
         }
     }
     $groupKeys = array_merge(...array_map('array_keys', array_values($WT::GROUPS)));
-    check('variables : textes d\'origine identiques à ceux du widget, tous présentés à l\'écran', $missing === [] && count($WT::DEFAULTS['fr']) === 52
+    check('variables : textes d\'origine identiques à ceux du widget, tous présentés à l\'écran', $missing === [] && count($WT::DEFAULTS['fr']) === 54
         && array_diff(array_keys($WT::DEFAULTS['fr']), $groupKeys) === [] && array_keys($WT::DEFAULTS['fr']) === array_keys($WT::DEFAULTS['en']), json_encode($missing));
     $WT::saveTexts('fr', ['from' => '  À partir de :  ', 'isNew' => 'Nouveau', 'clear' => '<b>Tout effacer</b>', 'inconnu' => 'x', 'filters' => '']);
     $wErr = $WT::saveCustom('fr', [['code' => '{{ livraison }}', 'value' => 'Livraison offerte', 'description' => 'Bandeau'], ['code' => 'name', 'value' => 'x'],

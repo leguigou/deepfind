@@ -18,6 +18,15 @@
     f('device').value = p.device || 'all';
     f('placement').value = p.placement || 'center';
     f('delay_seconds').value = p.delay_seconds !== undefined ? p.delay_seconds : 3;
+    f('trigger_mode').value = p.trigger_mode === 'exit' ? 'exit' : 'delay';
+    // déclencheur « à la sortie » : le délai devient le temps minimal passé sur la page
+    function syncTrigger() {
+      var exit = f('trigger_mode').value === 'exit';
+      form.querySelectorAll('[data-trigger-help]').forEach(function (n) { n.hidden = n.getAttribute('data-trigger-help') !== (exit ? 'exit' : 'delay'); });
+      form.querySelector('[data-delay-label]').textContent = exit ? 'Temps minimal sur la page (secondes)' : 'Délai avant l\'affichage (secondes)';
+    }
+    f('trigger_mode').addEventListener('change', syncTrigger);
+    syncTrigger();
     f('max_width').value = p.max_width || 600;
     f('min_height').value = p.min_height || 0;
     f('remember_days').value = p.remember_days !== undefined ? p.remember_days : 7;
@@ -80,7 +89,7 @@
         id: p.id || 0, name: f('name').value, active: f('active').checked,
         duration: period.on ? 'period' : 'always', starts_at: period.start, ends_at: period.end,
         pages: pagesUi.mode(), home: f('home').checked, urls: urlsOf('urls'), exclude_urls: urlsOf('exclude_urls'), segments: pagesUi.segments(),
-        device: f('device').value, placement: f('placement').value, delay_seconds: f('delay_seconds').value, max_width: f('max_width').value, min_height: f('min_height').value,
+        device: f('device').value, placement: f('placement').value, delay_seconds: f('delay_seconds').value, trigger_mode: f('trigger_mode').value, max_width: f('max_width').value, min_height: f('min_height').value,
         repeat_mode: form.querySelector('input[name=pp_repeat]:checked').value, remember_days: f('remember_days').value,
         reset_memory: !!(reset && reset.checked),
         mode: f('mode').value, image_desktop: f('image_desktop').value, image_mobile: f('image_mobile').value,

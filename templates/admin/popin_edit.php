@@ -18,6 +18,9 @@ use DeepFind\Rules\Popins;
         <div><span class="kpi-label">Clics</span><span class="kpi-value"><?= fmt_n($stats['clicks']) ?></span></div>
         <div><span class="kpi-label">CTR</span><span class="kpi-value"><?= $stats['ctr'] === null ? '—' : fmt_n($stats['ctr'], 1) . ' %' ?></span></div>
         <div><span class="kpi-label">Fermetures</span><span class="kpi-value"><?= fmt_n($stats['closes']) ?></span></div>
+        <?php if ($stats['reveals'] > 0 || str_contains($p['html'], 'data-df-code')): ?>
+          <div title="Clics sur « Afficher le code promo » (une fois par affichage)"><span class="kpi-label">Codes affichés</span><span class="kpi-value"><?= fmt_n($stats['reveals']) ?><?= $stats['reveal_rate'] === null ? '' : ' <small>(' . fmt_n($stats['reveal_rate'], 1) . ' %)</small>' ?></span></div>
+        <?php endif; ?>
         <small class="muted">30 derniers jours</small>
       </div>
     <?php endif; ?>
@@ -42,9 +45,14 @@ use DeepFind\Rules\Popins;
           <select data-f="device"><?php foreach (Popins::DEVICES as $v => $l): ?><option value="<?= e($v) ?>"><?= e($l) ?></option><?php endforeach; ?></select></label>
         <label>Position
           <select data-f="placement"><?php foreach (Popins::PLACEMENTS as $v => $l): ?><option value="<?= e($v) ?>"><?= e($l) ?></option><?php endforeach; ?></select></label>
-        <label>Délai avant l'affichage (secondes)
+        <label>Déclenchement
+          <select data-f="trigger_mode"><?php foreach (Popins::TRIGGERS as $v => $l): ?><option value="<?= e($v) ?>"><?= e($l) ?></option><?php endforeach; ?></select>
+          <small class="muted" data-trigger-help="delay">La popin s'affiche une fois le délai écoulé.</small>
+          <small class="muted" data-trigger-help="exit" hidden>Sur ordinateur : quand la souris quitte la page par le haut (vers les onglets, la barre d'adresse ou la croix). Sur mobile, détection approximative : remontée rapide de la page après l'avoir fait défiler. Pas d'affichage si le visiteur ne montre pas ce signe de départ.</small></label>
+        <label><span data-delay-label>Délai avant l'affichage (secondes)</span>
           <input data-f="delay_seconds" type="number" min="0" max="600" step="1" inputmode="numeric">
-          <small class="muted">Compté à partir de l'ouverture de la page. 0 = tout de suite. Si la fenêtre de recherche est ouverte à ce moment-là, la popin attend qu'elle se referme.</small></label>
+          <small class="muted" data-trigger-help="delay">Compté à partir de l'ouverture de la page. 0 = tout de suite. Si la fenêtre de recherche est ouverte à ce moment-là, la popin attend qu'elle se referme.</small>
+          <small class="muted" data-trigger-help="exit" hidden>Temps minimal passé sur la page avant de surveiller la sortie (évite d'afficher la popin à un visiteur qui vient d'arriver). Conseillé : 5 à 15 secondes.</small></label>
         <label>Largeur maximale (pixels)
           <input data-f="max_width" type="number" min="280" max="1200" step="10" inputmode="numeric">
           <small class="muted">Sur mobile, la popin prend au plus la largeur de l'écran.</small></label>
@@ -84,6 +92,7 @@ use DeepFind\Rules\Popins;
 <?php if ($p['id']): ?>
   <form method="post" action="<?= e(url('/admin/popins/delete')) ?>" id="cr-delete-form" hidden><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $p['id'] ?>"></form>
 <?php endif; ?>
+<link rel="stylesheet" href="<?= e(asset('/widget/deepfind.css')) ?>">
 <script src="<?= e(asset('/assets/editor-tools.js')) ?>"></script>
 <script src="<?= e(asset('/assets/live-preview.js')) ?>"></script>
 <script src="<?= e(asset('/assets/popins.js')) ?>"></script>

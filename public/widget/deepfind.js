@@ -81,7 +81,7 @@
       approx: 'Aucun résultat exact pour « %s ». Produits approchants :', approxTitle: 'Produits approchants',
       price: 'Prix', min: 'Min.', max: 'Max.', apply: 'Valider', reset: 'Réinitialiser', search: 'Rechercher',
       pageLimited: 'Résultats limités à', pageRemove: 'Retirer le filtre « %s » et chercher dans tout le catalogue',
-      pageAll: 'Résultats de tout le catalogue.', pageBack: 'Revenir à « %s »', popin: 'Message',
+      pageAll: 'Résultats de tout le catalogue.', pageBack: 'Revenir à « %s »', popin: 'Message', codeCopied: 'Code copié', codeCopy: 'Code à recopier lors de votre commande',
       carousel: 'Sélection de produits', prev: 'Produits précédents', next: 'Produits suivants', seeMore: 'Voir tout',
       freeShippingLeft: 'Plus que %s pour profiter de la livraison offerte', freeShippingDone: 'La livraison vous est offerte !',
       pushError: 'Inscription impossible pour le moment, réessayez plus tard.',
@@ -96,7 +96,7 @@
       approx: 'No exact match for “%s”. Similar products:', approxTitle: 'Similar products',
       price: 'Price', min: 'Min.', max: 'Max.', apply: 'Apply', reset: 'Reset', search: 'Search',
       pageLimited: 'Results limited to', pageRemove: 'Remove the “%s” filter and search the whole catalogue',
-      pageAll: 'Results from the whole catalogue.', pageBack: 'Back to “%s”', popin: 'Message',
+      pageAll: 'Results from the whole catalogue.', pageBack: 'Back to “%s”', popin: 'Message', codeCopied: 'Code copied', codeCopy: 'Enter this code at checkout',
       carousel: 'Product selection', prev: 'Previous products', next: 'Next products', seeMore: 'See all',
       freeShippingLeft: 'Only %s away from free delivery', freeShippingDone: 'You get free delivery!',
       pushError: 'Sign-up failed, please try again later.',
@@ -130,7 +130,7 @@
   // ------------------------------------------------------------------ Feuille de style
   var css = document.createElement('link');
   css.rel = 'stylesheet';
-  css.href = base + '/widget/deepfind.css?v=48'; // ajoutée seulement si le projet est actif (voir démarrage en bas)
+  css.href = base + '/widget/deepfind.css?v=49'; // ajoutée seulement si le projet est actif (voir démarrage en bas)
 
   // ------------------------------------------------------------------ Utilitaires DOM
   function el(tag, cls, text) {
@@ -441,8 +441,8 @@
 
   // ------------------------------------------------------------------ Rendu
   // ------------------------------------------------------------------ Bannière (haut des résultats)
-  var BANNER_TAGS = { A: 1, IMG: 1, PICTURE: 1, SOURCE: 1, DIV: 1, SPAN: 1, P: 1, STRONG: 1, B: 1, EM: 1, I: 1, U: 1, BR: 1, H2: 1, H3: 1, H4: 1, UL: 1, OL: 1, LI: 1, SMALL: 1 };
-  var BANNER_ATTRS = { href: 1, target: 1, rel: 1, src: 1, srcset: 1, sizes: 1, media: 1, alt: 1, title: 1, width: 1, height: 1, class: 1, style: 1, loading: 1 };
+  var BANNER_TAGS = { A: 1, IMG: 1, PICTURE: 1, SOURCE: 1, DIV: 1, SPAN: 1, P: 1, STRONG: 1, B: 1, EM: 1, I: 1, U: 1, BR: 1, H2: 1, H3: 1, H4: 1, UL: 1, OL: 1, LI: 1, SMALL: 1, BUTTON: 1 };
+  var BANNER_ATTRS = { href: 1, target: 1, rel: 1, src: 1, srcset: 1, sizes: 1, media: 1, alt: 1, title: 1, width: 1, height: 1, class: 1, style: 1, loading: 1, 'data-df-code': 1 };
   // HTML déjà nettoyé par le serveur ; refiltré ici (balises / attributs autorisés, liens http(s) ou relatifs) avant insertion
   function cleanNode(src) {
     if (src.nodeType === 3) { return document.createTextNode(src.nodeValue); }
@@ -460,8 +460,11 @@
       if (!BANNER_ATTRS[name]) { return; }
       if ((name === 'href' || name === 'src') && !/^(https?:\/\/|\/(?!\/)|#)/i.test(v.trim())) { return; }
       if ((name === 'srcset' || name === 'style') && /javascript:|url\s*\(|expression/i.test(v)) { return; }
+      // bouton « Afficher le code promo » : code court uniquement
+      if (name === 'data-df-code' && (n.tagName !== 'BUTTON' || !/^[A-Za-z0-9 _-]{1,40}$/.test(v))) { return; }
       n.setAttribute(name, v);
     });
+    if (n.tagName === 'BUTTON') { n.setAttribute('type', 'button'); }
     if (n.tagName === 'A' && n.getAttribute('target') === '_blank') { n.setAttribute('rel', 'noopener'); }
     Array.prototype.forEach.call(src.childNodes, function (c) { n.appendChild(cleanNode(c)); });
     return n;
@@ -2304,6 +2307,31 @@
     };
     box.addEventListener('click', linkClick);
     box.addEventListener('auxclick', linkClick);
+    // bouton « Afficher le code promo » (data-df-code) : affiche le code, le copie ; compté une fois (r), la popin reste ouverte
+    var revealed = false;
+    box.addEventListener('click', function (ev) {
+      var b = ev.target.closest ? ev.target.closest('button[data-df-code]') : null;
+      if (!b || !box.contains(b)) { return; }
+      ev.preventDefault();
+      var code = b.getAttribute('data-df-code') || '';
+      if (!b.classList.contains('df-code-shown')) {
+        b.classList.add('df-code-shown');
+        b.textContent = code;
+        b.setAttribute('aria-label', code);
+      }
+      var msg = b.nextElementSibling && b.nextElementSibling.classList.contains('df-code-msg') ? b.nextElementSibling : null;
+      if (!msg) {
+        msg = el('span', 'df-code-msg');
+        msg.setAttribute('role', 'status');
+        b.parentNode.insertBefore(msg, b.nextSibling);
+      }
+      var done = function (ok) { msg.textContent = ok ? '✓ ' + t.codeCopied : t.codeCopy; };
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(code).then(function () { done(true); }, function () { done(false); }); }
+        else { done(false); }
+      } catch (e5) { done(false); }
+      if (!revealed) { revealed = true; popinEvent(p, 'r'); }
+    });
     document.addEventListener('keydown', onKey, true);
     document.body.appendChild(root);
     popinRemember(p, 'v');
@@ -2317,7 +2345,49 @@
     // fenêtre de recherche ouverte : la popin attend qu'elle se referme
     if (!overlay.hidden) { popinTimer = setTimeout(firePopin, 2000); return; }
     var p = pickPopin(); // liste éventuellement rafraîchie pendant le délai
-    if (p && showPopin(p)) { popinDone = true; }
+    if (!p) { return; }
+    if (p.trigger === 'exit') { armExit(); return; }
+    if (showPopin(p)) { popinDone = true; }
+  }
+  /*
+   * Popin « à la sortie » : une fois le délai écoulé, affichée quand le visiteur s'apprête à quitter le site.
+   * Ordinateur : la souris sort de la fenêtre par le haut (vers les onglets, la barre d'adresse ou la croix).
+   * Mobile (approximatif, aucun signal fiable) : remontée rapide de la page après avoir fait défiler au moins un écran.
+   * Une seule fois par page ; ignorée tant que la fenêtre de recherche est ouverte.
+   */
+  var exitArmed = false;
+  function armExit() {
+    if (exitArmed) { return; }
+    exitArmed = true;
+    var maxY = window.scrollY || 0;
+    var lastY = maxY;
+    var lastT = Date.now();
+    function disarm() {
+      document.removeEventListener('mouseout', onOut);
+      window.removeEventListener('scroll', onScroll);
+    }
+    function fire() {
+      if (popinDone || !overlay.hidden) { return; }
+      var p = pickPopin();
+      if (!p || p.trigger !== 'exit') { return; }
+      disarm();
+      if (showPopin(p)) { popinDone = true; }
+    }
+    function onOut(ev) {
+      if (ev.relatedTarget || ev.clientY > 0) { return; }
+      fire();
+    }
+    function onScroll() {
+      var y = window.scrollY || 0;
+      var now = Date.now();
+      if (y > maxY) { maxY = y; }
+      var speed = (lastY - y) / Math.max(1, now - lastT); // pixels par milliseconde, vers le haut
+      lastY = y;
+      lastT = now;
+      if (mobile.matches && maxY > window.innerHeight && speed > 1.5 && maxY - y > 150) { fire(); }
+    }
+    document.addEventListener('mouseout', onOut);
+    window.addEventListener('scroll', onScroll, { passive: true });
   }
   function schedulePopins() {
     if (!pageReady || demo || popinDone || popinTimer !== null || !document.body) { return; }
