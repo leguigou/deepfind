@@ -1024,6 +1024,17 @@ if ($base) {
         && (int) DeepFind\Db::value("SELECT COUNT(*) FROM search_logs WHERE project_id = ? AND query_norm = 'bonjour test'", [$prodId]) >= 1);
     check('projet : index de Prod intact', (int) ($meiliT->stats('deepfind_products_fr')['numberOfDocuments'] ?? 0) === $prodCount);
 
+    // Durée de connexion à l'extranet : 10 jours et 2 h par défaut, valeurs hors liste ignorées, réglage commun à tous les projets
+    $AuthC = DeepFind\Admin\Auth::class;
+    $sessDef = [$AuthC::rememberDays(), $AuthC::idleHours()];
+    DeepFind\Settings::set('admin_remember_days', '0');
+    DeepFind\Settings::set('admin_idle_hours', '99');
+    $sessSet = [$AuthC::rememberDays(), $AuthC::idleHours(), DeepFind\Settings::isGlobal('admin_remember_days')];
+    DeepFind\Settings::set('admin_remember_days', '10');
+    DeepFind\Settings::set('admin_idle_hours', '2');
+    check('extranet : durée de connexion (10 j et 2 h par défaut, « Non » accepté, valeur inconnue ignorée, tous les projets)',
+        $sessDef === [10, 2] && $sessSet === [0, 2, true], json_encode([$sessDef, $sessSet]));
+
     // Copie Test → Prod du réglage, avec sauvegarde puis restauration
     $snap = DeepFind\ConfigTransfer::snapshot($prodId, 'test');
     DeepFind\ConfigTransfer::apply($prodId, DeepFind\ConfigTransfer::export($testId), ['relevance', 'redirects'], false);

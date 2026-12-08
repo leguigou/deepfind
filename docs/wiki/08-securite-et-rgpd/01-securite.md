@@ -63,6 +63,16 @@ Limite l'ouverture de l'extranet (toutes les pages, connexion et aide comprises)
 - Derrière un proxy ou un CDN, renseignez `TRUSTED_PROXIES` : sinon tout le monde a l'adresse du proxy.
 - Ce réglage ne touche ni le widget ni la recherche du site. Il complète, sans la remplacer, une restriction faite au niveau d'Apache (exemple dans `deploy/apache-vhost.conf`).
 
+#### Durée de connexion
+
+Même page, section **Durée de connexion** (commune à tous les projets) :
+
+- **Rester connecté** : *Non*, 1, 3, 7, **10 jours** (par défaut) ou 30 jours. Durée comptée **à partir de la connexion** : travailler dans l'extranet ne la prolonge pas ; au-delà, il faut ressaisir le jeton. *Non* : aucun cookie « rester connecté », la connexion se ferme à l'inactivité ou à la fermeture du navigateur. Une nouvelle durée s'applique aux **prochaines connexions**.
+- **Déconnexion après inactivité** : 1, **2 heures** (par défaut), 4 ou 8 heures sans clic dans l'extranet. S'applique tout de suite. Si la connexion est mémorisée, la session se rouvre seule jusqu'à la fin de la durée « Rester connecté ».
+- La page indique jusqu'à quand **ce navigateur** reste connecté.
+- **Déconnecter tous les navigateurs** : ferme toutes les connexions (autres postes, téléphones, cookies « rester connecté ») ; ce navigateur reste connecté. À utiliser après le départ d'une personne, la perte d'un poste, ou pour appliquer tout de suite une durée plus courte.
+- Si le **jeton** lui-même a pu circuler : changez `ADMIN_TOKEN` dans le fichier `.env` du serveur (toutes les connexions sont coupées, il faut se reconnecter avec le nouveau jeton).
+
 ### Journal de sécurité
 
 Alertes des contrôles (trop de requêtes, même requête répétée, user-agent de robot, IP d'une plage bloquée, appel hors widget refusé) et **connexions à l'extranet refusées** (jeton faux, connexion bloquée après 5 essais en 15 minutes, extranet ouvert depuis une IP non autorisée), filtrables par période (24 h, 7 jours, 30 jours) et par motif, et blocages d'IP de la période (manuels et automatiques, en cours ou terminés). Les IP sont masquées ; l'empreinte permet de suivre une même IP. Les alertes sont supprimées avec les journaux, après la durée de conservation.

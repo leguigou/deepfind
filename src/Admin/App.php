@@ -184,6 +184,8 @@ final class App
         'POST /admin/security/widget' => [SecurityController::class, 'saveWidget'],
         'GET /admin/security/access' => [SecurityController::class, 'access'],
         'POST /admin/security/access' => [SecurityController::class, 'saveAccess'],
+        'POST /admin/security/sessions' => [SecurityController::class, 'saveSessions'],
+        'POST /admin/security/sessions/revoke' => [SecurityController::class, 'revokeSessions'],
         'GET /admin/security/journal' => [SecurityController::class, 'journal'],
         'GET /admin/switches' => [SwitchesController::class, 'index'],
         'POST /admin/switches/toggle' => [SwitchesController::class, 'toggle'],

@@ -376,7 +376,7 @@ Le résultat est enregistré dans le mapping JSON de la source, qui reste modifi
 
 ## 6. Utiliser l'extranet
 
-L'extranet s'utilise depuis `/admin`, avec le jeton `ADMIN_TOKEN`. La connexion est mémorisée pendant 10 jours. Le bouton « Se déconnecter » révoque le cookie de ce navigateur. Il n'y a pas de comptes utilisateurs. Le menu de gauche se replie, et le bouton en bas du menu bascule entre les thèmes sombre et clair ; ces deux choix sont mémorisés.
+L'extranet s'utilise depuis `/admin`, avec le jeton `ADMIN_TOKEN`. La connexion est mémorisée **10 jours** par défaut, à compter de la connexion, et se ferme après **2 heures d'inactivité** (rouverte seule tant que la connexion est mémorisée) : ces deux durées se règlent dans **Sécurité › Accès à l'extranet**. Le bouton « Se déconnecter » révoque le cookie de ce navigateur ; « Déconnecter tous les navigateurs » (même page) ferme toutes les connexions sauf la vôtre. Il n'y a pas de comptes utilisateurs. Le menu de gauche se replie, et le bouton en bas du menu bascule entre les thèmes sombre et clair ; ces deux choix sont mémorisés.
 
 ![Statistiques, thème clair et menu replié](docs/screenshots/20-statistiques-clair.png)
 

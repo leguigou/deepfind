@@ -212,6 +212,31 @@ fs.mkdirSync(OUT, { recursive: true });
   await page.fill('textarea[name=admin_ip_allowlist]', '');
   await page.click('form[action$="/admin/security/access"] button.btn');
   check('accès extranet : restriction supprimée', (await page.textContent('body')).includes('Restriction supprimée'));
+  // Durée de connexion : réglages, puis « Déconnecter tous les navigateurs » (un autre navigateur est déconnecté, celui-ci reste connecté)
+  await page.selectOption('select[name=admin_remember_days]', '1');
+  await page.selectOption('select[name=admin_idle_hours]', '4');
+  await Promise.all([page.waitForNavigation(), page.click('form[action$="/admin/security/sessions"] button.btn')]);
+  const sessSaved = (await page.textContent('body')).includes('Connexion mémorisée 1 jour, déconnexion après 4 heures')
+    && await page.inputValue('select[name=admin_remember_days]') === '1' && await page.inputValue('select[name=admin_idle_hours]') === '4';
+  const other = await browser.newContext();
+  const op = await other.newPage();
+  await op.goto(BASE + '/admin/login');
+  await op.fill('input[name=token]', TOKEN);
+  await Promise.all([op.waitForNavigation(), op.click('button.btn')]);
+  const otherIn = !op.url().includes('/admin/login');
+  await page.click('form[action$="/admin/security/sessions/revoke"] button.btn');
+  await Promise.all([page.waitForNavigation(), confirmModal()]);
+  const revokedMsg = (await page.textContent('body')).includes('Tous les autres navigateurs sont déconnectés');
+  await op.goto(BASE + '/admin/');
+  const otherOut = op.url().includes('/admin/login');
+  await page.goto(BASE + '/admin/security/access');
+  const stillIn = page.url().endsWith('/admin/security/access') && (await page.textContent('body')).includes('connexion mémorisée jusqu');
+  await other.close();
+  check('accès extranet : durée de connexion enregistrée, « Déconnecter tous les navigateurs » (les autres déconnectés, celui-ci reste connecté)',
+    sessSaved && otherIn && revokedMsg && otherOut && stillIn, JSON.stringify([sessSaved, otherIn, revokedMsg, otherOut, stillIn]));
+  await page.selectOption('select[name=admin_remember_days]', '10');
+  await page.selectOption('select[name=admin_idle_hours]', '2');
+  await Promise.all([page.waitForNavigation(), page.click('form[action$="/admin/security/sessions"] button.btn')]);
   // Fiche d'une source : activation mise en avant, enregistrée tout de suite, conservée par « Enregistrer »
   await page.goto(BASE + '/admin/sources/edit?id=1');
   const srcOn = (await page.textContent('.src-status')).includes('Source active') && (await page.textContent('.src-status')).includes('Dernier import');
