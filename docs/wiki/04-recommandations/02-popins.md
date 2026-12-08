@@ -14,7 +14,11 @@ Une popin comprend :
 
 Dans **4. Contenu › Contenu HTML › Éditeur visuel** :
 - **Modèle 2 colonnes** : insère une popin prête à l'emploi, **image à gauche et texte à droite (50/50)** : étiquette, accroche et sous-titre sur l'image ; surtitre, titre, texte, encadré « Votre code promo », bouton d'action et mentions légales à droite. Sur mobile (écran de 640 px ou moins), les deux colonnes s'empilent (image en haut, 170 px de haut). Conseillé : **largeur maximale 760 à 860 px**.
-  - **Image de gauche** : cliquez sur le fond de gauche, puis téléversez l'image (ou collez son adresse). Elle remplit la colonne, recadrée si besoin : le centre de l'image reste visible. Sans image, le fond de couleur reste affiché.
+  - **Image de gauche** : cliquez sur le fond de gauche, puis téléversez l'image (ou collez son adresse). Sans image, le fond de couleur reste affiché. Dans le même panneau :
+    - **Cadrage** : *Remplir la colonne* (photo d'ambiance : l'image couvre toute la colonne, recadrée si besoin) ou *Image entière* (produit détouré, logo : l'image n'est pas recadrée et s'affiche au-dessus des textes, sur le fond de couleur).
+    - **Taille** (image entière) : très grande, grande, moyenne ou petite.
+    - **Position** (grille de 9 cases) : en *Remplir la colonne*, la partie de l'image gardée visible (ex. en haut pour ne pas couper une tête) ; en *Image entière*, la place de l'image dans la colonne.
+    - Le résultat s'affiche aussitôt dans l'éditeur ; **Annuler** remet les réglages d'avant. Sur mobile, l'image entière est réduite (150 px de haut au plus).
   - **Textes** : cliquez dessus et tapez. **Bouton d'action** et **code promo** : cliquez dessus pour changer l'adresse, le texte ou le code.
   - **Couleurs** (fond de gauche, étiquette, bouton) : onglet **Code HTML**, valeurs `background: #…`.
 - **Code promo** (bouton de la barre) : ajoute un bouton « Afficher le code promo ». Au clic, le visiteur voit le code à la place du bouton, et le code est **copié** (message « Code copié »). **La popin reste ouverte.** Le clic est compté une fois par affichage dans **Codes affichés** (fiche et liste). Code : 1 à 40 caractères (lettres sans accent, chiffres, espace, tiret, souligné).

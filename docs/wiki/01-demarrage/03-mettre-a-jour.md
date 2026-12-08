@@ -54,7 +54,7 @@ Le serveur renvoie **toujours le dernier fichier** du widget, quel que soit le n
 | 54 | **Libellés produits** : variables du flux dans le texte (`{bon_achat}`, `{marque|majuscules}`…), remplacées pour chaque produit |
 | 55 | **Libellés produits** : marge autour des libellés réglable (0 = alignés sur la marque et le nom du produit) |
 | 56 | **Libellés produits** : la marge autour des libellés s'applique quel que soit l'ordre de chargement des styles sur le site |
-| 57 | **Popins** : modèle « 2 colonnes », bouton « Afficher le code promo » (clic compté), affichage à la sortie du site ; feuille de style `?v=49` |
+| 57 | **Popins** : modèle « 2 colonnes », bouton « Afficher le code promo » (clic compté), affichage à la sortie du site ; feuille de style `?v=50` (image de gauche : cadrage, taille, position) |
 
 ## Nouveautés récentes (extranet)
 

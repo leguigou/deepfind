@@ -454,6 +454,63 @@
     var textField = field('Texte', pText);
     var fields = el('div', 'wy-pop-fields');
     [urlField, textField, blankLabel].forEach(function (n) { fields.appendChild(n); });
+    // image de gauche du modèle : cadrage, taille et position (classes du widget sur la colonne), visibles tout de suite dans l'éditeur
+    var mediaOpts = el('div', 'wy-media-opts');
+    var pFit = el('select');
+    [['', 'Remplir la colonne (image recadrée)'], ['fit', 'Image entière (non recadrée)']].forEach(function (o) { var op = el('option', '', o[1]); op.value = o[0]; pFit.appendChild(op); });
+    var pSize = el('select');
+    [['s100', 'Très grande'], ['', 'Grande'], ['s70', 'Moyenne'], ['s50', 'Petite']].forEach(function (o) { var op = el('option', '', o[1]); op.value = o[0]; pSize.appendChild(op); });
+    var sizeField = field('Taille', pSize);
+    var posGrid = el('div', 'wy-pos');
+    posGrid.setAttribute('role', 'group');
+    posGrid.setAttribute('aria-label', 'Position de l\'image');
+    var POS_NAMES = { t: 'en haut', m: 'au milieu', b: 'en bas', l: 'à gauche', c: 'au centre', r: 'à droite' };
+    ['t', 'm', 'b'].forEach(function (y) {
+      ['l', 'c', 'r'].forEach(function (x) {
+        var pb = el('button', 'wy-pos-btn');
+        pb.type = 'button';
+        pb.setAttribute('data-pos', x + y);
+        pb.setAttribute('aria-label', 'Image ' + POS_NAMES[y] + ' ' + POS_NAMES[x]);
+        pb.title = pb.getAttribute('aria-label');
+        pb.setAttribute('aria-pressed', 'false');
+        pb.addEventListener('click', function () { setMedia({ pos: x + y }); });
+        posGrid.appendChild(pb);
+      });
+    });
+    var posField = el('div', 'wy-field');
+    posField.appendChild(el('span', 'wy-field-label', 'Position'));
+    posField.appendChild(posGrid);
+    mediaOpts.appendChild(field('Cadrage', pFit));
+    mediaOpts.appendChild(sizeField);
+    mediaOpts.appendChild(posField);
+    fields.appendChild(mediaOpts);
+    var mediaBefore = null; // état d'origine (Annuler)
+    function mediaState(m) {
+      var cls = m.className;
+      var pos = (cls.match(/\bdf-pp2-p-([lcr][tmb])\b/) || [])[1] || '';
+      var size = (cls.match(/\bdf-pp2-(s100|s70|s50)\b/) || [])[1] || '';
+      return { fit: /\bdf-pp2-fit\b/.test(cls) ? 'fit' : '', size: size, pos: pos };
+    }
+    function setMedia(change) {
+      if (popMode !== 'media' || !target) { return; }
+      var st = mediaState(target);
+      Object.keys(change).forEach(function (k) { st[k] = change[k]; });
+      target.className = target.className.replace(/\s*\bdf-pp2-(fit|s100|s70|s50|p-[lcr][tmb])\b/g, '')
+        + (st.fit ? ' df-pp2-fit' : '') + (st.fit && st.size ? ' df-pp2-' + st.size : '') + (st.pos ? ' df-pp2-p-' + st.pos : '');
+      showMedia();
+      sync();
+    }
+    function showMedia() {
+      var st = mediaState(target);
+      pFit.value = st.fit;
+      pSize.value = st.size;
+      sizeField.hidden = !st.fit;
+      // sans réglage : centrée (recadrée) ou en haut au centre (image entière)
+      var cur = st.pos || (st.fit ? 'ct' : 'cm');
+      posGrid.querySelectorAll('[data-pos]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-pos') === cur ? 'true' : 'false'); });
+    }
+    pFit.addEventListener('change', function () { setMedia({ fit: pFit.value }); });
+    pSize.addEventListener('change', function () { setMedia({ size: pSize.value }); });
     var body = el('div', 'wy-pop-body');
     body.appendChild(pThumb); body.appendChild(fields);
     var actions = el('div', 'wy-pop-actions');
@@ -500,13 +557,20 @@
       popTitle.textContent = TITLES[mode];
       pMsg.className = 'wy-msg muted';
       pMsg.textContent = mode === 'code' ? 'Le visiteur clique sur le bouton : le code s\'affiche à sa place et est copié. Chaque clic est compté (« Codes affichés »), la popin reste ouverte.'
-        : (mode === 'media' ? 'L\'image remplit la colonne de gauche (recadrée si besoin). Conseillé : format portrait, 800 px de haut environ.' : '');
+        : (mode === 'media' ? 'Remplir la colonne : choisissez la partie de l\'image gardée visible. Image entière (ex. produit détouré) : choisissez sa taille et sa place. Le résultat s\'affiche aussitôt dans l\'éditeur.' : '');
       body.classList.toggle('has-thumb', isImg);
+      mediaOpts.hidden = mode !== 'media';
+      mediaBefore = mode === 'media' && el0 ? el0.className : null;
+      if (mode === 'media' && el0) { showMedia(); }
       showThumb();
       pop.hidden = false;
       (isImg && !pUrl.value ? pThumb : pUrl).focus();
     }
-    function closePop() { pop.hidden = true; popMode = ''; target = null; restoreRange(); }
+    function closePop() {
+      // Annuler : cadrage, taille et position remis comme avant
+      if (popMode === 'media' && target && mediaBefore !== null) { target.className = mediaBefore; sync(); }
+      pop.hidden = true; popMode = ''; target = null; restoreRange();
+    }
     function error(msg, focus) { pMsg.className = 'wy-msg wy-msg-error'; pMsg.textContent = msg; if (focus) { focus.focus(); } }
     function esc(v) { return String(v).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
     function validUrl(u) { return /^(https?:\/\/|\/(?!\/)|#)/i.test(u); }
@@ -555,6 +619,7 @@
         area.querySelectorAll('a.df-btn').forEach(function (a) { if (!a.classList.contains('df-pp2-cta')) { a.style.textDecoration = 'none'; } });
         sync();
       } else if (popMode === 'image' || popMode === 'media') {
+        if (!url && popMode === 'media') { done(); return; } // fond de couleur seul : réglages gardés
         if (!url) { error('Indiquez l\'adresse de l\'image ou téléversez-la.', pThumb); return; }
         if (popMode === 'media') {
           var img = target.querySelector('img');
