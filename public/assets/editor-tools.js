@@ -360,11 +360,14 @@
     button('Bouton (lien mis en avant)', 'Bouton', function () { openPop('button'); });
     button('Image', 'Image', function () { openPop('image'); });
     // popins : bouton « Afficher le code promo » (clic compté) et modèle prêt à l'emploi en 2 colonnes
-    var forPopin = form.hasAttribute('data-popin-form');
+    var forPopin = form.hasAttribute('data-popin-form') || form.hasAttribute('data-popin-template-form');
+    var tplBtn = null;
     if (forPopin) {
       button('Bouton « Afficher le code promo » (clic compté dans les statistiques)', 'Code promo', function () { openPop('code'); });
       sep();
-      button('Modèle 2 colonnes : image à gauche, texte, code promo et bouton à droite', 'Modèle 2 colonnes', insertTemplate).classList.add('wy-btn-tpl');
+      tplBtn = button('Gabarits : contenus prêts à l\'emploi (2 colonnes, contenu unique, mes gabarits) et enregistrement du contenu comme gabarit', 'Gabarits', function () { toggleTpl(); });
+      tplBtn.classList.add('wy-btn-tpl');
+      tplBtn.setAttribute('aria-expanded', 'false');
     }
     sep();
     button('Effacer la mise en forme', 'Effacer', function () { exec('removeFormat'); exec('formatBlock', '<p>'); });
@@ -389,32 +392,143 @@
       block.value = n && n !== area && (n.tagName === 'H2' || n.tagName === 'H3') ? n.tagName.toLowerCase() : 'p';
     }
 
-    // ------------------------------------------------ Modèle « 2 colonnes » (popins) : textes d'exemple à remplacer
-    var TEMPLATE = '<div class="df-pp2">'
-      + '<div class="df-pp2-media" style="background-color: #0b2545;"><div class="df-pp2-over">'
-      + '<span class="df-pp2-tag" style="background: #e4003a;">Dernier jour</span>'
-      + '<p class="df-pp2-big">-15 % sur une sélection</p>'
-      + '<p class="df-pp2-sub">L\'offre se termine ce soir à minuit</p></div></div>'
-      + '<div class="df-pp2-body">'
-      + '<p class="df-pp2-kicker">Sélection du moment</p>'
-      + '<h3 class="df-pp2-title">Titre de votre offre</h3>'
-      + '<p class="df-pp2-text">Une phrase qui donne envie : le bénéfice principal, pour qui, jusqu\'à quand.</p>'
-      + '<div class="df-pp2-code"><span class="df-pp2-code-label">Votre code promo</span>'
-      + '<button type="button" class="df-code-btn" data-df-code="CODE15">Afficher le code promo</button></div>'
-      + '<p class="df-pp2-cta-wrap"><a class="df-btn df-pp2-cta" href="https://www.example.com/" style="background: #e4003a;">J\'en profite</a></p>'
-      + '<p class="df-pp2-legal">Offre valable jusqu\'au JJ/MM inclus sur la sélection, dans la limite des stocks. Non cumulable.</p>'
-      + '</div></div>';
-    function insertTemplate() {
+    // ------------------------------------------------ Gabarits (popins) : insérer un gabarit fourni ou enregistré, enregistrer le contenu comme gabarit
+    // form : data-templates (liste JSON : key, name, group, html, max_width, min_height), data-templates-url (page des gabarits),
+    // data-template-save-url (enregistrement JSON ; absent sur la page d'un gabarit, qui a son propre bouton « Enregistrer »).
+    // À l'insertion, l'événement « df-template » (detail : le gabarit) permet à la page de reprendre la largeur et la hauteur conseillées.
+    var templates = [];
+    try { templates = JSON.parse(form.getAttribute('data-templates') || '[]'); } catch (e) { templates = []; }
+    var GROUPS = { two: 'Deux colonnes', one: 'Contenu unique', saved: 'Mes gabarits' };
+    var tplBox = el('div', 'wy-tpl');
+    tplBox.hidden = true;
+    tplBox.setAttribute('role', 'group');
+    tplBox.setAttribute('aria-label', 'Gabarits');
+    var tplList = el('div', 'wy-tpl-lists');
+    var tplMsg = el('p', 'wy-msg');
+    tplMsg.setAttribute('role', 'status');
+    var tplName = null;
+    (function () {
+      if (!forPopin) { return; }
+      var head = el('div', 'wy-tpl-head');
+      head.appendChild(el('strong', '', 'Gabarits'));
+      head.appendChild(el('span', 'muted small', 'Cliquez sur un gabarit pour l\'insérer (il remplace le contenu).'));
+      if (form.getAttribute('data-templates-url')) {
+        var manage = el('a', '', 'Gérer les gabarits ›');
+        manage.href = form.getAttribute('data-templates-url');
+        manage.target = '_blank';
+        manage.rel = 'noopener';
+        head.appendChild(manage);
+      }
+      var x = el('button', 'icon-btn', '✕'); x.type = 'button'; x.setAttribute('aria-label', 'Fermer les gabarits');
+      x.addEventListener('click', function () { toggleTpl(false); });
+      head.appendChild(x);
+      tplBox.appendChild(head);
+      tplBox.appendChild(tplList);
+      if (form.getAttribute('data-template-save-url')) {
+        var save = el('div', 'wy-tpl-save');
+        tplName = el('input'); tplName.type = 'text'; tplName.maxLength = 190; tplName.placeholder = 'ex. Code promo soldes (2 colonnes)';
+        tplName.setAttribute('data-wy-tpl-name', '');
+        save.appendChild(field('Enregistrer le contenu actuel comme gabarit', tplName));
+        var saveBtn = el('button', 'btn btn-sm', 'Enregistrer comme gabarit'); saveBtn.type = 'button';
+        saveBtn.setAttribute('data-wy-tpl-save', '');
+        saveBtn.addEventListener('click', function () { saveTemplate(false); });
+        tplName.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); saveTemplate(false); } });
+        save.appendChild(saveBtn);
+        tplBox.appendChild(save);
+      }
+      tplBox.appendChild(tplMsg);
+      host.insertBefore(tplBox, pop);
+      renderTpl();
+    })();
+    function miniPreview(t) {
+      var mini = el('span', 'wy-tpl-mini');
+      var w = Math.max(280, t.max_width || 600);
+      var scale = el('span');
+      scale.style.width = w + 'px';
+      scale.style.transform = 'scale(' + (140 / w).toFixed(4) + ')';
+      var box = el('span', 'df-popin-box');
+      var content = el('span', 'df-popin-content df-popin-html');
+      content.appendChild(wyFragment(t.html));
+      box.appendChild(content);
+      scale.appendChild(box);
+      mini.appendChild(scale);
+      return mini;
+    }
+    function renderTpl() {
+      tplList.textContent = '';
+      Object.keys(GROUPS).forEach(function (g) {
+        var items = templates.filter(function (t) { return t.group === g; });
+        if (!items.length && g !== 'saved') { return; }
+        tplList.appendChild(el('p', 'wy-tpl-group', GROUPS[g]));
+        if (!items.length) {
+          tplList.appendChild(el('p', 'muted small', tplName ? 'Aucun gabarit enregistré : rédigez un contenu, puis enregistrez-le ci-dessous.' : 'Aucun gabarit enregistré.'));
+          return;
+        }
+        var list = el('div', 'wy-tpl-list');
+        items.forEach(function (t) {
+          var b = el('button', 'wy-tpl-item');
+          b.type = 'button';
+          b.title = t.description || t.name;
+          b.setAttribute('data-wy-tpl', t.key);
+          b.appendChild(miniPreview(t));
+          b.appendChild(el('span', '', t.name));
+          b.addEventListener('click', function () { useTemplate(t); });
+          list.appendChild(b);
+        });
+        tplList.appendChild(list);
+      });
+    }
+    function toggleTpl(on) {
+      if (!tplBtn) { return; }
+      tplBox.hidden = on === undefined ? !tplBox.hidden : !on;
+      tplBtn.setAttribute('aria-expanded', tplBox.hidden ? 'false' : 'true');
+      tplMsg.textContent = '';
+      if (!tplBox.hidden) { pop.hidden = true; popMode = ''; target = null; }
+    }
+    function useTemplate(t) {
       var put = function () {
         area.textContent = '';
-        area.appendChild(wyFragment(TEMPLATE));
+        area.appendChild(wyFragment(t.html));
         sync();
+        toggleTpl(false);
         area.focus();
         pMsg.textContent = '';
-        hint('Modèle inséré : cliquez sur le fond de gauche pour choisir l\'image, sur un texte pour le modifier, sur le code promo ou le bouton pour les changer.');
+        form.dispatchEvent(new CustomEvent('df-template', { detail: t }));
+        hint('Gabarit « ' + t.name + ' » inséré : cliquez sur un texte pour le modifier, sur le fond coloré (2 colonnes) pour choisir l\'image, sur un bouton pour changer son lien ou sa recherche.');
       };
       if (isEmpty() || !window.DeepFindUI) { put(); return; }
-      window.DeepFindUI.confirm('Remplacer le contenu actuel par le modèle 2 colonnes ?', { ok: 'Remplacer' }).then(function (yes) { if (yes) { put(); } });
+      window.DeepFindUI.confirm('Remplacer le contenu actuel par le gabarit « ' + t.name + ' » ?', { ok: 'Remplacer' }).then(function (yes) { if (yes) { put(); } });
+    }
+    function saveTemplate(replace) {
+      var name = tplName.value.trim();
+      tplMsg.className = 'wy-msg';
+      if (!name) { tplMsg.textContent = 'Donnez un nom au gabarit.'; tplMsg.classList.add('wy-msg-error'); tplName.focus(); return; }
+      sync();
+      if (!code.value.trim()) { tplMsg.textContent = 'Le contenu est vide : rédigez-le avant de l\'enregistrer comme gabarit.'; tplMsg.classList.add('wy-msg-error'); return; }
+      var w = form.querySelector('[data-f="max_width"]'), h = form.querySelector('[data-f="min_height"]');
+      var data = new FormData();
+      data.append('_csrf', form.getAttribute('data-csrf') || '');
+      data.append('name', name);
+      data.append('html', code.value);
+      data.append('max_width', w ? w.value : '600');
+      data.append('min_height', h ? h.value : '0');
+      if (replace) { data.append('replace', '1'); }
+      tplMsg.textContent = 'Enregistrement…';
+      fetch(form.getAttribute('data-template-save-url'), { method: 'POST', body: data, credentials: 'same-origin', headers: { Accept: 'application/json' } })
+        .then(function (r) { return r.json().then(function (j) { return { status: r.status, body: j }; }); })
+        .then(function (res) {
+          if (res.body.exists && window.DeepFindUI) {
+            tplMsg.textContent = '';
+            return window.DeepFindUI.confirm(res.body.error + ' Le remplacer par le contenu actuel ?', { ok: 'Remplacer' }).then(function (yes) { if (yes) { saveTemplate(true); } });
+          }
+          if (!res.body.item) { throw new Error(res.body.error || 'Enregistrement impossible.'); }
+          var item = res.body.item;
+          templates = templates.filter(function (t) { return t.key !== item.key; }).concat([item]);
+          renderTpl();
+          tplName.value = '';
+          tplMsg.textContent = 'Gabarit « ' + item.name + ' » enregistré : il est dans « Mes gabarits ».';
+        })
+        .catch(function (e) { tplMsg.textContent = e.message || 'Enregistrement impossible : vérifiez la connexion.'; tplMsg.classList.add('wy-msg-error'); });
     }
     var hintBox = el('p', 'wy-hint');
     hintBox.hidden = true;
@@ -561,6 +675,7 @@
       pThumb.classList.toggle('is-filled', ok);
     }
     function openPop(mode, el0) {
+      if (tplBtn && !tplBox.hidden) { toggleTpl(false); }
       if (!el0) { saveRange(); }
       popMode = mode;
       target = el0 || null;

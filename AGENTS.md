@@ -53,6 +53,8 @@ src/Rules/Banners.php          bannières (banners) : par termes ou par défaut,
 src/Rules/Popins.php           popins (popins) : pages (toutes / accueil / adresses PageRules::URL_OPS, adresses exclues), période, appareil,
                                délai, fréquence ; liste envoyée avec /api/v1/config (Popins::forWidget), choix de la page DANS le widget ;
                                fermeture mémorisée dans le navigateur (clé df-popin:<clé>:<langue>:<id>:<rev>) ; suivi popin_stats (POST /api/v1/popin)
+src/Rules/PopinTemplates.php   gabarits de popin : fournis (BUILTIN, clés « b:… ») et enregistrés (popin_templates, par projet) ; page Popins › Gabarits,
+                               bouton « Gabarits » de l'éditeur (insérer, enregistrer comme gabarit en JSON)
 src/Rules/Carousels.php        carrousels (carousels) : pages (comme les popins), emplacement (sélecteur CSS + position), produits épinglés
                                puis source auto (conditions PageRules::filter + tri) / manual / similar (produit de la page par url_path ou SKU) /
                                personal (historique envoyé par le widget, jamais stocké ; réglage carousel_personal off|consent|always) ;
@@ -117,7 +119,7 @@ tests/                         run.sh (unitaires + intégration), run.php, fake-
 7. **Les valeurs de filtre Meilisearch** passent toujours par `Search\Filter` ; les codes d'attributs, par `Mapper::code()`.
 8. **Les secrets** (`.env`, clés Meilisearch, jeton d'administration) ne vont ni dans le dépôt, ni dans les journaux, ni dans les réponses.
 
-10. **Projets : toute requête sur sources, synonyms, query_rules, redirects, product_boosts, search_logs, click_logs, api_keys, popins, popin_stats, carousels, carousel_stats, carousel_product_stats, metrics_minute, live_visitors
+10. **Projets : toute requête sur sources, synonyms, query_rules, redirects, product_boosts, search_logs, click_logs, api_keys, popins, popin_stats, popin_templates, carousels, carousel_stats, carousel_product_stats, metrics_minute, live_visitors
     filtre ou renseigne `project_id = Project::id()`** (les import_runs passent par leur source). Les paramètres propres à un projet
     sont dans `project_settings` (via `Settings`), les communs (anti-robots, `Migrations::GLOBAL_SETTINGS`) dans `settings`.
     Toute clé de cache dépendant des données inclut `Project::id()`. Les tests d'intégration vérifient l'isolation entre projets.

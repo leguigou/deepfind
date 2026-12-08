@@ -2081,6 +2081,48 @@ if ($base) {
     DeepFind\Db::exec('DELETE FROM popin_stats');
     DeepFind\CacheVersion::bump();
 
+    // ------------------------------------------------ Gabarits de popin (fournis et enregistrés)
+    $PT = DeepFind\Rules\PopinTemplates::class;
+    DeepFind\Db::exec('DELETE FROM popin_templates');
+    $ptBuiltinOk = true;
+    foreach ($PT::BUILTIN as $k0 => $b0) {
+        // le HTML fourni passe tel quel le nettoyage (sinon l'éditeur ou l'enregistrement le modifierait)
+        if (DeepFind\Security\HtmlSanitizer::clean($b0['html']) !== $b0['html'] || !isset($PT::GROUPS[$b0['group']]) || $b0['group'] === 'saved') {
+            $ptBuiltinOk = false;
+            echo "  gabarit $k0 : " . DeepFind\Security\HtmlSanitizer::clean($b0['html']) . "\n";
+        }
+    }
+    check('gabarits fournis : HTML inchangé par le nettoyage, groupes 2 colonnes / contenu unique, boutons de recherche et de code présents', $ptBuiltinOk
+        && count(array_filter($PT::BUILTIN, static fn ($b) => $b['group'] === 'two')) >= 3 && count(array_filter($PT::BUILTIN, static fn ($b) => $b['group'] === 'one')) >= 3
+        && str_contains($PT::BUILTIN['search1']['html'], 'data-df-search=') && str_contains($PT::BUILTIN['promo1']['html'], 'data-df-code=')
+        && str_contains($PT::BUILTIN['promo2r']['html'], 'df-pp2-rev'));
+    [$ptBad, $ptErr] = $PT::sanitize(['name' => '  ', 'html' => '<script>x()</script>']);
+    [$ptA] = $PT::sanitize(['name' => "  Soldes   hiver ", 'html' => '<p onclick="x()">Texte</p><script>y()</script><button data-df-code="AB12">Code</button>', 'max_width' => '50', 'min_height' => '9000']);
+    check('gabarits : nom et contenu obligatoires, HTML nettoyé, dimensions bornées', $ptBad === null && count($ptErr) === 2
+        && $ptA['name'] === 'Soldes hiver' && !str_contains($ptA['html'], 'onclick') && !str_contains($ptA['html'], 'script') && str_contains($ptA['html'], 'type="button"')
+        && $ptA['max_width'] === 280 && $ptA['min_height'] === 1200, json_encode([$ptErr, $ptA]));
+    $ptId = $PT::save($ptA, null);
+    $PT::save(['name' => 'Soldes hiver bis'] + $ptA, null);
+    DeepFind\Db::insert('popin_templates', ['project_id' => 999, 'name' => 'Autre projet', 'html' => '<p>x</p>', 'max_width' => 600, 'min_height' => 0,
+        'created_at' => date('Y-m-d H:i:s'), 'updated_at' => date('Y-m-d H:i:s')]);
+    $ptAll = $PT::all();
+    check('gabarits : fournis puis enregistrés du projet seulement (par nom), clés « b:… » et numériques',
+        count($ptAll) === count($PT::BUILTIN) + 2 && $ptAll[0]['key'] === 'b:promo2' && $ptAll[0]['builtin'] === true
+        && array_column(array_slice($ptAll, -2), 'name') === ['Soldes hiver', 'Soldes hiver bis'] && $PT::get((string) $ptId)['html'] === $ptA['html']
+        && $PT::get('b:search1')['group'] === 'one' && $PT::get('promo2')['key'] === 'b:promo2' && $PT::get('b:inconnu') === null && $PT::get('999999') === null);
+    $PT::save(['name' => 'Soldes hiver', 'html' => '<p>Modifié</p>', 'max_width' => 700, 'min_height' => 0], $ptId);
+    check('gabarits : modification, nom retrouvé sans tenir compte des majuscules, nom de copie libre',
+        $PT::find($ptId)['html'] === '<p>Modifié</p>' && $PT::find($ptId)['max_width'] === 700 && $PT::idByName('SOLDES HIVER') === $ptId
+        && $PT::copyName('Soldes hiver') === 'Soldes hiver (copie)' && $PT::idByName('Autre projet') === null);
+    $ptExport = DeepFind\ConfigTransfer::export(DeepFind\Project::id());
+    check('gabarits : compris dans la sauvegarde de configuration', count($ptExport['popin_templates'] ?? []) === 2 && !isset($ptExport['popin_templates'][0]['id']));
+    unset($ptExport['popin_templates']);
+    DeepFind\ConfigTransfer::apply(DeepFind\Project::id(), $ptExport, ['popin_templates'], true);
+    check('gabarits : une sauvegarde antérieure (sans gabarits) ne les efface pas', count($PT::saved()) === 2);
+    check('gabarits : suppression (projet du gabarit seulement)', $PT::delete($ptId) && $PT::find($ptId) === null
+        && !$PT::delete((int) DeepFind\Db::value('SELECT id FROM popin_templates WHERE project_id = 999')));
+    DeepFind\Db::exec('DELETE FROM popin_templates');
+
     // ------------------------------------------------ Carrousels de produits (Recommandations › Carrousels)
     $CA = DeepFind\Rules\Carousels::class;
     foreach (['carousels', 'carousel_stats', 'carousel_product_stats'] as $t0) {

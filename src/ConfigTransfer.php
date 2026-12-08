@@ -33,6 +33,7 @@ final class ConfigTransfer
         'page_rules' => 'Filtres par page',
         'banners' => 'Bannières',
         'popins' => 'Popins',
+        'popin_templates' => 'Gabarits de popin',
         'site_banners' => 'Bannières du site',
         'site_banner_slots' => 'Emplacements des bannières du site',
         'carousels' => 'Carrousels de produits',
@@ -60,6 +61,7 @@ final class ConfigTransfer
             'page_rules' => $strip(Db::all('SELECT * FROM page_rules WHERE project_id = ? ORDER BY lang, position, id', [$pid]), ['id', 'project_id']),
             'banners' => $strip(Db::all('SELECT * FROM banners WHERE project_id = ? ORDER BY id', [$pid]), ['id', 'project_id']),
             'popins' => $strip(Db::all('SELECT * FROM popins WHERE project_id = ? ORDER BY position, id', [$pid]), ['id', 'project_id']),
+            'popin_templates' => $strip(Db::all('SELECT * FROM popin_templates WHERE project_id = ? ORDER BY name, id', [$pid]), ['id', 'project_id']),
             'site_banners' => $strip(Db::all('SELECT * FROM site_banners WHERE project_id = ? ORDER BY lang, position, id', [$pid]), ['id', 'project_id']),
             'site_banner_slots' => $strip(Db::all('SELECT * FROM site_banner_slots WHERE project_id = ? ORDER BY position, id', [$pid]), ['id', 'project_id']),
             'carousels' => $strip(Db::all('SELECT * FROM carousels WHERE project_id = ? ORDER BY position, id', [$pid]), ['id', 'project_id']),
@@ -141,8 +143,9 @@ final class ConfigTransfer
                     $msgs[] = self::SECTIONS[$sec] . ' : copié';
                 }
             }
-            foreach (['synonyms' => 'synonyms', 'rules' => 'query_rules', 'redirects' => 'redirections', 'boost_rules' => 'boost_rules', 'custom_results' => 'custom_results', 'page_rules' => 'page_rules', 'banners' => 'banners', 'popins' => 'popins', 'site_banners' => 'site_banners', 'site_banner_slots' => 'site_banner_slots', 'carousels' => 'carousels', 'campaigns' => 'campaigns'] as $sec => $table) {
-                if (!in_array($sec, $sections, true)) {
+            foreach (['synonyms' => 'synonyms', 'rules' => 'query_rules', 'redirects' => 'redirections', 'boost_rules' => 'boost_rules', 'custom_results' => 'custom_results', 'page_rules' => 'page_rules', 'banners' => 'banners', 'popins' => 'popins', 'popin_templates' => 'popin_templates', 'site_banners' => 'site_banners', 'site_banner_slots' => 'site_banner_slots', 'carousels' => 'carousels', 'campaigns' => 'campaigns'] as $sec => $table) {
+                // gabarits de popin : absents d'une sauvegarde antérieure à leur création → la cible garde les siens
+                if (!in_array($sec, $sections, true) || ($sec === 'popin_templates' && !array_key_exists($sec, $data))) {
                     continue;
                 }
                 Db::exec("DELETE FROM `$table` WHERE project_id = ?", [$to]);

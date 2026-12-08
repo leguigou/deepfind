@@ -468,8 +468,32 @@ html.df-lock { overflow: hidden; }
   text-decoration: none; text-transform: uppercase; }
 .df-pp2 a.df-pp2-cta:hover { filter: brightness(1.08); }
 .df-pp2 .df-pp2-legal { margin: 0; color: #6b7280; font-size: 11.5px; line-height: 1.35; }
+.df-popin-html:has(> .df-pp1:only-child) { padding: 0; }
+/* Gabarit « image à droite » : colonnes inversées (visuel au-dessus sur mobile) */
+.df-pp2.df-pp2-rev > .df-pp2-media { order: 2; }
+/* Gabarits « contenu unique » (<div class="df-pp1">) : une colonne centrée */
+.df-pp1 { box-sizing: border-box; min-height: 100%; padding: 34px 30px 28px; text-align: center; }
+.df-popin-minh .df-pp1 { display: flex; flex-direction: column; justify-content: center; min-height: min(var(--df-popin-h, 0px), calc(100vh - 32px - 46px)); }
+.df-pp1 .df-pp1-tag { display: inline-block; margin: 0 0 12px; padding: 4px 10px; border-radius: 3px; background: #e4003a; color: #fff; font-size: 12px; font-weight: 800;
+  letter-spacing: .08em; text-transform: uppercase; }
+.df-pp1 .df-pp1-kicker { margin: 0 0 8px; color: #6b7280; font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.df-pp1 .df-pp1-title { margin: 0 0 10px; font-size: 1.6em; line-height: 1.15; }
+.df-pp1 .df-pp1-text { margin: 0 0 18px; }
+.df-pp1 .df-pp1-code { margin: 0 auto 16px; max-width: 340px; padding: 14px; border: 1px solid #e5e7eb; border-radius: 10px; background: #f8fafc; }
+.df-pp1 .df-pp1-code-label { display: block; margin: 0 0 8px; color: #6b7280; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.df-pp1 .df-pp1-cta-wrap { margin: 0 0 12px; }
+.df-pp1 a.df-pp1-cta { display: inline-block; min-width: 220px; padding: 14px 22px; border-radius: 8px; background: #e4003a; color: #fff; font-weight: 800; letter-spacing: .06em;
+  text-decoration: none; text-transform: uppercase; }
+.df-pp1 a.df-pp1-cta:hover, .df-pp1 a.df-pp1-chip:hover { filter: brightness(1.08); }
+.df-pp1 .df-pp1-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 0 0 6px; }
+.df-pp1 a.df-pp1-chip { display: inline-block; padding: 10px 16px; border: 1px solid #d5dae3; border-radius: 999px; background: #f3f6fb; color: #1d2433; font-weight: 700;
+  text-decoration: none; }
+.df-pp1 .df-pp1-legal { margin: 0; color: #6b7280; font-size: 11.5px; line-height: 1.35; }
 @media (max-width: 640px) {
   .df-pp2 { grid-template-columns: 1fr; }
+  .df-pp2.df-pp2-rev > .df-pp2-media { order: 0; }
+  .df-pp1 { padding: 26px 18px 20px; }
+  .df-pp1 a.df-pp1-cta { display: block; min-width: 0; }
   .df-pp2-media { min-height: 170px; }
   .df-pp2-media.df-pp2-fit img { max-height: 150px; }
   /* mobile : placement libre remplacé par l'image entière centrée au-dessus des textes (la colonne n'a plus les mêmes proportions) */

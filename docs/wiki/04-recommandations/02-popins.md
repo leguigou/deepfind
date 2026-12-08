@@ -10,10 +10,26 @@ Une popin comprend :
 - **Fréquence** : **une seule fois par visite** (même si le visiteur ne la ferme pas), **à chaque page concernée** tant qu'il ne l'a pas fermée, ou **toujours** : à chaque page concernée, même s'il l'a fermée (rien n'est mémorisé ; à réserver aux messages importants, car elle revient à chaque page). Une fois **fermée ou cliquée**, elle ne lui est plus proposée pendant **N jours** (0 = jusqu'à la fin de sa visite). Après un changement de contenu, cochez « reproposer aux visiteurs qui l'ont déjà fermée ».
 - **Contenu** : comme les bannières, **image** ordinateur + image mobile (facultative) + texte alternatif + lien, ou **contenu HTML** rédigé dans l'**éditeur visuel** ou en code (voir « Contenu HTML : éditeur visuel » ci-dessous). Images stockées dans `public/uploads/banners/`.
 
+## Gabarits de popin
+
+Un **gabarit** est un contenu de popin prêt à l'emploi (mise en page, textes et boutons d'exemple à remplacer). Page **Popins › Gabarits** (bouton en haut de la liste des popins) :
+- **Gabarits fournis** (non modifiables, toujours disponibles) :
+  - *Deux colonnes* : **Code promo · image à gauche**, **Code promo · image à droite** (colonnes inversées ; sur mobile l'image reste au-dessus), **Mise en avant produit · recherche** (photo du produit à gauche, bouton qui ferme la popin et ouvre la recherche) ;
+  - *Contenu unique* (une colonne centrée) : **Code promo**, **Mise en avant produit** (bouton de recherche), **Recherches par mots-clés** (plusieurs boutons de recherche rapide, chacun ferme la popin et ouvre la recherche avec ses mots).
+- **Mes gabarits** : les vôtres, communs à toutes les langues du projet, compris dans la sauvegarde et la copie de configuration (rubrique « Gabarits de popin »).
+- Sur chaque carte : **Créer une popin** (nouvelle popin avec ce contenu et sa largeur conseillée), **Aperçu** (taille réelle ; clic sur la vignette aussi), **Modifier** et **Supprimer** (vos gabarits), **Copier pour modifier** / **Dupliquer** (copie dans « Mes gabarits »).
+- **+ Nouveau gabarit** : nom, largeur conseillée, hauteur minimale et contenu (même éditeur que les popins, avec le bouton « Gabarits » pour partir d'un gabarit existant).
+
+Dans l'éditeur d'une popin, le bouton **Gabarits** de la barre ouvre la liste (vignettes) : un clic **insère** le gabarit (il remplace le contenu, après confirmation) et reprend sa largeur et sa hauteur conseillées. En bas du panneau, **Enregistrer comme gabarit** garde le contenu actuel sous le nom choisi (même nom qu'un gabarit existant : remplacement après confirmation).
+
+Modifier ou supprimer un gabarit **ne change pas les popins déjà créées** avec lui : le contenu y a été recopié. Les gabarits sont nettoyés comme les popins (scripts, événements, liens non sûrs retirés).
+
+> Textes, codes promo et liens des gabarits sont des **exemples** : relisez chaque popin (offre, dates, mentions légales) avant de l'activer ; son contenu engage la personne qui la publie.
+
 ## Modèle « 2 colonnes » et code promo
 
 Dans **4. Contenu › Contenu HTML › Éditeur visuel** :
-- **Modèle 2 colonnes** : insère une popin prête à l'emploi, **image à gauche et texte à droite (50/50)** : étiquette, accroche et sous-titre sur l'image ; surtitre, titre, texte, encadré « Votre code promo », bouton d'action et mentions légales à droite. Sur mobile (écran de 640 px ou moins), les deux colonnes s'empilent (image en haut, 170 px de haut). Conseillé : **largeur maximale 760 à 860 px**.
+- **Gabarits › Code promo · image à gauche** (anciennement « Modèle 2 colonnes ») : insère une popin prête à l'emploi, **image à gauche et texte à droite (50/50)** : étiquette, accroche et sous-titre sur l'image ; surtitre, titre, texte, encadré « Votre code promo », bouton d'action et mentions légales à droite. Sur mobile (écran de 640 px ou moins), les deux colonnes s'empilent (image en haut, 170 px de haut). Conseillé : **largeur maximale 760 à 860 px**.
   - **Image de gauche** : cliquez sur le fond de gauche, puis téléversez l'image (ou collez son adresse). Sans image, le fond de couleur reste affiché. Dans le même panneau :
     - **Cadrage** : *Remplir la colonne* (photo d'ambiance : l'image couvre toute la colonne, recadrée si besoin) ou *Image entière* (produit détouré, logo : l'image n'est pas recadrée et s'affiche au-dessus des textes, sur le fond de couleur).
     - **Taille** (image entière) : très grande, grande, moyenne ou petite.
@@ -57,9 +73,9 @@ Une popin peut ne s'afficher que pour les visiteurs venus de certains canaux (ne
 
 ## Détails techniques
 
-- **Données** : table `popins` (réglages), `popin_stats` (affichages, clics, fermetures, codes affichés par jour, sans donnée personnelle). Déclenchement : colonne `popins.trigger_mode` (`delay` ou `exit`), envoyé au widget dans `trigger`. Code : `src/Rules/Popins.php`, fiche `templates/admin/popin_edit.php` et `public/assets/popins.js`.
+- **Données** : table `popins` (réglages), `popin_stats` (affichages, clics, fermetures, codes affichés par jour, sans donnée personnelle). Déclenchement : colonne `popins.trigger_mode` (`delay` ou `exit`), envoyé au widget dans `trigger`. Gabarits : `popin_templates`, page `templates/admin/popin_templates.php`. Code : `src/Rules/Popins.php`, `src/Rules/PopinTemplates.php`, fiche `templates/admin/popin_edit.php` et `public/assets/popins.js`.
 - **Diffusion** : les popins en cours arrivent avec `/api/v1/config` ; le choix de la page (adresses, accueil, appareil) se fait **dans le widget**, sans requête supplémentaire par page vue. Configuration gardée 5 minutes dans la session du visiteur et 1 minute par le navigateur : une modification apparaît en 6 minutes au plus.
 - **Mémorisation** (navigateur du visiteur, sans cookie) : `localStorage` clé `df-popin:<clé>:<langue>:<id>:<version>` (fermée pour N jours), `sessionStorage` pour la visite. « Reproposer aux visiteurs » change la version. Fréquence **toujours** : rien n'est mémorisé.
 - **Mesures** : `POST /api/v1/popin` avec `e=v` (affichée), `c` (clic), `x` (fermée), `r` (code promo affiché) ; jamais en aperçu ni sur la page Démo.
 - **Accueil** reconnu : `/`, `/fr`, `/fr_fr` (racine d'une langue ou d'une boutique). Un code de boutique plus long (ex. `/default/`) n'est pas reconnu : utilisez alors une adresse « est exactement ».
-- **Modèle 2 colonnes** : classes `df-pp2`, `df-pp2-media`, `df-pp2-body`, `df-pp2-tag`, `df-pp2-big`, `df-pp2-sub`, `df-pp2-kicker`, `df-pp2-title`, `df-pp2-text`, `df-pp2-code`, `df-pp2-cta`, `df-pp2-legal` dans `public/widget/deepfind.css` (`?v=49`). Bouton de code : `button.df-code-btn[data-df-code]` ; bouton de recherche : `data-df-search` sur un lien ou un bouton ; accepté par les trois filtres HTML (serveur, éditeur, widget), toujours de type `button`.
+- **Modèle 2 colonnes** : classes `df-pp2`, `df-pp2-media`, `df-pp2-body`, `df-pp2-tag`, `df-pp2-big`, `df-pp2-sub`, `df-pp2-kicker`, `df-pp2-title`, `df-pp2-text`, `df-pp2-code`, `df-pp2-cta`, `df-pp2-legal` dans `public/widget/deepfind.css` (`?v=49`) ; colonnes inversées : `df-pp2 df-pp2-rev` ; contenu unique : `df-pp1`, `df-pp1-tag`, `df-pp1-kicker`, `df-pp1-title`, `df-pp1-text`, `df-pp1-code`, `df-pp1-cta`, `df-pp1-chips` / `df-pp1-chip`, `df-pp1-legal` (`?v=53`). Gabarits fournis : `src/Rules/PopinTemplates.php` (BUILTIN) ; gabarits enregistrés : table `popin_templates`. Bouton de code : `button.df-code-btn[data-df-code]` ; bouton de recherche : `data-df-search` sur un lien ou un bouton ; accepté par les trois filtres HTML (serveur, éditeur, widget), toujours de type `button`.

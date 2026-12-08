@@ -1,5 +1,5 @@
 <?php
-/** @var array $p @var int $maxKb @var array $urlOps @var ?array $stats */
+/** @var array $p @var int $maxKb @var array $urlOps @var ?array $stats @var list<array> $templates */
 use DeepFind\Rules\Popins;
 ?>
 <p><a href="<?= e(url('/admin/popins')) ?>" class="cr-back">‹ Retour aux popins</a></p>
@@ -7,7 +7,9 @@ use DeepFind\Rules\Popins;
 <form method="post" action="<?= e(url('/admin/popins/save')) ?>" class="form cr-form pp-form" data-popin-form data-max-kb="<?= $maxKb ?>"
       data-popin="<?= e(\DeepFind\Text::json($p)) ?>" data-url-ops="<?= e(\DeepFind\Text::json($urlOps)) ?>"
       data-upload-url="<?= e(url('/admin/popins/upload')) ?>" data-preview-url="<?= e(url('/admin/popins/preview')) ?>"
-      data-frame-url="<?= e(url('/admin/live-preview', ['type' => 'popin'])) ?>" data-csrf="<?= e(\DeepFind\Admin\Auth::csrf()) ?>">
+      data-frame-url="<?= e(url('/admin/live-preview', ['type' => 'popin'])) ?>" data-csrf="<?= e(\DeepFind\Admin\Auth::csrf()) ?>"
+      data-templates="<?= e(\DeepFind\Text::json($templates)) ?>" data-templates-url="<?= e(url('/admin/popins/templates')) ?>"
+      data-template-save-url="<?= e(url('/admin/popins/templates/save')) ?>">
   <?= csrf_field() ?><input type="hidden" name="payload" value="">
 
   <div class="cr-head">

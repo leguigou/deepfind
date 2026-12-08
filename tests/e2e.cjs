@@ -1259,6 +1259,7 @@ fs.mkdirSync(OUT, { recursive: true });
   await page.fill('[data-f=delay_seconds]', '0');
   await page.selectOption('[data-f=mode]', 'code');
   await page.click('.wy-btn-tpl');
+  await page.click('.wy-tpl [data-wy-tpl="b:promo2"]');
   await page.waitForSelector('.wy-area .df-pp2 .df-pp2-media');
   await page.click('.wy-area .df-pp2-media', { position: { x: 20, y: 20 } });
   await page.fill('[data-wy-url]', BASE + '/assets/demo/palme.svg');
@@ -1360,6 +1361,70 @@ fs.mkdirSync(OUT, { recursive: true });
   check('popins : code affiché compté une fois (colonne « Codes »), affichage « à la sortie » dans la liste', pxNums[1] === '1' && pxNums[5] === '1'
     && (await page.textContent('.pp-table')).includes('à la sortie'), JSON.stringify(pxNums));
   await page.click('form[action$="/admin/popins/delete"] button, .cr-delete-btn');
+  await Promise.all([page.waitForNavigation(), confirmModal()]);
+
+  // Gabarits de popin : page des gabarits (fournis, aperçu), popin créée depuis un gabarit, gabarit inséré et enregistré depuis l'éditeur,
+  // modification, copie d'un gabarit fourni, suppression
+  await page.goto(BASE + '/admin/popins/templates');
+  while (await page.locator('form[action$="/admin/popins/templates/delete"] button').count()) {
+    await page.click('form[action$="/admin/popins/templates/delete"] button');
+    await Promise.all([page.waitForNavigation(), confirmModal()]);
+  }
+  const ptCards = await page.locator('[data-template-card^="b:"]').count();
+  await page.click('[data-template-card="b:search1"] .pt-actions button[data-dialog-open]');
+  const ptDlg = page.locator('dialog.pt-dialog[open]');
+  await ptDlg.waitFor();
+  const ptChips = await ptDlg.locator('.df-pp1 a.df-pp1-chip[data-df-search]').count();
+  await page.screenshot({ path: OUT + '/popin-gabarits-apercu.png' });
+  await ptDlg.locator('.modal-foot [data-dialog-close]').click();
+  check('gabarits : 6 gabarits fournis (2 colonnes, contenu unique), aperçu à la taille réelle', ptCards === 6 && ptChips === 4
+    && (await page.textContent('body')).includes('Aucun gabarit enregistré'), ptCards + ' / ' + ptChips);
+  await page.screenshot({ path: OUT + '/popin-gabarits.png', fullPage: true });
+  await page.click('[data-template-card="b:product2"] a[href*="template="]');
+  await page.waitForSelector('.wy-area .df-pp2 a[data-df-search]');
+  check('gabarits : popin créée à partir d\'un gabarit (contenu HTML, largeur conseillée)', await page.inputValue('[data-f=mode]') === 'code'
+    && await page.inputValue('[data-f=max_width]') === '760' && (await page.inputValue('[data-f=html]')).includes('data-df-search="nouveautés"'));
+  await page.click('.wy-btn-tpl');
+  await page.click('.wy-tpl [data-wy-tpl="b:promo1"]');
+  await confirmModal();
+  await page.waitForSelector('.wy-area .df-pp1 button[data-df-code="FLASH20"]');
+  check('gabarits : bouton « Gabarits » de l\'éditeur (remplacement confirmé, largeur reprise)', await page.inputValue('[data-f=max_width]') === '480'
+    && await page.locator('.wy-tpl').isHidden());
+  await page.click('.wy-area .df-pp1-title');
+  await page.keyboard.press('End');
+  await page.keyboard.type(' e2e');
+  await page.click('.wy-btn-tpl');
+  await page.fill('[data-wy-tpl-name]', 'Gabarit e2e');
+  await page.click('[data-wy-tpl-save]');
+  await page.waitForSelector('.wy-tpl [data-wy-tpl]:not([data-wy-tpl^="b:"])');
+  const ptMsg1 = await page.textContent('.wy-tpl .wy-msg');
+  await page.fill('[data-wy-tpl-name]', 'gabarit E2E');
+  await page.click('[data-wy-tpl-save]');
+  await confirmModal();
+  await page.waitForFunction(() => /enregistré/.test(document.querySelector('.wy-tpl .wy-msg').textContent));
+  check('gabarits : contenu enregistré comme gabarit depuis l\'éditeur (même nom : remplacement confirmé)', ptMsg1.includes('« Gabarit e2e » enregistré')
+    && await page.locator('.wy-tpl [data-wy-tpl]:not([data-wy-tpl^="b:"])').count() === 1, ptMsg1);
+  await page.screenshot({ path: OUT + '/popin-gabarits-editeur.png', fullPage: true });
+  await page.goto(BASE + '/admin/popins/templates');
+  const ptSaved = page.locator('[data-template-card]:not([data-template-card^="b:"])');
+  check('gabarits : enregistré visible dans « Mes gabarits » (contenu modifié gardé)', await ptSaved.count() === 1
+    && (await ptSaved.locator('.pt-name').textContent()) === 'gabarit E2E' && (await ptSaved.locator('.pt-thumb').innerHTML()).includes('-20 % pendant 48 h e2e'));
+  await ptSaved.locator('a[href*="templates/edit"]').click();
+  await page.waitForSelector('.wy-area .df-pp1');
+  await page.fill('input[name=name]', 'Gabarit e2e modifié');
+  await page.fill('[data-f=max_width]', '500');
+  await Promise.all([page.waitForNavigation(), page.click('.cr-foot button.btn:not([form])')]);
+  check('gabarits : modification (nom, largeur, contenu gardé)', (await page.textContent('body')).includes('Gabarit « Gabarit e2e modifié » enregistré')
+    && await page.inputValue('[data-f=max_width]') === '500' && (await page.inputValue('[data-f=html]')).includes('data-df-code="FLASH20"'));
+  await page.goto(BASE + '/admin/popins/templates');
+  await Promise.all([page.waitForNavigation(), page.click('[data-template-card="b:promo2r"] form[action$="/duplicate"] button')]);
+  check('gabarits : gabarit fourni copié pour être modifié', await page.inputValue('input[name=name]') === 'Code promo · image à droite (copie)'
+    && (await page.inputValue('[data-f=html]')).includes('df-pp2-rev'));
+  await page.click('.cr-delete-btn');
+  await Promise.all([page.waitForNavigation(), confirmModal()]);
+  check('gabarits : suppression', (await page.textContent('body')).includes('Gabarit « Code promo · image à droite (copie) » supprimé')
+    && await page.locator('[data-template-card]:not([data-template-card^="b:"])').count() === 1);
+  await page.click('form[action$="/admin/popins/templates/delete"] button');
   await Promise.all([page.waitForNavigation(), confirmModal()]);
 
   // Bannières du site : création (emplacement, classe, CSS, nouvel onglet), insertion sur un faux site, vue et clic comptés,

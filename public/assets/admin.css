@@ -1161,7 +1161,7 @@ kbd { display: inline-block; padding: 1px 6px; border: 1px solid var(--border); 
 .wy-area img { max-width: 100%; height: auto; }
 .wy-area a { color: #1069f9; }
 /* modèle 2 colonnes (styles du widget, deepfind.css chargé sur la page) : collé aux bords comme dans la popin ; les zones cliquables le montrent */
-.wy-area:has(> .df-pp2) { padding: 0; }
+.wy-area:has(> .df-pp2), .wy-area:has(> .df-pp1) { padding: 0; }
 .wy-area .df-pp2-media { cursor: pointer; }
 .wy-area .df-pp2-media:hover { outline: 3px dashed rgba(255, 255, 255, .7); outline-offset: -8px; }
 .wy-area button[data-df-code], .wy-area a.df-btn { cursor: pointer; }
@@ -2124,3 +2124,39 @@ dialog.ci-modal { width: min(1040px, calc(100vw - 32px)); height: calc(100vh - 4
 .sa-revoke > div { flex: 1 1 420px; min-width: 0; }
 .sa-revoke p { margin: 4px 0 0; }
 .sa-revoke .btn { flex: none; }
+
+/* Popins › Gabarits : cartes avec aperçu réduit (vignette de 300 px, le gabarit à sa largeur conseillée mis à l'échelle) */
+.pt-group { margin: 26px 0 12px; font-size: 17px; }
+.pt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; }
+.pt-card { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 14px; }
+.pt-thumb { position: relative; display: block; width: 300px; max-width: 100%; height: 210px; margin: 0 auto; overflow: hidden; border-radius: 10px;
+  background: repeating-conic-gradient(var(--surface-2) 0 25%, transparent 0 50%) 0 0 / 16px 16px; cursor: zoom-in; }
+.pt-scale { position: absolute; top: 0; left: 0; transform-origin: 0 0; pointer-events: none; }
+.pt-box { max-height: none; overflow: hidden; box-shadow: none; }
+.pt-info .pt-name { margin-right: 6px; }
+.pt-info p { margin: 4px 0 0; }
+.pt-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
+.pt-actions form { display: contents; }
+.pt-dialog-body { padding: 18px; background: var(--surface-2); }
+.pt-dialog .pt-box { margin: 0 auto; max-height: none; box-shadow: 0 10px 30px rgba(0, 0, 0, .2); }
+.pt-dialog .pt-box a { pointer-events: none; }
+.pt-edit-dims { display: flex; flex-wrap: wrap; gap: 16px; }
+.pt-edit-dims label { flex: 0 1 220px; }
+/* Éditeur : panneau « Gabarits » (insérer, enregistrer le contenu comme gabarit) */
+.wy-tpl { margin: 0; padding: 12px 14px; border-bottom: 1px solid var(--border); background: var(--surface-solid); }
+.wy-tpl[hidden] { display: none; }
+.wy-tpl-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.wy-tpl-head a { margin-left: auto; font-size: 13px; }
+.wy-tpl-group { margin: 10px 0 6px; color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.wy-tpl-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.wy-tpl-item { display: flex; flex-direction: column; gap: 6px; padding: 6px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text);
+  font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.wy-tpl-item:hover, .wy-tpl-item:focus-visible { border-color: var(--accent); }
+.wy-tpl-mini { position: relative; display: block; height: 90px; overflow: hidden; border-radius: 6px; background: var(--surface-2); }
+.wy-tpl-mini > span { position: absolute; top: 0; left: 0; transform-origin: 0 0; pointer-events: none; }
+.wy-tpl-mini .df-popin-box, .wy-tpl-mini .df-popin-content { display: block; }
+.wy-tpl-mini .df-popin-box { max-height: none; overflow: hidden; box-shadow: none; }
+.wy-tpl-save { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border); }
+.wy-tpl-save label { flex: 1 1 220px; margin: 0; }
+.wy-tpl-save input { width: 100%; }
+.pp-head-actions { display: flex; flex-wrap: wrap; gap: 8px; }

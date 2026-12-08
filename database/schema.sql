@@ -609,6 +609,20 @@ CREATE TABLE IF NOT EXISTS popin_stats (
   PRIMARY KEY (project_id, popin_id, day)
 ) ENGINE=InnoDB DEFAULT CHARSET=ascii;
 
+-- Gabarits de popin enregistrés (Recommandations › Popins › Gabarits) : contenu HTML réutilisable (nettoyé comme celui des popins),
+-- avec la largeur maximale et la hauteur minimale conseillées. Les gabarits fournis avec DeepFind sont dans le code (PopinTemplates::BUILTIN).
+CREATE TABLE IF NOT EXISTS popin_templates (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  project_id INT UNSIGNED NOT NULL DEFAULT 1,
+  name VARCHAR(190) NOT NULL,
+  html MEDIUMTEXT NOT NULL,
+  max_width SMALLINT UNSIGNED NOT NULL DEFAULT 600,
+  min_height SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL,
+  KEY idx_project (project_id, name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Bannières du site (Recommandations › Bannières du site) : image (ordinateur / mobile) + lien, ou HTML nettoyé, insérée par
 -- le widget dans les pages choisies (sélecteur CSS + position, comme les carrousels), avec classe(s) et CSS personnalisés,
 -- période, appareil et provenance du visiteur. Plusieurs bannières par page (une par emplacement, dans l'ordre de la liste).
