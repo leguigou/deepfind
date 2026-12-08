@@ -94,7 +94,35 @@ final class SecurityController
             'entries' => AdminAccess::entries(),
             'myIp' => ClientIp::resolve($_SERVER),
             'bypass' => \DeepFind\Config::get('ADMIN_IP_BYPASS', '') === '1',
+            'rememberDays' => Auth::rememberDays(), 'idleHours' => Auth::idleHours(),
+            'rememberUntil' => (int) ($_SESSION['remember_until'] ?? 0),
         ], 'Accès à l\'extranet');
+    }
+
+    /** Durée de connexion : jours mémorisés (prochaines connexions) et inactivité (tout de suite). */
+    public function saveSessions(): void
+    {
+        $days = (int) ($_POST['admin_remember_days'] ?? Auth::REMEMBER_DEFAULT);
+        $hours = (int) ($_POST['admin_idle_hours'] ?? Auth::IDLE_DEFAULT);
+        if (!isset(Auth::REMEMBER_DAYS[$days]) || !isset(Auth::IDLE_HOURS[$hours])) {
+            Auth::flash('error', 'Durée inconnue : rien n\'a été enregistré.');
+            App::back('/admin/security/access');
+            return;
+        }
+        Settings::set('admin_remember_days', (string) $days);
+        Settings::set('admin_idle_hours', (string) $hours);
+        Auth::flash('ok', ($days === 0 ? 'Connexion non mémorisée' : 'Connexion mémorisée ' . Auth::REMEMBER_DAYS[$days])
+            . ', déconnexion après ' . Auth::IDLE_HOURS[$hours] . ' d\'inactivité. La durée mémorisée s\'applique aux prochaines connexions'
+            . ' (« Déconnecter tous les navigateurs » pour l\'appliquer à tous tout de suite).');
+        App::back('/admin/security/access');
+    }
+
+    /** Déconnecte tous les navigateurs (y compris les cookies « rester connecté »), sauf celui-ci qui est reconnecté. */
+    public function revokeSessions(): void
+    {
+        $n = Auth::revokeAll();
+        Auth::flash('ok', 'Tous les autres navigateurs sont déconnectés (' . $n . ' connexion(s) mémorisée(s) supprimée(s)) : il faudra y ressaisir le jeton. Ce navigateur reste connecté.');
+        App::back('/admin/security/access');
     }
 
     public function saveAccess(): void

@@ -2066,3 +2066,10 @@ dialog.ci-modal { width: min(1040px, calc(100vw - 32px)); height: calc(100vh - 4
 .ic-after { font-weight: 600; }
 .ic-empty { padding: 18px; }
 @media (max-width: 700px) { .ic-files { grid-template-columns: 1fr; } .ic-files-arrow { display: none; } }
+
+/* ---------- Sécurité › Accès à l'extranet : durée de connexion */
+.sa-title { margin: 28px 0 10px; font-size: 18px; }
+.sa-revoke { display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap; border-color: color-mix(in srgb, var(--ko) 35%, var(--border)); }
+.sa-revoke > div { flex: 1 1 420px; min-width: 0; }
+.sa-revoke p { margin: 4px 0 0; }
+.sa-revoke .btn { flex: none; }

@@ -14,8 +14,15 @@ use DeepFind\Store\Store;
  */
 final class Auth
 {
-    private const IDLE = 7200;
-    private const REMEMBER_TTL = 10 * 86400;
+    /** Connexion mémorisée (Sécurité › Accès à l'extranet) : jours => libellé ; 0 = rien de mémorisé */
+    public const REMEMBER_DAYS = [0 => 'Non : reconnexion à la fermeture du navigateur ou après l\'inactivité', 1 => '1 jour', 3 => '3 jours',
+        7 => '7 jours', 10 => '10 jours', 30 => '30 jours'];
+    public const REMEMBER_DEFAULT = 10;
+    /** Déconnexion après inactivité (heures) */
+    public const IDLE_HOURS = [1 => '1 heure', 2 => '2 heures', 4 => '4 heures', 8 => '8 heures'];
+    public const IDLE_DEFAULT = 2;
+    /** durée de vie des fichiers de session : la plus longue inactivité possible */
+    private const IDLE_MAX = 8 * 3600;
     private const REMEMBER_COOKIE = 'DFADMIN_REMEMBER';
     private const MAX_ATTEMPTS = 5;
     private const WINDOW = 900;
@@ -27,12 +34,12 @@ final class Auth
         }
         ini_set('session.use_strict_mode', '1');
         ini_set('session.use_only_cookies', '1');
-        // Sessions dans var/sessions, gardées 2 h d'inactivité (IDLE) : le dossier système de PHP est vidé par le système
+        // Sessions dans var/sessions, gardées 8 h au plus (inactivité réglable, vérifiée par check()) : le dossier système de PHP est vidé par le système
         // après 24 min (session.gc_maxlifetime par défaut), d'où « Jeton de formulaire expiré » sur une page restée ouverte.
         $dir = \DeepFind\Config::varDir('sessions');
         if (is_dir($dir) && is_writable($dir)) {
             ini_set('session.save_path', $dir);
-            ini_set('session.gc_maxlifetime', (string) (self::IDLE + 600));
+            ini_set('session.gc_maxlifetime', (string) (self::IDLE_MAX + 600));
             ini_set('session.gc_probability', '1');
             ini_set('session.gc_divisor', '100');
         }
@@ -45,8 +52,9 @@ final class Auth
     {
         $now = time();
         if (($_SESSION['admin'] ?? false) === true
-            && $now - (int) ($_SESSION['last'] ?? 0) <= self::IDLE
+            && $now - (int) ($_SESSION['last'] ?? 0) <= self::idleSeconds()
             && $now < (int) ($_SESSION['remember_until'] ?? PHP_INT_MAX)
+            && (float) ($_SESSION['login_at'] ?? 0) >= self::revokedAt()
         ) {
             $_SESSION['last'] = $now;
             return true;
@@ -86,17 +94,80 @@ final class Auth
             usleep(300_000);
             return 'Jeton invalide.';
         }
+        self::grant();
+        return true;
+    }
+
+    /** Ouvre la session et, si la connexion est mémorisée, dépose le cookie « rester connecté » (durée réglée à ce moment-là). */
+    private static function grant(): void
+    {
         $store = new MysqlStore();
         $previous = self::rememberKey();
-        $value = bin2hex(random_bytes(32));
-        $expires = time() + self::REMEMBER_TTL;
-        $store->set(self::rememberKey($value), $expires, self::REMEMBER_TTL);
         if ($previous !== null) {
             $store->delete($previous);
         }
+        $days = self::rememberDays();
+        if ($days === 0) {
+            self::setRememberCookie('', time() - 3600);
+            self::openSession(PHP_INT_MAX); // fin à l'inactivité ou à la fermeture du navigateur
+            return;
+        }
+        $value = bin2hex(random_bytes(32));
+        $ttl = $days * 86400;
+        $expires = time() + $ttl;
+        $store->set(self::rememberKey($value), $expires, $ttl);
         self::setRememberCookie($value, $expires);
         self::openSession($expires);
-        return true;
+    }
+
+    /** Jours de connexion mémorisée (0 = aucune). */
+    public static function rememberDays(): int
+    {
+        try {
+            $v = \DeepFind\Settings::get('admin_remember_days');
+        } catch (\Throwable) {
+            $v = '';
+        }
+        return is_numeric($v) && isset(self::REMEMBER_DAYS[(int) $v]) ? (int) $v : self::REMEMBER_DEFAULT;
+    }
+
+    /** Heures d'inactivité avant déconnexion. */
+    public static function idleHours(): int
+    {
+        try {
+            $v = \DeepFind\Settings::get('admin_idle_hours');
+        } catch (\Throwable) {
+            $v = '';
+        }
+        return is_numeric($v) && isset(self::IDLE_HOURS[(int) $v]) ? (int) $v : self::IDLE_DEFAULT;
+    }
+
+    private static function idleSeconds(): int
+    {
+        return self::idleHours() * 3600;
+    }
+
+    /** Connexions ouvertes avant cette date refusées (« Déconnecter tous les navigateurs »). */
+    private static function revokedAt(): float
+    {
+        try {
+            return (float) \DeepFind\Settings::get('admin_revoked_at');
+        } catch (\Throwable) {
+            return 0;
+        }
+    }
+
+    /**
+     * Déconnecte tous les navigateurs (cookies « rester connecté » supprimés, sessions ouvertes refusées),
+     * puis reconnecte celui qui le demande avec la durée actuelle.
+     * @return int connexions mémorisées supprimées
+     */
+    public static function revokeAll(): int
+    {
+        $n = (new MysqlStore())->purge(['admin-remember:']);
+        \DeepFind\Settings::set('admin_revoked_at', sprintf('%.6F', microtime(true))); // à la microseconde : une connexion de la même seconde reste refusée
+        self::grant();
+        return $n;
     }
 
     public static function logout(): void
@@ -117,6 +188,7 @@ final class Auth
         $_SESSION['admin'] = true;
         $_SESSION['last'] = time();
         $_SESSION['remember_until'] = $expires;
+        $_SESSION['login_at'] = microtime(true);
         $_SESSION['csrf'] = bin2hex(random_bytes(16));
     }
 
