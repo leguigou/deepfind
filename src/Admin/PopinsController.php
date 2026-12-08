@@ -68,8 +68,13 @@ final class PopinsController
         if ($p['reset_memory']) {
             $notes[] = 'Elle sera de nouveau proposée aux visiteurs qui l\'avaient fermée.';
         }
-        Auth::flash('ok', sprintf('Popin « %s » enregistrée%s.', $p['name'], $p['active'] ? ' (visible sur le site d\'ici quelques minutes)' : ', inactive')
-            . ($notes ? ' ' . implode(' ', $notes) : ''));
+        $missing = [];
+        if ($p['mode'] === 'code' && ($skus = \DeepFind\Rules\PopinProducts::skus((string) $p['html'])) !== []) {
+            $missing = array_values(array_diff($skus, array_keys(\DeepFind\Rules\PopinProducts::lookup($lang, $skus))));
+        }
+        Auth::flash($missing ? 'warn' : 'ok', sprintf('Popin « %s » enregistrée%s.', $p['name'], $p['active'] ? ' (visible sur le site d\'ici quelques minutes)' : ', inactive')
+            . ($notes ? ' ' . implode(' ', $notes) : '')
+            . ($missing ? ' Attention : produit introuvable, masqué ou en rupture de stock (' . implode(', ', $missing) . ') : la popin ne s\'affichera pas tant que la référence n\'est pas vendable.' : ''));
         App::back('/admin/popins/edit', ['id' => $id]);
     }
 
@@ -109,7 +114,19 @@ final class PopinsController
             Response::json(['error' => implode(' ', $errors)], 422);
             return;
         }
-        Response::json(['item' => Popins::payload(['id' => (int) ($in['id'] ?? 0) ?: 1, 'rev' => 1] + $p)]);
+        $item = Popins::payload(['id' => (int) ($in['id'] ?? 0) ?: 1, 'rev' => 1] + $p);
+        $skus = $item['skus'] ?? [];
+        unset($item['skus']);
+        $note = '';
+        if ($skus !== []) {
+            // gabarits « Produit » : données du produit telles qu'elles sont dans le dernier import
+            $item['products'] = \DeepFind\Rules\PopinProducts::lookup(Auth::lang(), $skus);
+            $missing = array_values(array_diff($skus, array_keys($item['products'])));
+            if ($missing !== []) {
+                $note = 'Produit introuvable, masqué ou en rupture de stock : ' . implode(', ', $missing) . ' — la popin ne s\'affichera pas sur le site tant que la référence n\'est pas vendable.';
+            }
+        }
+        Response::json(['item' => $item] + ($note !== '' ? ['note' => $note] : []));
     }
 
     /** Téléversement d'une image (JSON : url ou erreur) ; même stockage que les bannières. */

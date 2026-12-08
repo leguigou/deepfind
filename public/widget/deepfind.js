@@ -130,7 +130,7 @@
   // ------------------------------------------------------------------ Feuille de style
   var css = document.createElement('link');
   css.rel = 'stylesheet';
-  css.href = base + '/widget/deepfind.css?v=55'; // ajoutée seulement si le projet est actif (voir démarrage en bas)
+  css.href = base + '/widget/deepfind.css?v=56'; // ajoutée seulement si le projet est actif (voir démarrage en bas)
 
   // ------------------------------------------------------------------ Utilitaires DOM
   function el(tag, cls, text) {
@@ -471,11 +471,46 @@
     return n;
   }
   // Contenu d'une bannière ou d'une popin dans box : HTML nettoyé (mode code) ou image ordinateur / mobile + lien. false si rien à afficher.
+  // Popin « Produit » : <div class="df-pf"> avec la référence dans .df-pf-sku ; champs remplis avec les données du produit
+  // envoyées par le serveur (dernier import du flux). Produit absent : false (popin non affichée).
+  function fillProducts(root, products) {
+    var blocks = root.querySelectorAll('.df-pf');
+    for (var i = 0; i < blocks.length; i++) {
+      var bl = blocks[i];
+      var skuEl = bl.querySelector('.df-pf-sku');
+      var key = skuEl ? skuEl.textContent.replace(/\s+/g, ' ').trim().replace(/^r[ée]f(?:[ée]rence)?(?:(?:\s*[.:])+\s*|\s+)/i, '').trim().toUpperCase() : '';
+      var p = key && Object.prototype.hasOwnProperty.call(products, key) ? products[key] : null;
+      if (!p) { return false; }
+      var final = Number(p.final_price) || 0;
+      var regular = Number(p.price) || 0;
+      var set = function (sel, text) {
+        Array.prototype.forEach.call(bl.querySelectorAll(sel), function (n) { if (text) { n.textContent = text; } else { n.remove(); } });
+      };
+      set('.df-pf-name', p.name || '');
+      set('.df-pf-brand', p.brand || '');
+      set('.df-pf-price', (p.has_price_range ? t.from + ' ' : '') + fmt(final));
+      set('.df-pf-old', regular > final + 0.005 ? fmt(regular) : '');
+      set('.df-pf-discount', p.on_sale && p.discount_percent > 0 ? '-' + p.discount_percent + '%' : '');
+      set('.df-pf-stock', p.in_stock ? t.inStock : t.outOfStock);
+      set('.df-pf-new', p.is_new ? t.isNew : '');
+      var r = Number(p.rating) || 0;
+      set('.df-pf-rating', r > 0 ? '★ ' + (Math.round(r * 10) / 10).toLocaleString(cfg.lang) + ' / 5' + (p.reviews_count > 0 ? ' (' + p.reviews_count + ')' : '') : '');
+      var img = safeUrl(p.image);
+      Array.prototype.forEach.call(bl.querySelectorAll('img.df-pf-img'), function (n) {
+        if (img) { n.setAttribute('src', img); n.removeAttribute('srcset'); n.setAttribute('alt', p.name || ''); } else { n.remove(); }
+      });
+      var url = safeUrl(p.url);
+      Array.prototype.forEach.call(bl.querySelectorAll('a.df-pf-link'), function (n) { if (url) { n.setAttribute('href', url); n.removeAttribute('data-df-search'); } });
+    }
+    return true;
+  }
   function fillMedia(box, b, prefix) {
     if (b.mode === 'code') {
       // variables personnalisées : valeurs échappées avant l'analyse du HTML
       var html = String(b.html || '').replace(/\{\{\s*([a-z][a-z0-9_]*)\s*\}\}/g, function (m, k) { return Object.prototype.hasOwnProperty.call(customVars, k) ? esc(customVars[k]) : m; });
       var doc = new DOMParser().parseFromString('<body>' + html + '</body>', 'text/html');
+      // blocs produit (gabarits « Produit ») remplis dans le document inerte, avant que les images ne soient chargées
+      if (!fillProducts(doc.body, b.products || {})) { return false; }
       Array.prototype.forEach.call(doc.body.childNodes, function (c) { box.appendChild(cleanNode(c)); });
       return box.childNodes.length > 0;
     }

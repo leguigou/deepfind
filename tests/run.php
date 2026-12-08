@@ -354,6 +354,24 @@ check('flux : paramètre anti-cache ajouté (aléatoire), sauf adresse signée o
     && preg_match('#^https://exemple\.test/flux\.php\?lang=fr&_df=\w+\#x$#', $nc2) === 1
     && DeepFind\Import\FeedFetcher::noCache('https://b.s3.amazonaws.com/f.xml?X-Amz-Signature=abc') === 'https://b.s3.amazonaws.com/f.xml?X-Amz-Signature=abc'
     && DeepFind\Import\FeedFetcher::noCache('samples/products_fr.xml') === 'samples/products_fr.xml', $nc1 . ' ' . $nc2);
+// Trouver un produit dans les flux : SKU enfant, EAN, casse ignorée, valeur exacte seulement, fichier compressé
+$FFd = DeepFind\Import\FeedFinder::class;
+$ffMap = ['item_element' => 'product'];
+$ffLimit = microtime(true) + 30;
+$ffChild = $FFd::search(APP_ROOT . '/samples/products_fr.xml', $ffMap, 'products', 'c4-predator-40-41', $ffLimit);
+$ffEan = $FFd::search(APP_ROOT . '/samples/products_fr.xml', $ffMap, 'products', '3000000010101', $ffLimit);
+$ffPart = $FFd::search(APP_ROOT . '/samples/products_fr.xml', $ffMap, 'products', 'C4-PREDATOR-40', $ffLimit);
+$ffGz = sys_get_temp_dir() . '/df-ff-' . getmypid() . '.xml.gz';
+file_put_contents($ffGz, gzencode((string) file_get_contents(APP_ROOT . '/samples/products_fr.xml')));
+$ffZ = $FFd::search($ffGz, $ffMap, 'products', 'C4-PREDATOR-40-41', $ffLimit);
+@unlink($ffGz);
+$ffXmlLines = explode("\n", $ffChild['xml']);
+check('flux : produit trouvé par SKU enfant ou EAN (extrait XML, chemin, ligne), valeur partielle ignorée, fichier compressé lu',
+    $ffChild['found'] && $ffChild['element'] === 'product' && $ffChild['matches'] === ['product/variants/variant[2]/sku'] && str_starts_with($ffChild['xml'], '<product>')
+    && count($ffChild['lines']) === 1 && str_contains($ffXmlLines[$ffChild['lines'][0] - 1], 'C4-PREDATOR-40-41')
+    && $ffEan['found'] && $ffEan['matches'] === ['product/variants/variant[2]/ean'] && !$ffPart['found'] && $ffZ['found'] && $ffZ['position'] === $ffChild['position']
+    && $FFd::clean('  ab  c ') === 'ab c' && $FFd::clean('<x>') === '' && !$FFd::search(APP_ROOT . '/samples/products_fr.xml', $ffMap, 'products', 'ZZ-INEXISTANT', $ffLimit)['found'],
+    json_encode([$ffChild['matches'], $ffChild['lines'], $ffEan['matches'] ?? null, $ffPart['found'], $ffZ['found']]));
 check('cache du flux réutilisé seulement pour la même adresse', DeepFind\Import\FeedFetcher::cacheMatches($fsSrc, 'full')
     && !DeepFind\Import\FeedFetcher::cacheMatches(['url' => 'https://exemple.test/b.xml'] + $fsSrc, 'full'));
 DeepFind\Import\FeedFetcher::forget('zz_struct_test');
@@ -2103,6 +2121,21 @@ if ($base) {
         && count(array_filter($PT::BUILTIN, static fn ($b) => $b['group'] === 'two')) >= 3 && count(array_filter($PT::BUILTIN, static fn ($b) => $b['group'] === 'one')) >= 3
         && str_contains($PT::BUILTIN['search1']['html'], 'data-df-search=') && str_contains($PT::BUILTIN['promo1']['html'], 'data-df-code=')
         && str_contains($PT::BUILTIN['promo2r']['html'], 'df-pp2-rev'));
+    // Gabarits « Produit » : référence saisie dans .df-pf-sku, données du produit (dernier import) jointes pour le widget
+    $PPR = DeepFind\Rules\PopinProducts::class;
+    $ppHtml = str_replace('VOTRE-REF', 'c4-predator-40-41', $PT::BUILTIN['pcard1']['html']);
+    $ppFound = $PPR::lookup('fr', $PPR::skus($ppHtml));
+    $ppList = $PPR::attach('fr', [
+        ['id' => 1, 'html' => $ppHtml, 'skus' => $PPR::skus($ppHtml)],
+        ['id' => 2, 'html' => 'x', 'skus' => ['REF-INCONNUE-ZZ']],
+        ['id' => 3, 'html' => '<p>sans produit</p>', 'skus' => []],
+    ]);
+    check('popin produit : référence lue (variante acceptée), prix et nom du flux joints, popin à produit introuvable retirée',
+        $PPR::skus($ppHtml) === ['C4-PREDATOR-40-41'] && ($ppFound['C4-PREDATOR-40-41']['sku'] ?? '') === 'C4-PREDATOR'
+        && isset($ppFound['C4-PREDATOR-40-41']['final_price'], $ppFound['C4-PREDATOR-40-41']['name']) && !isset($ppFound['C4-PREDATOR-40-41']['margin_rate'])
+        && array_column($ppList, 'id') === [1, 3] && isset($ppList[0]['products']['C4-PREDATOR-40-41']) && !isset($ppList[0]['skus']) && !isset($ppList[1]['products'])
+        && $PPR::skus('<div class="df-pf"><span class="df-pf-sku">a</span><span class="df-pf-sku">Réf. : A</span><span class="df-pf-sku"> </span><p class="df-pf-sku">ref b-2</p><b class="df-pf-sku">REF-9</b></div>') === ['A', 'B-2', 'REF-9'],
+        json_encode([$PPR::skus($ppHtml), array_column($ppList, 'id')]));
     [$ptBad, $ptErr] = $PT::sanitize(['name' => '  ', 'html' => '<script>x()</script>']);
     [$ptA] = $PT::sanitize(['name' => "  Soldes   hiver ", 'html' => '<p onclick="x()">Texte</p><script>y()</script><button data-df-code="AB12">Code</button>', 'max_width' => '50', 'min_height' => '9000']);
     check('gabarits : nom et contenu obligatoires, HTML nettoyé, dimensions bornées', $ptBad === null && count($ptErr) === 2

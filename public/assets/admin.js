@@ -501,3 +501,15 @@
     });
   });
 })();
+
+// Imports › Trouver un produit dans les flux : chaque extrait XML défile jusqu'à la première ligne où la référence apparaît
+(function () {
+  function scrollToHit() {
+    document.querySelectorAll('.ff-xml').forEach(function (pre) {
+      var hit = pre.querySelector('.ff-hit');
+      if (hit) { pre.scrollTop = Math.max(0, hit.offsetTop - pre.clientHeight / 3); }
+    });
+  }
+  // après le chargement complet (polices) : la position des lignes est alors définitive
+  if (document.readyState === 'complete') { scrollToHit(); } else { window.addEventListener('load', scrollToHit); }
+})();

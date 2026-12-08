@@ -365,6 +365,35 @@ final class SourcesController
         fclose($out);
     }
 
+    /**
+     * Trouver un produit dans les flux : référence (SKU parent ou enfant, EAN…) cherchée dans le dernier fichier complet et le dernier
+     * delta gardés de chaque source de produits du projet ; extrait XML de l'élément, état dans l'index et dans les derniers imports.
+     */
+    public function importFind(): void
+    {
+        $q = \DeepFind\Import\FeedFinder::clean((string) ($_GET['q'] ?? ''));
+        $results = [];
+        $index = null;
+        if ($q !== '') {
+            session_write_close();
+            @set_time_limit(180);
+            $deadline = microtime(true) + 90; // au-delà : recherche interrompue, signalée
+            $sources = Db::all("SELECT * FROM sources WHERE project_id = ? AND kind = 'products' ORDER BY active DESC, code", [\DeepFind\Project::id()]);
+            foreach ($sources as $src) {
+                $mapping = json_decode((string) $src['mapping'], true) ?: [];
+                $files = [];
+                foreach (\DeepFind\Import\FeedFinder::files($src) as $f) {
+                    $files[] = $f + ['hit' => \DeepFind\Import\FeedFinder::search($f['path'], $mapping, 'products', $q, $deadline)];
+                }
+                $idx = \DeepFind\Import\FeedFinder::indexed((string) $src['lang'], $q);
+                $index ??= $idx;
+                $results[] = ['source' => $src, 'files' => $files, 'index' => $idx,
+                    'history' => $idx !== null ? \DeepFind\Import\FeedFinder::history($src, $idx['sku']) : []];
+            }
+        }
+        View::render('imports_find', ['active' => 'imports', 'q' => $q, 'raw' => (string) ($_GET['q'] ?? ''), 'results' => $results], 'Trouver un produit dans les flux');
+    }
+
     /** Comparaison de deux imports gardés (produits disparus, rejetés, hors stock…), page ou export CSV « ; ». */
     public function importCompare(): void
     {

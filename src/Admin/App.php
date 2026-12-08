@@ -30,6 +30,7 @@ final class App
         'GET /admin/imports/status' => [SourcesController::class, 'importStatus'],
         'GET /admin/imports/file' => [SourcesController::class, 'importFile'],
         'GET /admin/imports/compare' => [SourcesController::class, 'importCompare'],
+        'GET /admin/imports/find' => [SourcesController::class, 'importFind'],
         'GET /admin/boost-rules' => [BoostRulesController::class, 'index'],
         'GET /admin/boost-rules/values' => [BoostRulesController::class, 'values'],
         'POST /admin/boost-rules/save' => [BoostRulesController::class, 'save'],

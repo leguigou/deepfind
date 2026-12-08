@@ -52,7 +52,7 @@ fs.mkdirSync(OUT, { recursive: true });
   await page.screenshot({ path: OUT + '/01-dashboard-sombre.png', fullPage: true });
 
   const pages = ['/admin/sources', '/admin/sources/edit?id=1', '/admin/sources/test?id=1', '/admin/imports', '/admin/imports/view?id=1',
-    '/admin/synonyms', '/admin/custom-results', '/admin/custom-results/edit', '/admin/page-rules', '/admin/page-rules/edit', '/admin/banners', '/admin/banners/edit', '/admin/popins', '/admin/popins/edit', '/admin/site-banners', '/admin/site-banners/edit', '/admin/site-banner-slots', '/admin/security/alerts', '/admin/imports/compare', '/admin/carousels', '/admin/carousels/edit', '/admin/labels', '/admin/labels/edit', '/admin/redirects', '/admin/redirects/edit', '/admin/preview?q=palme', '/admin/preview?q=palme&brand[]=C4&show_disabled=1', '/admin/disabled', '/admin/business-score', '/admin/boost-rules', '/admin/monitor', '/admin/stats', '/admin/audience', '/admin/audience?days=365', '/admin/logs', '/admin/logs?zero=1&nofilter=1&days=30', '/admin/bots', '/admin/security/ips', '/admin/security/widget', '/admin/security/access', '/admin/security/journal', '/admin/security/journal?days=30&reason=user_agent',
+    '/admin/synonyms', '/admin/custom-results', '/admin/custom-results/edit', '/admin/page-rules', '/admin/page-rules/edit', '/admin/banners', '/admin/banners/edit', '/admin/popins', '/admin/popins/edit', '/admin/site-banners', '/admin/site-banners/edit', '/admin/site-banner-slots', '/admin/security/alerts', '/admin/imports/compare', '/admin/imports/find?q=C4-PREDATOR-40-41', '/admin/carousels', '/admin/carousels/edit', '/admin/labels', '/admin/labels/edit', '/admin/redirects', '/admin/redirects/edit', '/admin/preview?q=palme', '/admin/preview?q=palme&brand[]=C4&show_disabled=1', '/admin/disabled', '/admin/business-score', '/admin/boost-rules', '/admin/monitor', '/admin/stats', '/admin/audience', '/admin/audience?days=365', '/admin/logs', '/admin/logs?zero=1&nofilter=1&days=30', '/admin/bots', '/admin/security/ips', '/admin/security/widget', '/admin/security/access', '/admin/security/journal', '/admin/security/journal?days=30&reason=user_agent',
     '/admin/keys', '/admin/variables', '/admin/integration', '/admin/integration?tab=filters', '/admin/integration?tab=sorts', '/admin/settings', '/admin/search-engine'];
   for (const p of pages) {
     const resp = await page.goto(BASE + p);
@@ -1386,7 +1386,7 @@ fs.mkdirSync(OUT, { recursive: true });
   const ptChips = await ptDlg.locator('.df-pp1 a.df-pp1-chip[data-df-search]').count();
   await page.screenshot({ path: OUT + '/popin-gabarits-apercu.png' });
   await ptDlg.locator('.modal-foot [data-dialog-close]').click();
-  check('gabarits : 16 gabarits fournis (2 colonnes, contenu unique), aperçu à la taille réelle', ptCards === 16 && ptChips === 4
+  check('gabarits : 20 gabarits fournis (2 colonnes, contenu unique), aperçu à la taille réelle', ptCards === 20 && ptChips === 4
     && (await page.textContent('body')).includes('Aucun gabarit enregistré'), ptCards + ' / ' + ptChips);
   await page.screenshot({ path: OUT + '/popin-gabarits.png', fullPage: true });
   await page.click('[data-template-card="b:product2"] a[href*="template="]');
@@ -1436,6 +1436,65 @@ fs.mkdirSync(OUT, { recursive: true });
   await page.click('form[action$="/admin/popins/templates/delete"] button');
   await Promise.all([page.waitForNavigation(), confirmModal()]);
 
+  // Popin « Produit » : gabarit fiche, référence saisie, données du flux sur le site, popin absente si produit introuvable
+  const mkPfPopin = async (name, ref, path) => {
+    await page.goto(BASE + '/admin/popins/edit');
+    await page.fill('[data-f=name]', name);
+    await page.check('input[name=pp_pages][value=custom]');
+    await page.fill('[data-urls=urls] .pr-url-text', path);
+    await page.fill('[data-f=delay_seconds]', '0');
+    await page.selectOption('[data-f=mode]', 'code');
+    await page.click('.wy-btn-tpl');
+    await page.click('.wy-tpl [data-wy-tpl="b:pcard1"]');
+    await page.waitForSelector('.wy-area .df-pf .df-pf-sku');
+    await page.click('.wy-area .df-pf-sku', { clickCount: 3 });
+    await page.keyboard.type(ref);
+    await page.click('[data-f=name]');
+    await Promise.all([page.waitForNavigation(), page.click('.cr-foot button.btn:not(.lv-open)')]);
+    return (await page.textContent('body')).replace(/\s+/g, ' ');
+  };
+  const msgOk = await mkPfPopin('Popin produit ok', 'c4-predator-40-41', '/boutique/produit-ok/');
+  const pfHtml = await page.inputValue('[data-f=html]');
+  check('popin produit : référence enregistrée dans le HTML, enregistrement sans avertissement', pfHtml.includes('<p class="df-pf-ref df-pf-sku">c4-predator-40-41</p>') && !msgOk.includes('introuvable'), pfHtml.slice(-260));
+  const msgKo = await mkPfPopin('Popin produit ko', 'REF-ZZ-INCONNUE', '/boutique/produit-ko/');
+  check('popin produit : avertissement à l\'enregistrement si référence introuvable', msgKo.includes('produit introuvable, masqué ou en rupture de stock (REF-ZZ-INCONNUE)'), (msgKo.match(/Popin « Popin produit ko[^.]*.[^.]*.[^.]*/) || [msgKo.slice(0,100)])[0]);
+  const [pfc, pp] = await popinCtx();
+  const pfReqs = [];
+  pp.on('request', (r) => { if (r.url().includes('df-product.svg')) { pfReqs.push(r.url()); } });
+  await pp.goto(BASE + '/boutique/produit-ok/page.html');
+  await pp.waitForSelector('.df-popin .df-pf', { timeout: 6000 }).catch(() => {});
+  const pfShown = await pp.evaluate(() => { const q = (s) => (document.querySelector('.df-popin ' + s) || {}); return {
+    name: q('.df-pf-name').textContent, price: q('.df-pf-price').textContent, old: q('.df-pf-old').textContent || null, img: q('img.df-pf-img').src,
+    href: q('a.df-pf-link').href, brand: q('.df-pf-brand').textContent || null, stock: q('.df-pf-stock').textContent }; });
+  await pp.waitForTimeout(500);
+  await pp.screenshot({ path: OUT + '/popin-produit.png' });
+  check('popin produit : nom, prix (€), image et lien du produit remplis sur le site, image d\'exemple jamais chargée',
+    pfShown.name && pfShown.name !== 'Nom du produit' && /€/.test(pfShown.price || '') && pfShown.price !== '39,90 €' && /^https?:/.test(pfShown.img || '') && !/df-product\.svg/.test(pfShown.img)
+    && pfShown.href && !pfShown.href.endsWith('#') && pfReqs.length === 0, JSON.stringify(pfShown) + ' ' + pfReqs.join(','));
+  await pp.goto(BASE + '/boutique/produit-ko/page.html');
+  await pp.waitForFunction(() => window.DeepFind && window.DeepFind.isActive());
+  await pp.waitForTimeout(1500);
+  check('popin produit : référence introuvable → popin non affichée', await pp.locator('.df-popin').count() === 0);
+  await pfc.close();
+  for (const nm of ['Popin produit ok', 'Popin produit ko']) {
+    await page.goto(BASE + '/admin/popins');
+    await menuClick('.row-menu-danger[data-confirm*="' + nm + '"]');
+    await Promise.all([page.waitForNavigation(), confirmModal()]);
+  }
+
+  // Imports › Trouver un produit dans les flux (SKU enfant) : flux, extrait XML, ligne surlignée visible
+  await page.goto(BASE + '/admin/imports');
+  await page.fill('#imp-find-q', 'c4-predator-40-41');
+  await Promise.all([page.waitForNavigation(), page.click('.imp-find button')]);
+  await page.waitForLoadState('load');
+  const ffInfo = await page.evaluate(() => { const pre = document.querySelector('.ff-xml'); const hit = pre && pre.querySelector('.ff-hit');
+    const pr = pre && pre.getBoundingClientRect(); const hr = hit && hit.getBoundingClientRect();
+    return { summary: (document.querySelector('.ff-summary') || {}).textContent || '', hit: hit ? hit.textContent : '', visible: !!(pr && hr && hr.top >= pr.top && hr.bottom <= pr.bottom),
+      path: (document.querySelector('.ff-file code') || {}).textContent || '' }; });
+  await page.screenshot({ path: OUT + '/imports-trouver.png' });
+  check('imports : produit trouvé dans le flux par SKU enfant (parent indiqué, extrait XML, ligne surlignée visible)', /déclinaison \(SKU enfant\) du produit C4-PREDATOR/.test(ffInfo.summary.replace(/\s+/g, ' '))
+    && ffInfo.hit.includes('<sku>C4-PREDATOR-40-41</sku>') && ffInfo.visible && ffInfo.path === 'product/variants/variant[2]/sku', JSON.stringify(ffInfo).slice(0, 400));
+
   // Menu ⋯ des listes : dupliquer, copier vers un autre projet (ajoutée désactivée, puis remplacement)
   await page.goto(BASE + '/admin/popins/edit');
   await page.fill('[data-f=name]', 'Popin menu e2e');
@@ -1443,6 +1502,7 @@ fs.mkdirSync(OUT, { recursive: true });
   await Promise.all([page.waitForNavigation(), page.click('.cr-foot button.btn:not(.lv-open):not([form])')]);
   await page.goto(BASE + '/admin/popins');
   await page.click('.pp-table tbody tr:first-child .row-menu > summary');
+  await page.locator('body > .row-menu-list [role=menuitem]').first().waitFor();
   const rmItems = await page.locator('body > .row-menu-list [role=menuitem]').allTextContents();
   const rmBox = await page.locator('body > .row-menu-list').boundingBox();
   const rmBtn = await page.locator('.pp-table tbody tr:first-child .row-menu > summary').boundingBox();
