@@ -2,6 +2,26 @@
  * L'ordre de la liste se règle par glisser-déposer (page-rules.js, mêmes attributs data-pr-list / data-pr-order). */
 (function () {
   'use strict';
+  // Page d'un gabarit de popin : éditeur visuel / code, aperçu à la largeur conseillée
+  document.addEventListener('DOMContentLoaded', function () {
+    var form = document.querySelector('[data-popin-template-form]');
+    if (!form) { return; }
+    var f = function (name) { return form.querySelector('[data-f="' + name + '"]'); };
+    var wy = window.DFWysiwyg(form);
+    var syncWidth = function () { if (wy) { wy.setWidth(parseInt(f('max_width').value, 10) || 0); wy.setMinHeight(parseInt(f('min_height').value, 10) || 0); } };
+    form.addEventListener('df-template', function (ev) {
+      if (ev.detail.max_width) { f('max_width').value = ev.detail.max_width; }
+      f('min_height').value = ev.detail.min_height || 0;
+      syncWidth();
+    });
+    f('max_width').addEventListener('input', syncWidth);
+    f('min_height').addEventListener('input', syncWidth);
+    syncWidth();
+    form.addEventListener('submit', function (ev) {
+      if (!f('html').value.trim()) { ev.preventDefault(); window.DeepFindUI.alert('Rédigez le contenu du gabarit.'); }
+    });
+  });
+
   document.addEventListener('DOMContentLoaded', function () {
     var form = document.querySelector('[data-popin-form]');
     if (!form) { return; }
@@ -61,6 +81,12 @@
     // contenu HTML : éditeur visuel, aperçu à la largeur maximale de la popin
     var wy = window.DFWysiwyg(form);
     var syncWidth = function () { if (wy) { wy.setWidth(parseInt(f('max_width').value, 10) || 0); wy.setMinHeight(parseInt(f('min_height').value, 10) || 0); } };
+    // gabarit inséré (bouton « Gabarits » de l'éditeur) : largeur et hauteur conseillées reprises
+    form.addEventListener('df-template', function (ev) {
+      if (ev.detail.max_width) { f('max_width').value = ev.detail.max_width; }
+      f('min_height').value = ev.detail.min_height || 0;
+      syncWidth();
+    });
     f('max_width').addEventListener('input', syncWidth);
     f('min_height').addEventListener('input', syncWidth);
     syncWidth();

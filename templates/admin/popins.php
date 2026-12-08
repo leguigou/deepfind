@@ -18,7 +18,8 @@ $freq = static function (array $p): string {
   <p class="muted br-intro">Langue <?= e(strtoupper($lang)) ?>. Une popin s'ouvre sur les <strong>pages du site</strong> choisies (toutes, la page d'accueil,
     ou d'après l'adresse comme les <a href="<?= e(url('/admin/page-rules')) ?>">filtres par page</a>), après un délai.
     <strong>Une seule popin par page : la première de la liste qui correspond</strong> et que le visiteur n'a pas déjà fermée. Faites glisser les lignes pour changer l'ordre.</p>
-  <a class="btn" href="<?= e(url('/admin/popins/edit')) ?>">+ Nouvelle popin</a>
+  <span class="pp-head-actions"><a class="btn btn-light" href="<?= e(url('/admin/popins/templates')) ?>"><?= admin_icon('layout') ?> Gabarits</a>
+    <a class="btn" href="<?= e(url('/admin/popins/edit')) ?>">+ Nouvelle popin</a></span>
 </div>
 
 <form method="get" class="form inline cr-period">

@@ -10,15 +10,43 @@ Une popin comprend :
 - **Fréquence** : **une seule fois par visite** (même si le visiteur ne la ferme pas), **à chaque page concernée** tant qu'il ne l'a pas fermée, ou **toujours** : à chaque page concernée, même s'il l'a fermée (rien n'est mémorisé ; à réserver aux messages importants, car elle revient à chaque page). Une fois **fermée ou cliquée**, elle ne lui est plus proposée pendant **N jours** (0 = jusqu'à la fin de sa visite). Après un changement de contenu, cochez « reproposer aux visiteurs qui l'ont déjà fermée ».
 - **Contenu** : comme les bannières, **image** ordinateur + image mobile (facultative) + texte alternatif + lien, ou **contenu HTML** rédigé dans l'**éditeur visuel** ou en code (voir « Contenu HTML : éditeur visuel » ci-dessous). Images stockées dans `public/uploads/banners/`.
 
+## Gabarits de popin
+
+Un **gabarit** est un contenu de popin prêt à l'emploi (mise en page, textes et boutons d'exemple à remplacer). Page **Popins › Gabarits** (bouton en haut de la liste des popins) :
+- **Gabarits fournis** (non modifiables, toujours disponibles) :
+  - *Deux colonnes* : **Code promo · image à gauche**, **Code promo · image à droite** (colonnes inversées ; sur mobile l'image reste au-dessus), **Mise en avant produit · recherche** (photo du produit à gauche, bouton qui ferme la popin et ouvre la recherche) ;
+  - *Contenu unique* (une colonne centrée) : **Code promo**, **Mise en avant produit** (bouton de recherche), **Recherches par mots-clés** (plusieurs boutons de recherche rapide, chacun ferme la popin et ouvre la recherche avec ses mots).
+- **Mes gabarits** : les vôtres, communs à toutes les langues du projet, compris dans la sauvegarde et la copie de configuration (rubrique « Gabarits de popin »).
+- Sur chaque carte : **Créer une popin** (nouvelle popin avec ce contenu et sa largeur conseillée), **Aperçu** (taille réelle ; clic sur la vignette aussi), **Modifier** et **Supprimer** (vos gabarits), **Copier pour modifier** / **Dupliquer** (copie dans « Mes gabarits »).
+- **+ Nouveau gabarit** : nom, largeur conseillée, hauteur minimale et contenu (même éditeur que les popins, avec le bouton « Gabarits » pour partir d'un gabarit existant).
+
+Dans l'éditeur d'une popin, le bouton **Gabarits** de la barre ouvre la liste (vignettes) : un clic **insère** le gabarit (il remplace le contenu, après confirmation) et reprend sa largeur et sa hauteur conseillées. En bas du panneau, **Enregistrer comme gabarit** garde le contenu actuel sous le nom choisi (même nom qu'un gabarit existant : remplacement après confirmation).
+
+Modifier ou supprimer un gabarit **ne change pas les popins déjà créées** avec lui : le contenu y a été recopié. Les gabarits sont nettoyés comme les popins (scripts, événements, liens non sûrs retirés).
+
+> Textes, codes promo et liens des gabarits sont des **exemples** : relisez chaque popin (offre, dates, mentions légales) avant de l'activer ; son contenu engage la personne qui la publie.
+
 ## Modèle « 2 colonnes » et code promo
 
 Dans **4. Contenu › Contenu HTML › Éditeur visuel** :
-- **Modèle 2 colonnes** : insère une popin prête à l'emploi, **image à gauche et texte à droite (50/50)** : étiquette, accroche et sous-titre sur l'image ; surtitre, titre, texte, encadré « Votre code promo », bouton d'action et mentions légales à droite. Sur mobile (écran de 640 px ou moins), les deux colonnes s'empilent (image en haut, 170 px de haut). Conseillé : **largeur maximale 760 à 860 px**.
-  - **Image de gauche** : cliquez sur le fond de gauche, puis téléversez l'image (ou collez son adresse). Elle remplit la colonne, recadrée si besoin : le centre de l'image reste visible. Sans image, le fond de couleur reste affiché.
+- **Gabarits › Code promo · image à gauche** (anciennement « Modèle 2 colonnes ») : insère une popin prête à l'emploi, **image à gauche et texte à droite (50/50)** : étiquette, accroche et sous-titre sur l'image ; surtitre, titre, texte, encadré « Votre code promo », bouton d'action et mentions légales à droite. Sur mobile (écran de 640 px ou moins), les deux colonnes s'empilent (image en haut, 170 px de haut). Conseillé : **largeur maximale 760 à 860 px**.
+  - **Image de gauche** : cliquez sur le fond de gauche, puis téléversez l'image (ou collez son adresse). Sans image, le fond de couleur reste affiché. Dans le même panneau :
+    - **Cadrage** : *Remplir la colonne* (photo d'ambiance : l'image couvre toute la colonne, recadrée si besoin) ou *Image entière* (produit détouré, logo : l'image n'est pas recadrée et s'affiche au-dessus des textes, sur le fond de couleur).
+    - **Taille** (image entière) : très grande, grande, moyenne ou petite.
+    - **Position** (grille de 9 cases) : en *Remplir la colonne*, la partie de l'image gardée visible (ex. en haut pour ne pas couper une tête) ; en *Image entière*, la place de l'image dans la colonne.
+    - **À la souris** (ou au doigt sur tablette) : cliquez sur l'image pour la sélectionner (cadre bleu). **Glissez-la** (ou la poignée ✥) pour la déplacer, **tirez un coin** pour l'agrandir ou la réduire : ses proportions sont toujours gardées. La colonne passe alors en cadrage **Libre** ; position et taille sont enregistrées en % de la colonne, donc identiques sur le site pour la même largeur de popin. L'image peut dépasser du cadre : la partie qui sort de la colonne est coupée. Choisir un autre cadrage dans la liste annule le placement libre.
+    - **Plusieurs images** (ex. produit + logo de la marque + pastille) : cliquez sur une image puis **+ Ajouter une autre image** (ou cliquez sur le fond de la colonne s'il est visible). Autant d'images que vous voulez : chacune se déplace et se redimensionne séparément, la dernière ajoutée passe devant. Les textes de la colonne restent toujours au-dessus des images. Avec plusieurs images, seul le cadrage **Libre** est possible.
+    - **Supprimer une image** : cliquez dessus puis sur le **bouton rond rouge ×** du cadre (ou **Retirer** dans le panneau).
+    - Le résultat s'affiche aussitôt dans l'éditeur ; **Annuler** remet les réglages d'avant. Sur mobile (écran de 640 px ou moins), l'image entière ou libre est replacée automatiquement au centre, au-dessus des textes (150 px de haut au plus ; plusieurs images : côte à côte, 100 px de haut au plus) : la colonne n'a plus les mêmes proportions.
   - **Textes** : cliquez dessus et tapez. **Bouton d'action** et **code promo** : cliquez dessus pour changer l'adresse, le texte ou le code.
   - **Couleurs** (fond de gauche, étiquette, bouton) : onglet **Code HTML**, valeurs `background: #…`.
 - **Code promo** (bouton de la barre) : ajoute un bouton « Afficher le code promo ». Au clic, le visiteur voit le code à la place du bouton, et le code est **copié** (message « Code copié »). **La popin reste ouverte.** Le clic est compté une fois par affichage dans **Codes affichés** (fiche et liste). Code : 1 à 40 caractères (lettres sans accent, chiffres, espace, tiret, souligné).
   En code HTML : `<button class="df-code-btn" data-df-code="ETE15">Afficher le code promo</button>`.
+
+- **Bouton qui lance une recherche** : cliquez sur un bouton (ou **Bouton** dans la barre), puis **Au clic › Lancer une recherche sur le site**, et saisissez les **mots recherchés** (ex. `robot piscine dolphin`, 100 caractères au plus). Au clic, la popin se ferme (clic compté) et la **fenêtre de recherche DeepFind s'ouvre avec ces mots**, comme si le visiteur les avait tapés : mêmes résultats, filtres et règles que sa propre recherche.
+  - **Moteur de recherche coupé** (Paramètres › Interrupteurs) ou widget indisponible : le bouton envoie vers la **page de secours** si vous en avez indiqué une (ex. la page de résultats du site `/catalogsearch/result/?q=robot+piscine`). Sans page de secours, la popin se ferme simplement.
+  - Les mots sont vérifiés à l'avance : testez-les dans la barre de recherche pour voir les produits obtenus.
+  - En code HTML : `<a class="df-btn" href="/page-de-secours" data-df-search="robot piscine dolphin">Choisir mon robot</a>`.
 
 > Le code promo reste lisible dans le code de la page du site : ce bouton sert à **mettre en scène** le code et à **mesurer l'intérêt**, pas à le protéger. Ne l'utilisez pas pour un code à usage unique ou confidentiel.
 
@@ -37,7 +65,7 @@ Dans **4. Contenu › Contenu HTML › Éditeur visuel** :
 - **Délai de prise en compte** : la liste des popins arrive avec la configuration du widget, gardée quelques minutes par les navigateurs. Une création, une modification ou une désactivation est visible sur le site d'ici **6 minutes** au plus.
 - **Mémorisation** : dans le navigateur du visiteur (`localStorage` pour les N jours, `sessionStorage` pour la visite), sans cookie ni identifiant, et rien n'est envoyé au serveur. Un autre navigateur, une navigation privée ou un effacement des données du site la font réapparaître.
 - **Tester** : le favori « Tester DeepFind » (Paramètres › Intégration) affiche les popins à chaque page, sans les compter ni mémoriser leur fermeture. La page Démo de l'extranet n'affiche pas de popin.
-- Projet désactivé : aucune popin. Nécessite le widget `?v=25` ou plus récent (`?v=27` pour la hauteur minimale et la croix à l'extérieur, `?v=57` pour le modèle 2 colonnes, le code promo et la popin à la sortie).
+- Projet désactivé : aucune popin. Nécessite le widget `?v=25` ou plus récent (`?v=27` pour la hauteur minimale et la croix à l'extérieur, `?v=57` pour le modèle 2 colonnes, le code promo et la popin à la sortie, `?v=58` pour le bouton qui lance une recherche, `?v=59` pour plusieurs images).
 
 ## Ciblage selon la provenance
 
@@ -45,9 +73,9 @@ Une popin peut ne s'afficher que pour les visiteurs venus de certains canaux (ne
 
 ## Détails techniques
 
-- **Données** : table `popins` (réglages), `popin_stats` (affichages, clics, fermetures, codes affichés par jour, sans donnée personnelle). Déclenchement : colonne `popins.trigger_mode` (`delay` ou `exit`), envoyé au widget dans `trigger`. Code : `src/Rules/Popins.php`, fiche `templates/admin/popin_edit.php` et `public/assets/popins.js`.
+- **Données** : table `popins` (réglages), `popin_stats` (affichages, clics, fermetures, codes affichés par jour, sans donnée personnelle). Déclenchement : colonne `popins.trigger_mode` (`delay` ou `exit`), envoyé au widget dans `trigger`. Gabarits : `popin_templates`, page `templates/admin/popin_templates.php`. Code : `src/Rules/Popins.php`, `src/Rules/PopinTemplates.php`, fiche `templates/admin/popin_edit.php` et `public/assets/popins.js`.
 - **Diffusion** : les popins en cours arrivent avec `/api/v1/config` ; le choix de la page (adresses, accueil, appareil) se fait **dans le widget**, sans requête supplémentaire par page vue. Configuration gardée 5 minutes dans la session du visiteur et 1 minute par le navigateur : une modification apparaît en 6 minutes au plus.
 - **Mémorisation** (navigateur du visiteur, sans cookie) : `localStorage` clé `df-popin:<clé>:<langue>:<id>:<version>` (fermée pour N jours), `sessionStorage` pour la visite. « Reproposer aux visiteurs » change la version. Fréquence **toujours** : rien n'est mémorisé.
 - **Mesures** : `POST /api/v1/popin` avec `e=v` (affichée), `c` (clic), `x` (fermée), `r` (code promo affiché) ; jamais en aperçu ni sur la page Démo.
 - **Accueil** reconnu : `/`, `/fr`, `/fr_fr` (racine d'une langue ou d'une boutique). Un code de boutique plus long (ex. `/default/`) n'est pas reconnu : utilisez alors une adresse « est exactement ».
-- **Modèle 2 colonnes** : classes `df-pp2`, `df-pp2-media`, `df-pp2-body`, `df-pp2-tag`, `df-pp2-big`, `df-pp2-sub`, `df-pp2-kicker`, `df-pp2-title`, `df-pp2-text`, `df-pp2-code`, `df-pp2-cta`, `df-pp2-legal` dans `public/widget/deepfind.css` (`?v=49`). Bouton de code : `button.df-code-btn[data-df-code]`, accepté par les trois filtres HTML (serveur, éditeur, widget), toujours de type `button`.
+- **Modèle 2 colonnes** : classes `df-pp2`, `df-pp2-media`, `df-pp2-body`, `df-pp2-tag`, `df-pp2-big`, `df-pp2-sub`, `df-pp2-kicker`, `df-pp2-title`, `df-pp2-text`, `df-pp2-code`, `df-pp2-cta`, `df-pp2-legal` dans `public/widget/deepfind.css` (`?v=49`) ; colonnes inversées : `df-pp2 df-pp2-rev` ; contenu unique : `df-pp1`, `df-pp1-tag`, `df-pp1-kicker`, `df-pp1-title`, `df-pp1-text`, `df-pp1-code`, `df-pp1-cta`, `df-pp1-chips` / `df-pp1-chip`, `df-pp1-legal` (`?v=53`). Gabarits fournis : `src/Rules/PopinTemplates.php` (BUILTIN) ; gabarits enregistrés : table `popin_templates`. Bouton de code : `button.df-code-btn[data-df-code]` ; bouton de recherche : `data-df-search` sur un lien ou un bouton ; accepté par les trois filtres HTML (serveur, éditeur, widget), toujours de type `button`.

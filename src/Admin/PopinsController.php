@@ -7,6 +7,7 @@ namespace DeepFind\Admin;
 use DeepFind\Http\Response;
 use DeepFind\Rules\Banners;
 use DeepFind\Rules\PageRules;
+use DeepFind\Rules\PopinTemplates;
 use DeepFind\Rules\Popins;
 
 /** Recommandations › Popins : liste (priorité, affichages / clics / fermetures), édition, téléversement d'images. */
@@ -37,9 +38,14 @@ final class PopinsController
             return;
         }
         $p ??= Popins::blank();
+        // nouvelle popin à partir d'un gabarit (page des gabarits, bouton « Créer une popin »)
+        $tpl = $p['id'] ? null : PopinTemplates::get((string) ($_GET['template'] ?? ''));
+        if ($tpl !== null) {
+            $p = ['mode' => 'code', 'html' => $tpl['html'], 'max_width' => $tpl['max_width'], 'min_height' => $tpl['min_height']] + $p;
+        }
         View::render('popin_edit', [
             'active' => 'popins', 'p' => $p, 'maxKb' => (int) (Banners::MAX_UPLOAD / 1024), 'urlOps' => PageRules::URL_OPS,
-            'stats' => $p['id'] ? Popins::stats([$p['id']], 30)[$p['id']] : null,
+            'stats' => $p['id'] ? Popins::stats([$p['id']], 30)[$p['id']] : null, 'templates' => PopinTemplates::all(),
         ], $p['id'] ? 'Popin « ' . $p['name'] . ' »' : 'Nouvelle popin');
     }
 
@@ -111,5 +117,93 @@ final class PopinsController
     {
         [$url, $error] = Banners::storeUpload($_FILES['image'] ?? []);
         Response::json($url !== null ? ['url' => $url] : ['error' => $error], $url !== null ? 200 : 422);
+    }
+    // ---------------------------------------------------------------- Gabarits de popin
+
+    public function templates(): void
+    {
+        View::render('popin_templates', ['active' => 'popins', 'templates' => PopinTemplates::all()], 'Gabarits de popin');
+    }
+
+    /** Création ou modification d'un gabarit enregistré ; ?from=<clé> : nouveau gabarit prérempli (copie d'un gabarit fourni ou enregistré). */
+    public function templateEdit(): void
+    {
+        $id = (int) ($_GET['id'] ?? 0);
+        $t = $id > 0 ? PopinTemplates::find($id) : null;
+        if ($id > 0 && $t === null) {
+            Auth::flash('error', 'Gabarit introuvable.');
+            App::back('/admin/popins/templates');
+            return;
+        }
+        if ($t === null) {
+            $from = PopinTemplates::get((string) ($_GET['from'] ?? ''));
+            $t = ['id' => 0, 'name' => $from ? PopinTemplates::copyName($from['name']) : '', 'html' => $from['html'] ?? '',
+                'max_width' => $from['max_width'] ?? 600, 'min_height' => $from['min_height'] ?? 0];
+        }
+        View::render('popin_template_edit', ['active' => 'popins', 't' => $t, 'maxKb' => (int) (Banners::MAX_UPLOAD / 1024)],
+            $t['id'] ? 'Gabarit « ' . $t['name'] . ' »' : 'Nouveau gabarit de popin');
+    }
+
+    /**
+     * Enregistrement d'un gabarit : formulaire de la page du gabarit, ou appel JSON depuis l'éditeur d'une popin
+     * (« Enregistrer comme gabarit » ; un gabarit du même nom n'est remplacé qu'avec replace=1).
+     */
+    public function templateSave(): void
+    {
+        $json = str_contains((string) ($_SERVER['HTTP_ACCEPT'] ?? ''), 'application/json');
+        $id = (int) ($_POST['id'] ?? 0);
+        [$t, $errors] = PopinTemplates::sanitize($_POST);
+        $same = $t !== null ? PopinTemplates::idByName($t['name']) : null;
+        if ($t !== null && $same !== null && $same !== $id) {
+            if ($json && !empty($_POST['replace'])) {
+                $id = $same;
+            } else {
+                $errors[] = sprintf('Un gabarit s\'appelle déjà « %s ».', $t['name']) . ($json ? '' : ' Choisissez un autre nom.');
+                if ($json) {
+                    Response::json(['error' => $errors[0], 'exists' => true]); // réponse normale : l'éditeur demande s'il faut le remplacer
+                    return;
+                }
+                $t = null;
+            }
+        }
+        if ($t === null) {
+            if ($json) {
+                Response::json(['error' => implode(' ', $errors)], 422);
+                return;
+            }
+            Auth::flash('error', implode(' ', $errors));
+            App::back('/admin/popins/templates/edit', $id ? ['id' => $id] : []);
+            return;
+        }
+        $id = PopinTemplates::save($t, $id > 0 ? $id : null);
+        if ($json) {
+            Response::json(['item' => PopinTemplates::find($id)]);
+            return;
+        }
+        Auth::flash('ok', sprintf('Gabarit « %s » enregistré : il est proposé dans le bouton « Gabarits » de l\'éditeur des popins.', $t['name']));
+        App::back('/admin/popins/templates/edit', ['id' => $id]);
+    }
+
+    /** Copie d'un gabarit (fourni ou enregistré) dans « Mes gabarits ». */
+    public function templateDuplicate(): void
+    {
+        $from = PopinTemplates::get((string) ($_POST['key'] ?? ''));
+        if ($from === null) {
+            Auth::flash('error', 'Gabarit introuvable.');
+            App::back('/admin/popins/templates');
+            return;
+        }
+        $id = PopinTemplates::save(['name' => PopinTemplates::copyName($from['name'])] + $from, null);
+        Auth::flash('ok', 'Copie créée : modifiez-la puis enregistrez.');
+        App::back('/admin/popins/templates/edit', ['id' => $id]);
+    }
+
+    public function templateDelete(): void
+    {
+        $t = PopinTemplates::find((int) ($_POST['id'] ?? 0));
+        if ($t !== null && PopinTemplates::delete($t['id'])) {
+            Auth::flash('ok', sprintf('Gabarit « %s » supprimé (les popins créées avec lui ne changent pas).', $t['name']));
+        }
+        App::back('/admin/popins/templates');
     }
 }

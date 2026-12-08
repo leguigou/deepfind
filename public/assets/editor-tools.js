@@ -211,8 +211,9 @@
    * autorisés, comme HtmlSanitizer côté serveur, qui reste la référence à l'enregistrement).
    */
   var WY_TAGS = { A: 1, IMG: 1, PICTURE: 1, SOURCE: 1, DIV: 1, SPAN: 1, P: 1, STRONG: 1, B: 1, EM: 1, I: 1, U: 1, BR: 1, H2: 1, H3: 1, H4: 1, UL: 1, OL: 1, LI: 1, SMALL: 1, BUTTON: 1 };
-  var WY_ATTRS = { href: 1, target: 1, rel: 1, src: 1, srcset: 1, sizes: 1, media: 1, alt: 1, title: 1, width: 1, height: 1, class: 1, style: 1, loading: 1, 'data-df-code': 1 };
+  var WY_ATTRS = { href: 1, target: 1, rel: 1, src: 1, srcset: 1, sizes: 1, media: 1, alt: 1, title: 1, width: 1, height: 1, class: 1, style: 1, loading: 1, 'data-df-code': 1, 'data-df-search': 1 };
   var CODE_RE = /^[A-Za-z0-9 _-]{1,40}$/; // code promo des boutons « Afficher le code » (comme HtmlSanitizer)
+  var SEARCH_RE = /^[^<>"\u0000-\u001f]{1,100}$/; // mots d'un bouton « lancer une recherche »
   var WY_PASTE_ATTRS = { href: 1, target: 1, src: 1, alt: 1 }; // texte collé (Word, page web…) : mise en forme d'origine retirée
   function wyClean(src, attrs) {
     if (src.nodeType === 3) { return document.createTextNode(src.nodeValue); }
@@ -234,6 +235,7 @@
       if ((name === 'srcset' || name === 'style') && /javascript:|data:|url\s*\(|expression|@import|behavior/i.test(v)) { return; }
       if (name === 'target' && v !== '_blank' && v !== '_self') { return; }
       if (name === 'data-df-code' && (src.tagName !== 'BUTTON' || !CODE_RE.test(v))) { return; }
+      if (name === 'data-df-search' && (!/^(A|BUTTON)$/.test(src.tagName) || !SEARCH_RE.test(v))) { return; }
       n.setAttribute(name, v);
     });
     if (n.tagName === 'BUTTON') { n.setAttribute('type', 'button'); }
@@ -358,11 +360,14 @@
     button('Bouton (lien mis en avant)', 'Bouton', function () { openPop('button'); });
     button('Image', 'Image', function () { openPop('image'); });
     // popins : bouton « Afficher le code promo » (clic compté) et modèle prêt à l'emploi en 2 colonnes
-    var forPopin = form.hasAttribute('data-popin-form');
+    var forPopin = form.hasAttribute('data-popin-form') || form.hasAttribute('data-popin-template-form');
+    var tplBtn = null;
     if (forPopin) {
       button('Bouton « Afficher le code promo » (clic compté dans les statistiques)', 'Code promo', function () { openPop('code'); });
       sep();
-      button('Modèle 2 colonnes : image à gauche, texte, code promo et bouton à droite', 'Modèle 2 colonnes', insertTemplate).classList.add('wy-btn-tpl');
+      tplBtn = button('Gabarits : contenus prêts à l\'emploi (2 colonnes, contenu unique, mes gabarits) et enregistrement du contenu comme gabarit', 'Gabarits', function () { toggleTpl(); });
+      tplBtn.classList.add('wy-btn-tpl');
+      tplBtn.setAttribute('aria-expanded', 'false');
     }
     sep();
     button('Effacer la mise en forme', 'Effacer', function () { exec('removeFormat'); exec('formatBlock', '<p>'); });
@@ -387,32 +392,143 @@
       block.value = n && n !== area && (n.tagName === 'H2' || n.tagName === 'H3') ? n.tagName.toLowerCase() : 'p';
     }
 
-    // ------------------------------------------------ Modèle « 2 colonnes » (popins) : textes d'exemple à remplacer
-    var TEMPLATE = '<div class="df-pp2">'
-      + '<div class="df-pp2-media" style="background-color: #0b2545;"><div class="df-pp2-over">'
-      + '<span class="df-pp2-tag" style="background: #e4003a;">Dernier jour</span>'
-      + '<p class="df-pp2-big">-15 % sur une sélection</p>'
-      + '<p class="df-pp2-sub">L\'offre se termine ce soir à minuit</p></div></div>'
-      + '<div class="df-pp2-body">'
-      + '<p class="df-pp2-kicker">Sélection du moment</p>'
-      + '<h3 class="df-pp2-title">Titre de votre offre</h3>'
-      + '<p class="df-pp2-text">Une phrase qui donne envie : le bénéfice principal, pour qui, jusqu\'à quand.</p>'
-      + '<div class="df-pp2-code"><span class="df-pp2-code-label">Votre code promo</span>'
-      + '<button type="button" class="df-code-btn" data-df-code="CODE15">Afficher le code promo</button></div>'
-      + '<p class="df-pp2-cta-wrap"><a class="df-btn df-pp2-cta" href="https://www.example.com/" style="background: #e4003a;">J\'en profite</a></p>'
-      + '<p class="df-pp2-legal">Offre valable jusqu\'au JJ/MM inclus sur la sélection, dans la limite des stocks. Non cumulable.</p>'
-      + '</div></div>';
-    function insertTemplate() {
+    // ------------------------------------------------ Gabarits (popins) : insérer un gabarit fourni ou enregistré, enregistrer le contenu comme gabarit
+    // form : data-templates (liste JSON : key, name, group, html, max_width, min_height), data-templates-url (page des gabarits),
+    // data-template-save-url (enregistrement JSON ; absent sur la page d'un gabarit, qui a son propre bouton « Enregistrer »).
+    // À l'insertion, l'événement « df-template » (detail : le gabarit) permet à la page de reprendre la largeur et la hauteur conseillées.
+    var templates = [];
+    try { templates = JSON.parse(form.getAttribute('data-templates') || '[]'); } catch (e) { templates = []; }
+    var GROUPS = { two: 'Deux colonnes', one: 'Contenu unique', saved: 'Mes gabarits' };
+    var tplBox = el('div', 'wy-tpl');
+    tplBox.hidden = true;
+    tplBox.setAttribute('role', 'group');
+    tplBox.setAttribute('aria-label', 'Gabarits');
+    var tplList = el('div', 'wy-tpl-lists');
+    var tplMsg = el('p', 'wy-msg');
+    tplMsg.setAttribute('role', 'status');
+    var tplName = null;
+    (function () {
+      if (!forPopin) { return; }
+      var head = el('div', 'wy-tpl-head');
+      head.appendChild(el('strong', '', 'Gabarits'));
+      head.appendChild(el('span', 'muted small', 'Cliquez sur un gabarit pour l\'insérer (il remplace le contenu).'));
+      if (form.getAttribute('data-templates-url')) {
+        var manage = el('a', '', 'Gérer les gabarits ›');
+        manage.href = form.getAttribute('data-templates-url');
+        manage.target = '_blank';
+        manage.rel = 'noopener';
+        head.appendChild(manage);
+      }
+      var x = el('button', 'icon-btn', '✕'); x.type = 'button'; x.setAttribute('aria-label', 'Fermer les gabarits');
+      x.addEventListener('click', function () { toggleTpl(false); });
+      head.appendChild(x);
+      tplBox.appendChild(head);
+      tplBox.appendChild(tplList);
+      if (form.getAttribute('data-template-save-url')) {
+        var save = el('div', 'wy-tpl-save');
+        tplName = el('input'); tplName.type = 'text'; tplName.maxLength = 190; tplName.placeholder = 'ex. Code promo soldes (2 colonnes)';
+        tplName.setAttribute('data-wy-tpl-name', '');
+        save.appendChild(field('Enregistrer le contenu actuel comme gabarit', tplName));
+        var saveBtn = el('button', 'btn btn-sm', 'Enregistrer comme gabarit'); saveBtn.type = 'button';
+        saveBtn.setAttribute('data-wy-tpl-save', '');
+        saveBtn.addEventListener('click', function () { saveTemplate(false); });
+        tplName.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); saveTemplate(false); } });
+        save.appendChild(saveBtn);
+        tplBox.appendChild(save);
+      }
+      tplBox.appendChild(tplMsg);
+      host.insertBefore(tplBox, pop);
+      renderTpl();
+    })();
+    function miniPreview(t) {
+      var mini = el('span', 'wy-tpl-mini');
+      var w = Math.max(280, t.max_width || 600);
+      var scale = el('span');
+      scale.style.width = w + 'px';
+      scale.style.transform = 'scale(' + (140 / w).toFixed(4) + ')';
+      var box = el('span', 'df-popin-box');
+      var content = el('span', 'df-popin-content df-popin-html');
+      content.appendChild(wyFragment(t.html));
+      box.appendChild(content);
+      scale.appendChild(box);
+      mini.appendChild(scale);
+      return mini;
+    }
+    function renderTpl() {
+      tplList.textContent = '';
+      Object.keys(GROUPS).forEach(function (g) {
+        var items = templates.filter(function (t) { return t.group === g; });
+        if (!items.length && g !== 'saved') { return; }
+        tplList.appendChild(el('p', 'wy-tpl-group', GROUPS[g]));
+        if (!items.length) {
+          tplList.appendChild(el('p', 'muted small', tplName ? 'Aucun gabarit enregistré : rédigez un contenu, puis enregistrez-le ci-dessous.' : 'Aucun gabarit enregistré.'));
+          return;
+        }
+        var list = el('div', 'wy-tpl-list');
+        items.forEach(function (t) {
+          var b = el('button', 'wy-tpl-item');
+          b.type = 'button';
+          b.title = t.description || t.name;
+          b.setAttribute('data-wy-tpl', t.key);
+          b.appendChild(miniPreview(t));
+          b.appendChild(el('span', '', t.name));
+          b.addEventListener('click', function () { useTemplate(t); });
+          list.appendChild(b);
+        });
+        tplList.appendChild(list);
+      });
+    }
+    function toggleTpl(on) {
+      if (!tplBtn) { return; }
+      tplBox.hidden = on === undefined ? !tplBox.hidden : !on;
+      tplBtn.setAttribute('aria-expanded', tplBox.hidden ? 'false' : 'true');
+      tplMsg.textContent = '';
+      if (!tplBox.hidden) { pop.hidden = true; popMode = ''; target = null; }
+    }
+    function useTemplate(t) {
       var put = function () {
         area.textContent = '';
-        area.appendChild(wyFragment(TEMPLATE));
+        area.appendChild(wyFragment(t.html));
         sync();
+        toggleTpl(false);
         area.focus();
         pMsg.textContent = '';
-        hint('Modèle inséré : cliquez sur le fond de gauche pour choisir l\'image, sur un texte pour le modifier, sur le code promo ou le bouton pour les changer.');
+        form.dispatchEvent(new CustomEvent('df-template', { detail: t }));
+        hint('Gabarit « ' + t.name + ' » inséré : cliquez sur un texte pour le modifier, sur le fond coloré (2 colonnes) pour choisir l\'image, sur un bouton pour changer son lien ou sa recherche.');
       };
       if (isEmpty() || !window.DeepFindUI) { put(); return; }
-      window.DeepFindUI.confirm('Remplacer le contenu actuel par le modèle 2 colonnes ?', { ok: 'Remplacer' }).then(function (yes) { if (yes) { put(); } });
+      window.DeepFindUI.confirm('Remplacer le contenu actuel par le gabarit « ' + t.name + ' » ?', { ok: 'Remplacer' }).then(function (yes) { if (yes) { put(); } });
+    }
+    function saveTemplate(replace) {
+      var name = tplName.value.trim();
+      tplMsg.className = 'wy-msg';
+      if (!name) { tplMsg.textContent = 'Donnez un nom au gabarit.'; tplMsg.classList.add('wy-msg-error'); tplName.focus(); return; }
+      sync();
+      if (!code.value.trim()) { tplMsg.textContent = 'Le contenu est vide : rédigez-le avant de l\'enregistrer comme gabarit.'; tplMsg.classList.add('wy-msg-error'); return; }
+      var w = form.querySelector('[data-f="max_width"]'), h = form.querySelector('[data-f="min_height"]');
+      var data = new FormData();
+      data.append('_csrf', form.getAttribute('data-csrf') || '');
+      data.append('name', name);
+      data.append('html', code.value);
+      data.append('max_width', w ? w.value : '600');
+      data.append('min_height', h ? h.value : '0');
+      if (replace) { data.append('replace', '1'); }
+      tplMsg.textContent = 'Enregistrement…';
+      fetch(form.getAttribute('data-template-save-url'), { method: 'POST', body: data, credentials: 'same-origin', headers: { Accept: 'application/json' } })
+        .then(function (r) { return r.json().then(function (j) { return { status: r.status, body: j }; }); })
+        .then(function (res) {
+          if (res.body.exists && window.DeepFindUI) {
+            tplMsg.textContent = '';
+            return window.DeepFindUI.confirm(res.body.error + ' Le remplacer par le contenu actuel ?', { ok: 'Remplacer' }).then(function (yes) { if (yes) { saveTemplate(true); } });
+          }
+          if (!res.body.item) { throw new Error(res.body.error || 'Enregistrement impossible.'); }
+          var item = res.body.item;
+          templates = templates.filter(function (t) { return t.key !== item.key; }).concat([item]);
+          renderTpl();
+          tplName.value = '';
+          tplMsg.textContent = 'Gabarit « ' + item.name + ' » enregistré : il est dans « Mes gabarits ».';
+        })
+        .catch(function (e) { tplMsg.textContent = e.message || 'Enregistrement impossible : vérifiez la connexion.'; tplMsg.classList.add('wy-msg-error'); });
     }
     var hintBox = el('p', 'wy-hint');
     hintBox.hidden = true;
@@ -450,14 +566,100 @@
     var pOk = el('button', 'btn btn-sm', 'Insérer'); pOk.type = 'button';
     var pCancel = el('button', 'btn btn-sm btn-light', 'Annuler'); pCancel.type = 'button';
     var pRemove = el('button', 'btn btn-sm btn-light btn-danger-soft', 'Retirer'); pRemove.type = 'button';
+    pUrl.setAttribute('data-wy-url', ''); pText.setAttribute('data-wy-text', '');
     var urlField = field('Adresse', pUrl);
     var textField = field('Texte', pText);
     var fields = el('div', 'wy-pop-fields');
-    [urlField, textField, blankLabel].forEach(function (n) { fields.appendChild(n); });
+    // popins : bouton qui lance la recherche DeepFind avec des mots choisis (lien de secours si le moteur est coupé)
+    var pAction = el('select');
+    [['page', 'Ouvrir une page'], ['search', 'Lancer une recherche sur le site (fenêtre DeepFind)']].forEach(function (o) { var op = el('option', '', o[1]); op.value = o[0]; pAction.appendChild(op); });
+    var pSearch = el('input'); pSearch.setAttribute('data-wy-search', ''); pSearch.type = 'text'; pSearch.maxLength = 100; pSearch.placeholder = 'ex. robot piscine dolphin';
+    var actionField = field('Au clic', pAction);
+    var searchField = field('Mots recherchés', pSearch, 'La popin se ferme et la fenêtre de recherche s\'ouvre avec ces mots, comme si le visiteur les avait tapés.');
+    function isSearch() { return popMode === 'button' && forPopin && pAction.value === 'search'; }
+    function syncAction() {
+      searchField.hidden = !isSearch();
+      urlField.firstChild.textContent = isSearch() ? 'Page si le moteur de recherche DeepFind est coupé (facultatif)' : 'Adresse de la page';
+      pUrl.placeholder = isSearch() ? 'ex. /catalogsearch/result/?q=robot+piscine' : 'https://www.example.com/…';
+    }
+    pAction.addEventListener('change', function () { syncAction(); if (isSearch()) { pSearch.focus(); } });
+    [actionField, searchField, urlField, textField, blankLabel].forEach(function (n) { fields.appendChild(n); });
+    // image de gauche du modèle : cadrage, taille et position (classes du widget sur la colonne), visibles tout de suite dans l'éditeur
+    var mediaOpts = el('div', 'wy-media-opts');
+    var pFit = el('select');
+    [['', 'Remplir la colonne (image recadrée)'], ['fit', 'Image entière (non recadrée)'], ['free', 'Libre : déplacée et redimensionnée à la souris']].forEach(function (o) { var op = el('option', '', o[1]); op.value = o[0]; pFit.appendChild(op); });
+    var pSize = el('select');
+    [['s100', 'Très grande'], ['', 'Grande'], ['s70', 'Moyenne'], ['s50', 'Petite']].forEach(function (o) { var op = el('option', '', o[1]); op.value = o[0]; pSize.appendChild(op); });
+    var sizeField = field('Taille', pSize);
+    var posGrid = el('div', 'wy-pos');
+    posGrid.setAttribute('role', 'group');
+    posGrid.setAttribute('aria-label', 'Position de l\'image');
+    var POS_NAMES = { t: 'en haut', m: 'au milieu', b: 'en bas', l: 'à gauche', c: 'au centre', r: 'à droite' };
+    ['t', 'm', 'b'].forEach(function (y) {
+      ['l', 'c', 'r'].forEach(function (x) {
+        var pb = el('button', 'wy-pos-btn');
+        pb.type = 'button';
+        pb.setAttribute('data-pos', x + y);
+        pb.setAttribute('aria-label', 'Image ' + POS_NAMES[y] + ' ' + POS_NAMES[x]);
+        pb.title = pb.getAttribute('aria-label');
+        pb.setAttribute('aria-pressed', 'false');
+        pb.addEventListener('click', function () { setMedia({ pos: x + y }); });
+        posGrid.appendChild(pb);
+      });
+    });
+    var posField = el('div', 'wy-field');
+    posField.appendChild(el('span', 'wy-field-label', 'Position'));
+    posField.appendChild(posGrid);
+    mediaOpts.appendChild(field('Cadrage', pFit));
+    mediaOpts.appendChild(sizeField);
+    mediaOpts.appendChild(posField);
+    fields.appendChild(mediaOpts);
+    var mediaBefore = null; // état d'origine (Annuler)
+    var mediaPick = null; // image cliquée dans la colonne de gauche (null : fond cliqué)
+    var mediaEdit = null; // image modifiée par le panneau ouvert (null : ajout)
+    function mediaState(m) {
+      var cls = m.className;
+      var pos = (cls.match(/\bdf-pp2-p-([lcr][tmb])\b/) || [])[1] || '';
+      var size = (cls.match(/\bdf-pp2-(s100|s70|s50)\b/) || [])[1] || '';
+      return { fit: /\bdf-pp2-free\b/.test(cls) ? 'free' : (/\bdf-pp2-fit\b/.test(cls) ? 'fit' : ''), size: size, pos: pos };
+    }
+    function setMedia(change) {
+      if (popMode !== 'media' || !target) { return; }
+      var st = mediaState(target);
+      Object.keys(change).forEach(function (k) { st[k] = change[k]; });
+      var imgs = Array.prototype.slice.call(target.querySelectorAll('img'));
+      if (st.fit === 'free') {
+        // placement libre choisi dans la liste : image entière au centre, 70 % de la largeur (à ajuster à la souris)
+        imgs.forEach(function (im) { if (!im.style.width) { freeFrom(im, target, null); } });
+        target.className = target.className.replace(/\s*\bdf-pp2-(fit|free|s100|s70|s50|p-[lcr][tmb])\b/g, '') + ' df-pp2-free';
+      } else {
+        imgs.forEach(function (im) { ['left', 'top', 'width'].forEach(function (k) { im.style.removeProperty(k); }); if (!im.getAttribute('style')) { im.removeAttribute('style'); } });
+        target.className = target.className.replace(/\s*\bdf-pp2-(fit|free|s100|s70|s50|p-[lcr][tmb])\b/g, '')
+          + (st.fit ? ' df-pp2-fit' : '') + (st.fit && st.size ? ' df-pp2-' + st.size : '') + (st.pos ? ' df-pp2-p-' + st.pos : '');
+      }
+      placeFrame();
+      showMedia();
+      sync();
+    }
+    function showMedia() {
+      var st = mediaState(target);
+      pFit.value = st.fit;
+      pSize.value = st.size;
+      var several = target.querySelectorAll('img').length > 1;
+      Array.prototype.forEach.call(pFit.options, function (o) { o.disabled = several && o.value !== 'free'; });
+      sizeField.hidden = st.fit !== 'fit';
+      posField.hidden = st.fit === 'free';
+      // sans réglage : centrée (recadrée) ou en haut au centre (image entière)
+      var cur = st.pos || (st.fit ? 'ct' : 'cm');
+      posGrid.querySelectorAll('[data-pos]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-pos') === cur ? 'true' : 'false'); });
+    }
+    pFit.addEventListener('change', function () { setMedia({ fit: pFit.value }); });
+    pSize.addEventListener('change', function () { setMedia({ size: pSize.value }); });
     var body = el('div', 'wy-pop-body');
     body.appendChild(pThumb); body.appendChild(fields);
     var actions = el('div', 'wy-pop-actions');
-    [pFile, pRemove, el('span', 'wy-pop-gap'), pCancel, pOk].forEach(function (n) { actions.appendChild(n); });
+    var pAdd = el('button', 'btn btn-sm btn-light', '+ Ajouter une autre image'); pAdd.type = 'button';
+    [pFile, pRemove, pAdd, el('span', 'wy-pop-gap'), pCancel, pOk].forEach(function (n) { actions.appendChild(n); });
     [popHead, body, pMsg, actions].forEach(function (n) { pop.appendChild(n); });
     pop.setAttribute('role', 'group');
     pop.setAttribute('aria-labelledby', 'wy-pop-title-' + (window.__wyCount = (window.__wyCount || 0) + 1));
@@ -473,13 +675,18 @@
       pThumb.classList.toggle('is-filled', ok);
     }
     function openPop(mode, el0) {
+      if (tplBtn && !tplBox.hidden) { toggleTpl(false); }
       if (!el0) { saveRange(); }
       popMode = mode;
       target = el0 || null;
       var link = mode === 'link' ? currentLink() : (mode === 'button' && el0 ? el0 : null);
       var selected = !el0 && saved ? saved.toString() : '';
       var isImg = mode === 'image' || mode === 'media';
-      var mediaImg = mode === 'media' && el0 ? el0.querySelector('img') : null;
+      // colonne de gauche : image cliquée (modifiée) ou aucune (fond cliqué : ajout d'une image, ou première image)
+      var mediaImg = mode === 'media' && el0 && mediaPick && el0.contains(mediaPick) ? mediaPick : null;
+      var mediaCount = mode === 'media' && el0 ? el0.querySelectorAll('img').length : 0;
+      mediaEdit = mediaImg;
+      pAdd.hidden = !(mode === 'media' && mediaImg);
       pUrl.type = mode === 'code' ? 'text' : 'url';
       pUrl.value = link ? link.getAttribute('href') || '' : (mode === 'image' && el0 ? el0.getAttribute('src') || '' : (mediaImg ? mediaImg.getAttribute('src') || '' : (mode === 'code' && el0 ? el0.getAttribute('data-df-code') || '' : '')));
       pUrl.placeholder = isImg ? 'https://… (ou téléversez l\'image)' : (mode === 'code' ? 'ex. ETE15' : 'https://www.example.com/…');
@@ -494,19 +701,36 @@
       textField.firstChild.textContent = isImg ? 'Texte alternatif (décrit l\'image)' : (mode === 'button' || mode === 'code' ? 'Texte du bouton' : 'Texte (si rien n\'est sélectionné)');
       textField.hidden = mode === 'link' && (!!link || selected !== '');
       blankLabel.hidden = isImg || mode === 'code';
+      actionField.hidden = !(mode === 'button' && forPopin);
+      pAction.value = mode === 'button' && el0 && el0.hasAttribute('data-df-search') ? 'search' : 'page';
+      pSearch.value = mode === 'button' && el0 ? el0.getAttribute('data-df-search') || '' : '';
+      if (mode === 'button' && el0 && el0.getAttribute('href') === '#') { pUrl.value = ''; }
       pThumb.hidden = !isImg;
       pRemove.hidden = !(el0 && mode !== 'media') && !mediaImg && !(mode === 'link' && link);
-      pOk.textContent = el0 || link ? 'Appliquer' : 'Insérer';
-      popTitle.textContent = TITLES[mode];
+      pOk.textContent = mode === 'media' ? (mediaImg ? 'Appliquer' : (mediaCount ? 'Ajouter' : 'Insérer')) : (el0 || link ? 'Appliquer' : 'Insérer');
+      popTitle.textContent = mode === 'media' && !mediaImg && mediaCount ? 'Ajouter une image dans la colonne de gauche' : TITLES[mode];
       pMsg.className = 'wy-msg muted';
       pMsg.textContent = mode === 'code' ? 'Le visiteur clique sur le bouton : le code s\'affiche à sa place et est copié. Chaque clic est compté (« Codes affichés »), la popin reste ouverte.'
-        : (mode === 'media' ? 'L\'image remplit la colonne de gauche (recadrée si besoin). Conseillé : format portrait, 800 px de haut environ.' : '');
+        : (mode === 'media' ? 'Remplir la colonne : choisissez la partie de l\'image gardée visible. Image entière (ex. produit détouré) : choisissez sa taille et sa place. Le résultat s\'affiche aussitôt dans l\'éditeur.' : '');
       body.classList.toggle('has-thumb', isImg);
+      syncAction();
+      mediaOpts.hidden = mode !== 'media';
+      mediaBefore = mode === 'media' && el0 ? { cls: el0.className, imgs: Array.prototype.map.call(el0.querySelectorAll('img'), function (im) { return [im, im.getAttribute('style')]; }) } : null;
+      if (mode === 'media' && el0) { showMedia(); }
       showThumb();
       pop.hidden = false;
       (isImg && !pUrl.value ? pThumb : pUrl).focus();
     }
-    function closePop() { pop.hidden = true; popMode = ''; target = null; restoreRange(); }
+    function closePop() {
+      // Annuler : cadrage, taille et position remis comme avant
+      if (popMode === 'media' && target && mediaBefore !== null) {
+        target.className = mediaBefore.cls;
+        mediaBefore.imgs.forEach(function (x) { if (x[1] === null) { x[0].removeAttribute('style'); } else { x[0].setAttribute('style', x[1]); } });
+        sync();
+        setTimeout(placeFrame, 0);
+      }
+      pop.hidden = true; popMode = ''; target = null; restoreRange();
+    }
     function error(msg, focus) { pMsg.className = 'wy-msg wy-msg-error'; pMsg.textContent = msg; if (focus) { focus.focus(); } }
     function esc(v) { return String(v).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
     function validUrl(u) { return /^(https?:\/\/|\/(?!\/)|#)/i.test(u); }
@@ -540,27 +764,47 @@
           }
         } else { error('Indiquez l\'adresse de la page.', pUrl); return; }
       } else if (popMode === 'button') {
-        if (!url) { error('Indiquez l\'adresse de la page.', pUrl); return; }
+        var words = isSearch() ? pSearch.value.trim().replace(/\s+/g, ' ') : '';
+        if (isSearch() && !SEARCH_RE.test(words)) { error('Indiquez les mots à rechercher (100 caractères au plus, sans < > ").', pSearch); return; }
+        if (!url && !words) { error('Indiquez l\'adresse de la page.', pUrl); return; }
+        var searchAttr = words ? ' data-df-search="' + esc(words) + '"' : '';
+        if (!url) { url = '#'; tgt = ''; }
         if (target) {
+          if (words) { target.setAttribute('data-df-search', words); } else { target.removeAttribute('data-df-search'); }
           target.setAttribute('href', url);
           target.textContent = text || 'Je découvre';
-          if (pBlank.checked) { target.target = '_blank'; target.rel = 'noopener'; } else { target.removeAttribute('target'); target.removeAttribute('rel'); }
+          if (pBlank.checked && url !== '#') { target.target = '_blank'; target.rel = 'noopener'; } else { target.removeAttribute('target'); target.removeAttribute('rel'); }
           done();
           return;
         }
         var bg = /^#[0-9a-f]{6}$/i.test(color.value) ? color.value : '#e4003a';
-        exec('insertHTML', '<p style="text-align: center;"><a class="df-btn" href="' + esc(url) + '"' + tgt + ' style="display: inline-block; padding: 12px 22px; border-radius: 8px; background: ' + bg
+        exec('insertHTML', '<p style="text-align: center;"><a class="df-btn" href="' + esc(url) + '"' + tgt + searchAttr + ' style="display: inline-block; padding: 12px 22px; border-radius: 8px; background: ' + bg
           + '; color: #ffffff; font-weight: 700; text-decoration: none;">' + esc(text || 'Je découvre') + '</a></p><p><br></p>');
         // Chrome retire « text-decoration: none » à l'insertion : remis sur les boutons
         area.querySelectorAll('a.df-btn').forEach(function (a) { if (!a.classList.contains('df-pp2-cta')) { a.style.textDecoration = 'none'; } });
         sync();
       } else if (popMode === 'image' || popMode === 'media') {
+        if (!url && popMode === 'media') { done(); return; } // fond de couleur seul : réglages gardés
         if (!url) { error('Indiquez l\'adresse de l\'image ou téléversez-la.', pThumb); return; }
         if (popMode === 'media') {
-          var img = target.querySelector('img');
-          if (!img) { img = el('img'); target.insertBefore(img, target.firstChild); }
+          if (mediaEdit) { mediaEdit.setAttribute('src', url); mediaEdit.setAttribute('alt', text); done(); return; }
+          var others = Array.prototype.slice.call(target.querySelectorAll('img'));
+          var img = el('img');
           img.setAttribute('src', url);
           img.setAttribute('alt', text);
+          // nouvelle image juste avant les textes (les textes restent au-dessus)
+          var over = target.querySelector('.df-pp2-over');
+          target.insertBefore(img, over && over.parentNode === target ? over : null);
+          if (others.length) {
+            // plusieurs images : placement libre pour toutes (les existantes gardent leur place actuelle), la nouvelle au centre
+            var rects = others.map(function (im) { return im.style.width && target.classList.contains('df-pp2-free') ? null : imgRect(im, target); });
+            target.className = target.className.replace(/\s*\bdf-pp2-(fit|free|s100|s70|s50|p-[lcr][tmb])\b/g, '') + ' df-pp2-free';
+            others.forEach(function (im, i) { if (rects[i]) { freeFrom(im, target, rects[i]); } });
+            var col = target; // le panneau se ferme (target remis à null) avant le chargement de l'image
+            var place = function () { if (col.contains(img)) { freeFrom(img, col, null); sync(); selectImg(img); } };
+            place();
+            img.addEventListener('load', place, { once: true });
+          }
           done();
           return;
         }
@@ -571,11 +815,20 @@
       popMode = '';
       target = null;
     }
+    // colonne de gauche : passer de la modification d'une image à l'ajout d'une nouvelle
+    pAdd.addEventListener('click', function () {
+      var m = target;
+      if (popMode !== 'media' || !m) { return; }
+      pop.hidden = true; popMode = ''; target = null;
+      mediaPick = null;
+      selectImg(null);
+      openPop('media', m);
+    });
     pOk.addEventListener('click', applyPop);
     pCancel.addEventListener('click', closePop);
     popClose.addEventListener('click', closePop);
     pRemove.addEventListener('click', function () {
-      if (popMode === 'media') { var im = target && target.querySelector('img'); if (im) { im.remove(); } }
+      if (popMode === 'media') { if (mediaEdit) { mediaEdit.remove(); } selectImg(null); }
       else if (popMode === 'link' && !target) { pUrl.value = ''; applyPop(); return; }
       else if (target) {
         // bouton de code : son encadré du modèle part avec lui
@@ -647,9 +900,150 @@
       if (btnLink) { ev.preventDefault(); openPop('button', btnLink); return; }
       if (t0.closest('a')) { ev.preventDefault(); }
       var media = t0.closest('.df-pp2-media');
-      if (media && (t0 === media || t0.tagName === 'IMG' || t0.classList.contains('df-pp2-over'))) { openPop('media', media); return; }
+      if (media && (t0 === media || t0.tagName === 'IMG' || t0.classList.contains('df-pp2-over'))) {
+        if (dragged) { dragged = false; return; } // fin d'un déplacement à la souris : pas de panneau
+        mediaPick = t0.tagName === 'IMG' ? t0 : null;
+        selectImg(mediaPick);
+        openPop('media', media);
+        setTimeout(placeFrame, 0);
+        return;
+      }
+      selectImg(null);
       if (t0.tagName === 'IMG') { openPop('image', t0); }
     });
+
+    // ------------------------------------------------ Image de gauche du modèle : déplacement et taille à la souris (ou au doigt)
+    /*
+     * Clic sur l'image : cadre de sélection avec 4 poignées (hors du contenu enregistré). Glisser l'image (ou la poignée ✥) la déplace,
+     * tirer un coin la redimensionne en gardant ses proportions. La colonne passe alors en placement « libre » : classe df-pp2-free,
+     * position et largeur en % de la colonne (style left / top / width de l'image), recalculées sur le site à la même taille de popin.
+     */
+    var selImg = null;
+    var dragged = false;
+    var frameBox = el('div', 'wy-img-frame');
+    frameBox.hidden = true;
+    var moveGrip = el('span', 'wy-img-move', '✥');
+    moveGrip.title = 'Déplacer l\'image';
+    frameBox.appendChild(moveGrip);
+    ['nw', 'ne', 'sw', 'se'].forEach(function (c) {
+      var h = el('span', 'wy-img-h wy-img-h-' + c);
+      h.setAttribute('data-h', c);
+      h.title = 'Redimensionner (proportions gardées)';
+      frameBox.appendChild(h);
+    });
+    var delBtn = el('button', 'wy-img-del', '×');
+    delBtn.type = 'button';
+    delBtn.title = 'Supprimer cette image';
+    delBtn.setAttribute('aria-label', 'Supprimer cette image');
+    frameBox.appendChild(delBtn);
+    host.appendChild(frameBox);
+    function selectImg(img) { selImg = forPopin && img && img.closest('.df-pp2-media') ? img : null; placeFrame(); }
+    function placeFrame() {
+      if (!selImg || !area.contains(selImg) || host.hidden) { frameBox.hidden = true; if (selImg && !area.contains(selImg)) { selImg = null; } return; }
+      var h = host.getBoundingClientRect();
+      var m = selImg.closest('.df-pp2-media').getBoundingClientRect();
+      var r = selImg.getBoundingClientRect();
+      // partie visible seulement (la colonne coupe ce qui dépasse)
+      var l = Math.max(r.left, m.left), t = Math.max(r.top, m.top), rr = Math.min(r.right, m.right), b = Math.min(r.bottom, m.bottom);
+      frameBox.hidden = rr <= l || b <= t;
+      frameBox.style.left = (l - h.left) + 'px';
+      frameBox.style.top = (t - h.top) + 'px';
+      frameBox.style.width = (rr - l) + 'px';
+      frameBox.style.height = (b - t) + 'px';
+    }
+    // rectangle réellement occupé par l'image dans la colonne (px), quel que soit le cadrage actuel
+    function imgRect(img, m) {
+      var mr = m.getBoundingClientRect();
+      var r = img.getBoundingClientRect();
+      var nw = img.naturalWidth || r.width, nh = img.naturalHeight || r.height;
+      if (!m.classList.contains('df-pp2-fit') && !m.classList.contains('df-pp2-free') && nw && nh) {
+        // « remplir » (image recadrée) : passée en image entière, visible en totalité et centrée, pour que ses 4 coins soient à portée
+        var sc = Math.min(mr.width / nw, mr.height / nh) * 0.9;
+        return { l: (mr.width - nw * sc) / 2, t: (mr.height - nh * sc) / 2, w: nw * sc, mr: mr };
+      }
+      return { l: r.left - mr.left, t: r.top - mr.top, w: r.width, mr: mr };
+    }
+    function setFree(img, l, t, w, mr) {
+      img.style.left = (l / mr.width * 100).toFixed(2) + '%';
+      img.style.top = (t / mr.height * 100).toFixed(2) + '%';
+      img.style.width = (w / mr.width * 100).toFixed(2) + '%';
+    }
+    function freeFrom(img, m, rect) {
+      var mr = m.getBoundingClientRect();
+      if (rect) { setFree(img, rect.l, rect.t, rect.w, mr); return; }
+      var w = mr.width * 0.7, ratio = img.naturalWidth ? img.naturalHeight / img.naturalWidth : 1;
+      setFree(img, (mr.width - w) / 2, Math.max(8, (mr.height - w * ratio) / 3), w, mr);
+    }
+    function makeFree(img) {
+      var m = img.closest('.df-pp2-media');
+      if (m.classList.contains('df-pp2-free') && img.style.width) { return; }
+      var rect = imgRect(img, m);
+      m.className = m.className.replace(/\s*\bdf-pp2-(fit|free|s100|s70|s50|p-[lcr][tmb])\b/g, '') + ' df-pp2-free';
+      freeFrom(img, m, rect);
+    }
+    var gesture = null;
+    function startGesture(ev, kind) {
+      if (!selImg || (ev.button !== undefined && ev.button !== 0)) { return; }
+      ev.preventDefault();
+      ev.stopPropagation();
+      var m = selImg.closest('.df-pp2-media');
+      var rect = imgRect(selImg, m);
+      var ratio = selImg.naturalWidth ? selImg.naturalHeight / selImg.naturalWidth : selImg.getBoundingClientRect().height / Math.max(1, selImg.getBoundingClientRect().width);
+      gesture = { kind: kind, x: ev.clientX, y: ev.clientY, l: rect.l, t: rect.t, w: rect.w, ratio: ratio, img: selImg, moved: false };
+      try { ev.target.setPointerCapture(ev.pointerId); } catch (e) { /* ignoré */ }
+    }
+    function moveGesture(ev) {
+      if (!gesture) { return; }
+      var dx = ev.clientX - gesture.x, dy = ev.clientY - gesture.y;
+      if (!gesture.moved && Math.abs(dx) + Math.abs(dy) < 4) { return; }
+      if (!gesture.moved) { gesture.moved = true; makeFree(gesture.img); }
+      var mr = gesture.img.closest('.df-pp2-media').getBoundingClientRect();
+      var l = gesture.l, t = gesture.t, w = gesture.w, k = gesture.kind;
+      if (k === 'move') { l += dx; t += dy; }
+      else {
+        // coin tiré : nouvelle largeur d'après le déplacement horizontal, hauteur proportionnelle ; le coin opposé reste fixe
+        w = Math.max(24, gesture.w + (k === 'se' || k === 'ne' ? dx : -dx));
+        var hOld = gesture.w * gesture.ratio, hNew = w * gesture.ratio;
+        if (k === 'sw' || k === 'nw') { l = gesture.l + gesture.w - w; }
+        if (k === 'ne' || k === 'nw') { t = gesture.t + hOld - hNew; }
+      }
+      setFree(gesture.img, l, t, w, mr);
+      placeFrame();
+    }
+    function endGesture() {
+      if (!gesture) { return; }
+      if (gesture.moved) { dragged = true; setTimeout(function () { dragged = false; }, 0); sync(); if (popMode === 'media' && target) { showMedia(); } }
+      gesture = null;
+    }
+    if (forPopin) {
+      area.addEventListener('pointerdown', function (ev) {
+        var img = ev.target.tagName === 'IMG' && ev.target.closest('.df-pp2-media') ? ev.target : null;
+        if (!img) { return; }
+        selectImg(img);
+        startGesture(ev, 'move');
+      });
+      // l'image ne se déplace pas dans le texte (glisser-déposer du navigateur)
+      area.addEventListener('dragstart', function (ev) { if (ev.target.closest && ev.target.closest('.df-pp2-media')) { ev.preventDefault(); } });
+      moveGrip.addEventListener('pointerdown', function (ev) { startGesture(ev, 'move'); });
+      delBtn.addEventListener('pointerdown', function (ev) { ev.stopPropagation(); });
+      delBtn.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        if (!selImg) { return; }
+        var gone = selImg;
+        if (popMode === 'media' && mediaEdit === gone) { pop.hidden = true; popMode = ''; target = null; mediaEdit = null; }
+        gone.remove();
+        selectImg(null);
+        sync();
+      });
+      frameBox.querySelectorAll('[data-h]').forEach(function (h) { h.addEventListener('pointerdown', function (ev) { startGesture(ev, h.getAttribute('data-h')); }); });
+      [area, moveGrip, frameBox].forEach(function (n) { n.addEventListener('pointermove', moveGesture); n.addEventListener('pointerup', endGesture); n.addEventListener('pointercancel', endGesture); });
+      document.addEventListener('pointerup', endGesture);
+      area.addEventListener('scroll', placeFrame);
+      window.addEventListener('resize', placeFrame);
+      area.addEventListener('input', function () { setTimeout(placeFrame, 0); });
+      document.addEventListener('click', function (ev) { if (selImg && !host.contains(ev.target)) { selectImg(null); } });
+      try { document.execCommand('enableObjectResizing', false, false); } catch (e) { /* navigateur sans cette commande */ }
+    }
 
     var tabs = form.querySelectorAll('[data-wy-tab]');
     function showTab(name) {

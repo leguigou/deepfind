@@ -35,6 +35,7 @@ final class ConfigImport
         'page_rules' => ['page_rules', ['lang', 'name'], 'Filtres par page'],
         'banners' => ['banners', ['lang', 'name'], 'Bannières'],
         'popins' => ['popins', ['lang', 'name'], 'Popins'],
+        'popin_templates' => ['popin_templates', ['name'], 'Gabarits de popin'],
         'site_banners' => ['site_banners', ['lang', 'name'], 'Bannières du site'],
         'site_banner_slots' => ['site_banner_slots', ['name'], 'Emplacements des bannières du site'],
         'carousels' => ['carousels', ['lang', 'name'], 'Carrousels'],

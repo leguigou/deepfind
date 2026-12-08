@@ -54,7 +54,10 @@ Le serveur renvoie **toujours le dernier fichier** du widget, quel que soit le n
 | 54 | **Libellés produits** : variables du flux dans le texte (`{bon_achat}`, `{marque|majuscules}`…), remplacées pour chaque produit |
 | 55 | **Libellés produits** : marge autour des libellés réglable (0 = alignés sur la marque et le nom du produit) |
 | 56 | **Libellés produits** : la marge autour des libellés s'applique quel que soit l'ordre de chargement des styles sur le site |
-| 57 | **Popins** : modèle « 2 colonnes », bouton « Afficher le code promo » (clic compté), affichage à la sortie du site ; feuille de style `?v=49` |
+| 57 | **Popins** : modèle « 2 colonnes », bouton « Afficher le code promo » (clic compté), affichage à la sortie du site ; feuille de style `?v=50` (image de gauche : cadrage, taille, position) |
+| 58 | **Popins** : bouton « Lancer une recherche » : la popin se ferme et la fenêtre de recherche DeepFind s'ouvre avec les mots choisis (page de secours si le moteur est coupé) ; image de gauche du modèle déplaçable et redimensionnable à la souris ; feuille de style `?v=51` |
+| 59 | **Popins** : plusieurs images dans la colonne de gauche du modèle (chacune déplaçable, redimensionnable, supprimable), côte à côte sur mobile ; feuille de style `?v=52` |
+| 60 | **Popins** : gabarits « image à droite » (`df-pp2-rev`) et « contenu unique » (`df-pp1`, boutons de recherche rapide `df-pp1-chip`) ; feuille de style `?v=53` |
 
 ## Nouveautés récentes (extranet)
 
