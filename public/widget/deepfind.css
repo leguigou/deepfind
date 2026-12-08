@@ -494,16 +494,23 @@ html.df-lock { overflow: hidden; }
   .df-pp2.df-pp2-rev > .df-pp2-media { order: 0; }
   .df-pp1 { padding: 26px 18px 20px; }
   .df-pp1 a.df-pp1-cta { display: block; min-width: 0; }
-  .df-pp2-media { min-height: 170px; }
-  .df-pp2-media.df-pp2-fit img { max-height: 150px; }
+  .df-pp2-media { min-height: 210px; }
+  .df-pp2-media.df-pp2-fit img { max-height: 210px; }
   /* mobile : placement libre remplacé par l'image entière centrée au-dessus des textes (la colonne n'a plus les mêmes proportions) */
   /* plusieurs images : côte à côte, centrées (plus petites) */
   .df-pp2-media.df-pp2-free { flex-flow: row wrap; justify-content: center; align-content: space-between; align-items: center; gap: 8px 12px; padding-top: 16px; }
   .df-pp2-media.df-pp2-free > .df-pp2-over { flex: 0 0 100%; }
-  .df-pp2-media.df-pp2-free img { position: static; left: auto !important; top: auto !important; width: auto !important; max-width: 70%; max-height: 150px; margin: 0; }
-  .df-pp2-media.df-pp2-free img:not(:only-of-type) { max-width: 42%; max-height: 100px; }
-  .df-pp2-fit.df-pp2-s70 img { max-height: 120px; }
-  .df-pp2-fit.df-pp2-s50 img { max-height: 90px; }
+  .df-pp2-media.df-pp2-free img { position: static; left: auto !important; top: auto !important; width: auto !important; max-width: 85%; max-height: 220px; margin: 0; }
+  .df-pp2-media.df-pp2-free img:not(:only-of-type) { max-width: 46%; max-height: 140px; }
+  .df-pp2-fit.df-pp2-s70 img { max-height: 160px; }
+  .df-pp2-fit.df-pp2-s50 img { max-height: 115px; }
+  /* « Taille sur mobile » (réglage de l'éditeur) : df-pp2-ml grande, df-pp2-ms petite ; sans classe : moyenne */
+  .df-pp2-media.df-pp2-ml { min-height: 290px; }
+  .df-pp2-media.df-pp2-ml.df-pp2-fit img, .df-pp2-media.df-pp2-ml.df-pp2-free img { max-width: 92%; max-height: 300px; }
+  .df-pp2-media.df-pp2-ml.df-pp2-free img:not(:only-of-type) { max-width: 48%; max-height: 190px; }
+  .df-pp2-media.df-pp2-ms { min-height: 160px; }
+  .df-pp2-media.df-pp2-ms.df-pp2-fit img, .df-pp2-media.df-pp2-ms.df-pp2-free img { max-width: 70%; max-height: 140px; }
+  .df-pp2-media.df-pp2-ms.df-pp2-free img:not(:only-of-type) { max-width: 42%; max-height: 100px; }
   .df-pp2 .df-pp2-over { padding: 20px 18px 16px; }
   .df-pp2 .df-pp2-big { font-size: 1.4em; }
   .df-pp2 .df-pp2-body { padding: 22px 18px 18px; }

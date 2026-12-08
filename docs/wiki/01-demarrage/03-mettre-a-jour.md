@@ -58,6 +58,7 @@ Le serveur renvoie **toujours le dernier fichier** du widget, quel que soit le n
 | 58 | **Popins** : bouton « Lancer une recherche » : la popin se ferme et la fenêtre de recherche DeepFind s'ouvre avec les mots choisis (page de secours si le moteur est coupé) ; image de gauche du modèle déplaçable et redimensionnable à la souris ; feuille de style `?v=51` |
 | 59 | **Popins** : plusieurs images dans la colonne de gauche du modèle (chacune déplaçable, redimensionnable, supprimable), côte à côte sur mobile ; feuille de style `?v=52` |
 | 60 | **Popins** : gabarits « image à droite » (`df-pp2-rev`) et « contenu unique » (`df-pp1`, boutons de recherche rapide `df-pp1-chip`) ; feuille de style `?v=53` |
+| 61 | **Popins** : images plus grandes sur mobile (colonne de gauche du modèle 2 colonnes) et réglage « Taille sur mobile » (`df-pp2-ml` grande, `df-pp2-ms` petite) ; feuille de style `?v=54` |
 
 ## Nouveautés récentes (extranet)
 

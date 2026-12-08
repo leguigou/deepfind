@@ -2123,6 +2123,41 @@ if ($base) {
         && !$PT::delete((int) DeepFind\Db::value('SELECT id FROM popin_templates WHERE project_id = 999')));
     DeepFind\Db::exec('DELETE FROM popin_templates');
 
+    // ------------------------------------------------ Menu ⋯ des listes : dupliquer, copier vers un autre projet
+    $IC = DeepFind\Rules\ItemCopy::class;
+    $icTest = (int) DeepFind\Db::value("SELECT id FROM projects WHERE code = 'test'");
+    $icPid = DeepFind\Project::id();
+    $icNow = date('Y-m-d H:i:s');
+    $icA = DeepFind\Db::insert('popins', ['project_id' => $icPid, 'lang' => 'fr', 'name' => 'Copie e2e', 'active' => 1, 'position' => 5, 'urls' => '[]', 'exclude_urls' => '[]',
+        'html' => '<p>Version 1</p>', 'mode' => 'code', 'rev' => 4, 'created_at' => $icNow, 'updated_at' => $icNow]);
+    $icDup = $IC::copy('popin', $icA, $icPid);
+    $icDupRow = DeepFind\Db::one('SELECT * FROM popins WHERE id = ?', [$icDup['id']]);
+    check('menu ⋯ : dupliquer (copie désactivée, « (copie) », en fin de liste, contenu repris)', $icDup['name'] === 'Copie e2e (copie)' && (int) $icDupRow['active'] === 0
+        && (int) $icDupRow['position'] === 6 && $icDupRow['html'] === '<p>Version 1</p>' && (int) $icDupRow['rev'] === 1 && $IC::copy('popin', $icA, $icPid)['name'] === 'Copie e2e (copie 2)');
+    $icT = $IC::copy('popin', $icA, $icTest);
+    DeepFind\Db::exec('UPDATE popins SET active = 1, position = 9 WHERE id = ?', [$icT['id']]);
+    DeepFind\Db::exec("UPDATE popins SET html = '<p>Version 2</p>' WHERE id = ?", [$icA]);
+    $icR = $IC::copy('popin', $icA, $icTest, true);
+    $icTRow = DeepFind\Db::one('SELECT * FROM popins WHERE id = ?', [$icT['id']]);
+    $icAdd = $IC::copy('popin', $icA, $icTest, false);
+    check('menu ⋯ : copie vers un autre projet (ajoutée désactivée), puis remplacement (contenu mis à jour, statut et ordre gardés)',
+        $icT['replaced'] === false && $icT['name'] === 'Copie e2e' && $icR['replaced'] === true && $icR['id'] === $icT['id']
+        && $icTRow['html'] === '<p>Version 2</p>' && (int) $icTRow['active'] === 1 && (int) $icTRow['position'] === 9 && (int) $icTRow['project_id'] === $icTest
+        && $icAdd['name'] === 'Copie e2e (copie)' && !$icAdd['replaced']);
+    $icL = DeepFind\Db::insert('product_labels', ['project_id' => $icPid, 'lang' => 'fr', 'name' => 'Libellé copie', 'text' => 'Promo', 'css' => 'color:red', 'position' => 'br',
+        'priority' => 3, 'match_all' => 1, 'conditions' => '[]', 'created_at' => $icNow, 'updated_at' => $icNow]);
+    $icLc = $IC::copy('label', $icL, $icTest);
+    $icLRow = DeepFind\Db::one('SELECT * FROM product_labels WHERE id = ?', [$icLc['id']]);
+    $icB = DeepFind\Db::insert('banners', ['project_id' => $icPid, 'lang' => 'fr', 'name' => 'Bannière copie', 'is_default' => 1, 'terms' => '[]', 'html' => '', 'created_at' => $icNow, 'updated_at' => $icNow]);
+    $icBRow = DeepFind\Db::one('SELECT * FROM banners WHERE id = ?', [$IC::copy('banner', $icB, $icTest)['id']]);
+    check('menu ⋯ : libellé (emplacement sur l\'image gardé) et bannière de recherche (jamais « par défaut ») copiés ; élément d\'un autre projet ou type inconnu refusés',
+        $icLRow['position'] === 'br' && (int) $icLRow['project_id'] === $icTest && $icLRow['css'] === 'color:red' && (int) $icLRow['active'] === 0
+        && (int) $icBRow['is_default'] === 0 && (int) $icBRow['project_id'] === $icTest
+        && $IC::copy('popin', $icT['id'], $icPid) === null && $IC::copy('inconnu', $icA, $icTest) === null && $IC::copy('popin', $icA, 987654) === null);
+    foreach (['popins', 'product_labels', 'banners'] as $t0) {
+        DeepFind\Db::exec("DELETE FROM `$t0` WHERE name LIKE 'Copie e2e%' OR name LIKE 'Libellé copie%' OR name LIKE 'Bannière copie%'");
+    }
+
     // ------------------------------------------------ Carrousels de produits (Recommandations › Carrousels)
     $CA = DeepFind\Rules\Carousels::class;
     foreach (['carousels', 'carousel_stats', 'carousel_product_stats'] as $t0) {

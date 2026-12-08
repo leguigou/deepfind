@@ -97,6 +97,8 @@ final class App
         'POST /admin/labels/reorder' => [LabelsController::class, 'reorder'],
         'POST /admin/labels/settings' => [LabelsController::class, 'settings'],
         'POST /admin/labels/delete' => [LabelsController::class, 'delete'],
+        'POST /admin/items/duplicate' => [ItemsController::class, 'duplicate'],
+        'POST /admin/items/copy' => [ItemsController::class, 'copy'],
         'GET /admin/popins' => [PopinsController::class, 'index'],
         'GET /admin/popins/edit' => [PopinsController::class, 'edit'],
         'POST /admin/popins/save' => [PopinsController::class, 'save'],

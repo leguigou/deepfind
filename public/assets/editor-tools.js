@@ -591,6 +591,11 @@
     var pSize = el('select');
     [['s100', 'Très grande'], ['', 'Grande'], ['s70', 'Moyenne'], ['s50', 'Petite']].forEach(function (o) { var op = el('option', '', o[1]); op.value = o[0]; pSize.appendChild(op); });
     var sizeField = field('Taille', pSize);
+    // taille sur mobile (écran de 640 px ou moins, colonnes empilées) : hauteur de la colonne et des images
+    var pMob = el('select');
+    [['ml', 'Grande'], ['', 'Moyenne'], ['ms', 'Petite']].forEach(function (o) { var op = el('option', '', o[1]); op.value = o[0]; pMob.appendChild(op); });
+    pMob.setAttribute('data-wy-mobile', '');
+    var mobField = field('Taille sur mobile', pMob, 'Colonnes empilées : image au-dessus des textes. Voir « Aperçu ordinateur / mobile ».');
     var posGrid = el('div', 'wy-pos');
     posGrid.setAttribute('role', 'group');
     posGrid.setAttribute('aria-label', 'Position de l\'image');
@@ -613,6 +618,7 @@
     mediaOpts.appendChild(field('Cadrage', pFit));
     mediaOpts.appendChild(sizeField);
     mediaOpts.appendChild(posField);
+    mediaOpts.appendChild(mobField);
     fields.appendChild(mediaOpts);
     var mediaBefore = null; // état d'origine (Annuler)
     var mediaPick = null; // image cliquée dans la colonne de gauche (null : fond cliqué)
@@ -621,7 +627,8 @@
       var cls = m.className;
       var pos = (cls.match(/\bdf-pp2-p-([lcr][tmb])\b/) || [])[1] || '';
       var size = (cls.match(/\bdf-pp2-(s100|s70|s50)\b/) || [])[1] || '';
-      return { fit: /\bdf-pp2-free\b/.test(cls) ? 'free' : (/\bdf-pp2-fit\b/.test(cls) ? 'fit' : ''), size: size, pos: pos };
+      var mob = (cls.match(/\bdf-pp2-(ml|ms)\b/) || [])[1] || '';
+      return { fit: /\bdf-pp2-free\b/.test(cls) ? 'free' : (/\bdf-pp2-fit\b/.test(cls) ? 'fit' : ''), size: size, pos: pos, mob: mob };
     }
     function setMedia(change) {
       if (popMode !== 'media' || !target) { return; }
@@ -637,6 +644,7 @@
         target.className = target.className.replace(/\s*\bdf-pp2-(fit|free|s100|s70|s50|p-[lcr][tmb])\b/g, '')
           + (st.fit ? ' df-pp2-fit' : '') + (st.fit && st.size ? ' df-pp2-' + st.size : '') + (st.pos ? ' df-pp2-p-' + st.pos : '');
       }
+      target.className = target.className.replace(/\s*\bdf-pp2-(ml|ms)\b/g, '') + (st.mob ? ' df-pp2-' + st.mob : '');
       placeFrame();
       showMedia();
       sync();
@@ -645,6 +653,7 @@
       var st = mediaState(target);
       pFit.value = st.fit;
       pSize.value = st.size;
+      pMob.value = st.mob;
       var several = target.querySelectorAll('img').length > 1;
       Array.prototype.forEach.call(pFit.options, function (o) { o.disabled = several && o.value !== 'free'; });
       sizeField.hidden = st.fit !== 'fit';
@@ -655,6 +664,7 @@
     }
     pFit.addEventListener('change', function () { setMedia({ fit: pFit.value }); });
     pSize.addEventListener('change', function () { setMedia({ size: pSize.value }); });
+    pMob.addEventListener('change', function () { setMedia({ mob: pMob.value }); });
     var body = el('div', 'wy-pop-body');
     body.appendChild(pThumb); body.appendChild(fields);
     var actions = el('div', 'wy-pop-actions');
@@ -931,7 +941,7 @@
       h.title = 'Redimensionner (proportions gardées)';
       frameBox.appendChild(h);
     });
-    var delBtn = el('button', 'wy-img-del', '×');
+    var delBtn = el('button', 'wy-img-del');
     delBtn.type = 'button';
     delBtn.title = 'Supprimer cette image';
     delBtn.setAttribute('aria-label', 'Supprimer cette image');

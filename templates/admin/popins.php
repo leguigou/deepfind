@@ -62,11 +62,8 @@ $freq = static function (array $p): string {
       <td class="num"><?= $s['ctr'] === null ? '—' : fmt_n($s['ctr'], 1) . ' %' ?></td>
       <td class="num"><?= fmt_n($s['closes']) ?></td>
       <td class="num"><?= $s['reveals'] > 0 ? fmt_n($s['reveals']) : '—' ?></td>
-      <td class="actions">
-        <a class="btn btn-sm btn-light" href="<?= e(url('/admin/popins/edit', ['id' => $p['id']])) ?>">Modifier</a>
-        <form method="post" action="<?= e(url('/admin/popins/delete')) ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $p['id'] ?>">
-          <button class="btn btn-sm btn-danger" data-confirm="Supprimer la popin « <?= e($p['name']) ?> » et ses statistiques ?">Supprimer</button></form>
-      </td>
+      <td class="actions"><?php $rm = ['type' => 'popin', 'id' => $p['id'], 'name' => $p['name'], 'edit' => url('/admin/popins/edit', ['id' => $p['id']]),
+        'delete' => url('/admin/popins/delete'), 'confirm' => 'Supprimer la popin « ' . $p['name'] . ' » et ses statistiques ?']; include __DIR__ . '/_row_menu.php'; ?></td>
     </tr>
   <?php endforeach; ?>
   <?php if (!$list): ?><tr><td colspan="12" class="muted">Aucune popin. Exemple : « Soldes d'hiver » sur la page d'accueil et les pages dont l'adresse contient <code>/nautisme/</code>, après 5 secondes, une fois par visite.</td></tr><?php endif; ?>
@@ -75,4 +72,5 @@ $freq = static function (array $p): string {
 </div>
 <p class="muted small">Une modification est visible sur le site d'ici quelques minutes (configuration gardée en cache par les navigateurs). Pour tester : le favori « Tester DeepFind »
   (Paramètres › Intégration) affiche les popins à chaque page, sans les compter ni mémoriser leur fermeture.</p>
+<?php $copyType = 'popin'; include __DIR__ . '/_copy_dialog.php'; ?>
 <script src="<?= e(asset('/assets/page-rules.js')) ?>"></script>

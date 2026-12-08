@@ -1108,9 +1108,11 @@ kbd { display: inline-block; padding: 1px 6px; border: 1px solid var(--border); 
 .wy-b { font-weight: 800; } .wy-i { font-style: italic; font-family: Georgia, serif; } .wy-u { text-decoration: underline; }
 .wy-block { width: auto; margin: 0; padding: 6px 8px; height: 34px; }
 .wy-sep { width: 1px; height: 22px; margin: 0 4px; background: var(--border); }
-.wy-bar .wy-color { margin: 0; font-weight: 400; }
+/* .form label (bloc) ne doit pas écraser la grille qui centre le « A » comme les autres boutons */
+.wy-bar .wy-color { display: inline-grid; margin: 0; font-weight: 400; }
 .wy-color { position: relative; display: inline-grid; place-items: center; width: 34px; height: 34px; border: 1px solid transparent; border-radius: 8px; cursor: pointer; }
-.wy-color-a { font-weight: 800; line-height: 1; padding-bottom: 1px; border-bottom: 4px solid; }
+/* lettre centrée comme G, I, S : le trait de couleur (3 px + 2 px d'écart) est compensé au-dessus */
+.wy-color-a { display: block; box-sizing: content-box; font-size: 13.5px; font-weight: 800; line-height: 1; padding: 5px 2px 2px; border-bottom: 3px solid; }
 .wy-color input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; opacity: 0; cursor: pointer; }
 .wy-pop { display: grid; gap: 12px; margin: 10px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface);
   box-shadow: 0 8px 24px rgba(15, 23, 42, .10); }
@@ -1172,8 +1174,12 @@ kbd { display: inline-block; padding: 1px 6px; border: 1px solid var(--border); 
 .wy-img-h { position: absolute; width: 14px; height: 14px; border: 2px solid #1069f9; border-radius: 3px; background: #fff; pointer-events: auto; touch-action: none; }
 .wy-img-h-nw { left: -2px; top: -2px; cursor: nwse-resize; } .wy-img-h-se { right: -2px; bottom: -2px; cursor: nwse-resize; }
 .wy-img-h-ne { right: -2px; top: -2px; cursor: nesw-resize; } .wy-img-h-sw { left: -2px; bottom: -2px; cursor: nesw-resize; }
-.wy-img-del { position: absolute; top: 6px; right: 22px; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 2px solid #fff; border-radius: 50%;
-  background: #e4003a; color: #fff; font: 700 18px/1 system-ui, sans-serif; cursor: pointer; pointer-events: auto; box-shadow: 0 2px 6px rgba(0, 0, 0, .35); }
+/* croix dessinée (deux traits) : centrée quelle que soit la police */
+.wy-img-del { position: absolute; top: 6px; right: 22px; box-sizing: border-box; width: 26px; height: 26px; min-width: 0; min-height: 0; margin: 0; padding: 0; border: 0;
+  border-radius: 50%; background: #e4003a; color: transparent; font-size: 0; line-height: 0; cursor: pointer; pointer-events: auto; box-shadow: 0 2px 6px rgba(0, 0, 0, .3); }
+.wy-img-del::before, .wy-img-del::after { content: ""; position: absolute; left: 50%; top: 50%; width: 12px; height: 2px; border-radius: 1px; background: #fff;
+  transform: translate(-50%, -50%) rotate(45deg); }
+.wy-img-del::after { transform: translate(-50%, -50%) rotate(-45deg); }
 .wy-img-del:hover { background: #b8002f; }
 .wy-img-del:focus-visible { outline: 2px solid #1069f9; outline-offset: 2px; }
 .wy-img-move { position: absolute; left: 50%; top: 6px; transform: translateX(-50%); display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
@@ -2160,3 +2166,19 @@ dialog.ci-modal { width: min(1040px, calc(100vw - 32px)); height: calc(100vh - 4
 .wy-tpl-save label { flex: 1 1 220px; margin: 0; }
 .wy-tpl-save input { width: 100%; }
 .pp-head-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Menu ⋯ des lignes de liste (popins, carrousels, bannières) : Modifier, Dupliquer, Copier vers un projet, Supprimer */
+.row-menu { position: relative; display: inline-block; }
+.row-menu > summary { list-style: none; display: inline-grid; place-items: center; width: 34px; height: 32px; border: 1px solid var(--border); border-radius: 8px;
+  background: var(--surface-2); color: var(--text); font-size: 20px; font-weight: 700; line-height: 1; letter-spacing: 1px; cursor: pointer; user-select: none; }
+.row-menu > summary::-webkit-details-marker { display: none; }
+.row-menu > summary:hover, .row-menu[open] > summary { border-color: var(--accent); }
+.row-menu-list { position: fixed; z-index: 50; display: flex; flex-direction: column; min-width: 220px; padding: 6px; border: 1px solid var(--border); border-radius: 12px;
+  background: var(--surface-solid); box-shadow: var(--shadow); text-align: left; }
+.row-menu-list form { display: contents; }
+.row-menu-list a, .row-menu-list button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 12px; border: 0; border-radius: 8px; background: transparent;
+  color: var(--text); font: inherit; font-size: 13.5px; font-weight: 600; text-align: left; text-decoration: none; white-space: nowrap; cursor: pointer; }
+.row-menu-list a:hover, .row-menu-list button:hover, .row-menu-list a:focus-visible, .row-menu-list button:focus-visible { background: var(--surface-2); outline: none; }
+.row-menu-list button[disabled] { opacity: .5; cursor: not-allowed; }
+.row-menu-list .row-menu-danger { color: var(--ko); }
+.row-menu-list svg { width: 16px; height: 16px; flex: none; }
