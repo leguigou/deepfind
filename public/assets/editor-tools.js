@@ -931,7 +931,7 @@
       h.title = 'Redimensionner (proportions gardées)';
       frameBox.appendChild(h);
     });
-    var delBtn = el('button', 'wy-img-del', '×');
+    var delBtn = el('button', 'wy-img-del');
     delBtn.type = 'button';
     delBtn.title = 'Supprimer cette image';
     delBtn.setAttribute('aria-label', 'Supprimer cette image');
