@@ -2214,6 +2214,11 @@ dialog.ci-modal { width: min(1040px, calc(100vw - 32px)); height: calc(100vh - 4
 /* Éditeur de popin : choix du produit (gabarits « Produit ») */
 .wy-pf-pop { max-width: 760px; }
 .wy-pf-pop .wy-pf-current { margin: -4px 0 0; }
+.wy-pf-zoom { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.wy-pf-zoom[hidden] { display: none; }
+.wy-pf-zoom .wy-field-label { margin-right: 4px; }
+.wy-pf-zoom [aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: #fff; }
+.wy-pf-zoom .small { flex-basis: 100%; }
 .wy-pf-list { display: grid; gap: 6px; max-height: 360px; overflow: auto; }
 .wy-pf-item { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; padding: 8px 10px; border: 1px solid var(--border);
   border-radius: 10px; background: var(--surface-2); color: var(--text); text-align: left; cursor: pointer; font: inherit; }

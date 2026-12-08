@@ -1500,6 +1500,17 @@ fs.mkdirSync(OUT, { recursive: true });
   check('choix du produit : panneau ouvert à l\'insertion (recherche active), produit choisi → référence et aperçu remplis', pkFocused && pkEd.sku === 'C4-PREDATOR' && /Predator/.test(pkEd.name)
     && /378,99/.test(pkEd.price) && /palme\.svg/.test(pkEd.img) && /c4-predator/.test(pkEd.href) && pkEd.closed, JSON.stringify([pkFirst, pkEd]));
   await page.screenshot({ path: OUT + '/pick-done.png' });
+  // zoom photo : clic sur la photo → panneau, bouton 160 %
+  await page.click('.wy-area img.df-pf-img');
+  await page.waitForSelector('.wy-pf-pop:not([hidden]) [data-pf-zoom="160"]');
+  await page.click('[data-pf-zoom="160"]');
+  const pkZoom = await page.evaluate(() => { const m = document.querySelector('.wy-area .df-pf-media'); const img = m.querySelector('img');
+    return { cls: m.className, pressed: document.querySelector('[data-pf-zoom="160"]').getAttribute('aria-pressed'), tr: getComputedStyle(img).transform,
+      html: document.querySelector('[data-f=html]').value.includes('df-pf-zoom-160') }; });
+  check('choix du produit : zoom photo 160 % (classe enregistrée, image agrandie, bouton actif)', /df-pf-zoom-160/.test(pkZoom.cls) && pkZoom.pressed === 'true' && /matrix\(1\.6/.test(pkZoom.tr) && pkZoom.html, JSON.stringify(pkZoom));
+  await page.screenshot({ path: OUT + '/pick-zoom.png' });
+  await page.keyboard.press('Escape');
+  check('choix du produit : Échap ferme le panneau (focus sur un bouton du panneau)', await page.evaluate(() => document.querySelector('.wy-pf-pop').hidden));
   // changer : clic sur la référence, SKU enfant
   await page.click('.wy-area .df-pf-sku');
   await page.waitForSelector('.wy-pf-pop:not([hidden])');
@@ -1512,7 +1523,7 @@ fs.mkdirSync(OUT, { recursive: true });
   await Promise.all([page.waitForNavigation(), page.click('.cr-foot button.btn:not(.lv-open)')]);
   const pkBody = (await page.textContent('body')).replace(/\s+/g, ' ');
   check('choix du produit : popin enregistrée sans avertissement, référence gardée', pkBody.includes('Popin « Popin choix produit » enregistrée') && !pkBody.includes('introuvable')
-    && (await page.inputValue('[data-f=html]')).includes('C4-PREDATOR-40-41'));
+    && (await page.inputValue('[data-f=html]')).includes('C4-PREDATOR-40-41') && (await page.inputValue('[data-f=html]')).includes('df-pf-zoom-160'));
   await page.goto(BASE + '/admin/popins');
   await menuClick('.row-menu-danger[data-confirm*="Popin choix produit"]');
   await Promise.all([page.waitForNavigation(), confirmModal()]);
