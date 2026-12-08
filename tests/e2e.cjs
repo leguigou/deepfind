@@ -1282,6 +1282,26 @@ fs.mkdirSync(OUT, { recursive: true });
   check('popins : image de gauche déplacée et redimensionnée à la souris (proportions gardées, placement libre en %)',
     /left: [\d.]+%; top: [\d.]+%; width: [\d.]+%/.test(freeStyle) && (await page.getAttribute('.wy-area .df-pp2-media', 'class')).includes('df-pp2-free')
     && r2.width < r1.width - 20 && Math.abs(r2.height / r2.width - r1.height / r1.width) < 0.02 && await page.isVisible('.wy-img-frame'), freeStyle + ' ' + JSON.stringify([r1, r2]));
+  // deuxième image ajoutée depuis le panneau, puis supprimée par le bouton rouge ; une troisième gardée
+  const addImg = async (src) => {
+    await page.evaluate(() => document.querySelector('.wy-area .df-pp2-media').scrollIntoView({ block: 'center' }));
+    await page.waitForTimeout(100);
+    const fb = await page.locator('.wy-area .df-pp2-media img').first().boundingBox();
+    await page.mouse.click(fb.x + fb.width / 4, fb.y + fb.height / 2);
+    await page.click('.wy-pop-actions .btn:has-text("Ajouter une autre image")');
+    await page.fill('[data-wy-url]', BASE + src);
+    await page.click('.wy-pop-actions .btn:not(.btn-light)');
+    await page.waitForTimeout(300);
+  };
+  await addImg('/assets/demo/masque.svg');
+  const nAfterAdd = await page.locator('.wy-area .df-pp2-media img').count();
+  await page.locator('.wy-img-del').scrollIntoViewIfNeeded();
+  await page.click('.wy-img-del');
+  const nAfterDel = await page.locator('.wy-area .df-pp2-media img').count();
+  await addImg('/assets/demo/tuba.svg');
+  const multiStyles = await page.locator('.wy-area .df-pp2-media img').evaluateAll((a) => a.map((i) => i.getAttribute('style') || ''));
+  check('popins : plusieurs images dans la colonne de gauche (ajout, suppression par le bouton rouge, placement libre pour chacune)',
+    nAfterAdd === 2 && nAfterDel === 1 && multiStyles.length === 2 && multiStyles.every((st) => /left: [\d.]+%; top: [\d.]+%; width: [\d.]+%/.test(st)), JSON.stringify([nAfterAdd, nAfterDel, multiStyles]));
   await page.click('.wy-area button[data-df-code]');
   check('popins : panneau du code promo (titre, code prérempli)', await page.textContent('.wy-pop-title') === 'Bouton « Afficher le code promo »'
     && await page.inputValue('[data-wy-url]') === 'CODE15');
@@ -1298,7 +1318,7 @@ fs.mkdirSync(OUT, { recursive: true });
   await page.click('.wy-pop-actions .btn:not(.btn-light)');
   const tplHtml = await page.inputValue('[data-f=html]');
   check('popins : modèle 2 colonnes inséré (image de gauche, code promo contrôlé)', /Code promo : 1 à 40/.test(badCode) && tplHtml.includes('class="df-pp2"')
-    && tplHtml.includes('data-df-search="palme"') && tplHtml.includes('df-pp2-free') && tplHtml.includes('data-df-code="T15"') && tplHtml.includes('alt="Robot de piscine"') && tplHtml.includes('/assets/demo/palme.svg'), tplHtml.slice(0, 300));
+    && tplHtml.includes('data-df-search="palme"') && tplHtml.includes('df-pp2-free') && tplHtml.includes('/assets/demo/tuba.svg') && !tplHtml.includes('masque.svg') && tplHtml.includes('data-df-code="T15"') && tplHtml.includes('alt="Robot de piscine"') && tplHtml.includes('/assets/demo/palme.svg'), tplHtml.slice(0, 300));
   await page.screenshot({ path: OUT + '/popin-modele.png', fullPage: true });
   await Promise.all([page.waitForNavigation(), page.click('.cr-foot button.btn:not(.lv-open)')]);
   check('popins : popin HTML enregistrée (déclencheur, code promo gardés)', (await page.textContent('body')).includes('Popin « Popin sortie e2e » enregistrée')

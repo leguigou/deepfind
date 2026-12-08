@@ -1172,6 +1172,10 @@ kbd { display: inline-block; padding: 1px 6px; border: 1px solid var(--border); 
 .wy-img-h { position: absolute; width: 14px; height: 14px; border: 2px solid #1069f9; border-radius: 3px; background: #fff; pointer-events: auto; touch-action: none; }
 .wy-img-h-nw { left: -2px; top: -2px; cursor: nwse-resize; } .wy-img-h-se { right: -2px; bottom: -2px; cursor: nwse-resize; }
 .wy-img-h-ne { right: -2px; top: -2px; cursor: nesw-resize; } .wy-img-h-sw { left: -2px; bottom: -2px; cursor: nesw-resize; }
+.wy-img-del { position: absolute; top: 6px; right: 22px; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 2px solid #fff; border-radius: 50%;
+  background: #e4003a; color: #fff; font: 700 18px/1 system-ui, sans-serif; cursor: pointer; pointer-events: auto; box-shadow: 0 2px 6px rgba(0, 0, 0, .35); }
+.wy-img-del:hover { background: #b8002f; }
+.wy-img-del:focus-visible { outline: 2px solid #1069f9; outline-offset: 2px; }
 .wy-img-move { position: absolute; left: 50%; top: 6px; transform: translateX(-50%); display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
   background: #1069f9; color: #fff; font-size: 15px; line-height: 1; cursor: move; pointer-events: auto; touch-action: none; box-shadow: 0 2px 6px rgba(0, 0, 0, .3); }
 

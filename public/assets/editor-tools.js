@@ -501,6 +501,8 @@
     mediaOpts.appendChild(posField);
     fields.appendChild(mediaOpts);
     var mediaBefore = null; // état d'origine (Annuler)
+    var mediaPick = null; // image cliquée dans la colonne de gauche (null : fond cliqué)
+    var mediaEdit = null; // image modifiée par le panneau ouvert (null : ajout)
     function mediaState(m) {
       var cls = m.className;
       var pos = (cls.match(/\bdf-pp2-p-([lcr][tmb])\b/) || [])[1] || '';
@@ -511,13 +513,13 @@
       if (popMode !== 'media' || !target) { return; }
       var st = mediaState(target);
       Object.keys(change).forEach(function (k) { st[k] = change[k]; });
-      var img0 = target.querySelector('img');
+      var imgs = Array.prototype.slice.call(target.querySelectorAll('img'));
       if (st.fit === 'free') {
         // placement libre choisi dans la liste : image entière au centre, 70 % de la largeur (à ajuster à la souris)
-        if (img0 && !img0.style.width) { freeFrom(img0, target, null); }
+        imgs.forEach(function (im) { if (!im.style.width) { freeFrom(im, target, null); } });
         target.className = target.className.replace(/\s*\bdf-pp2-(fit|free|s100|s70|s50|p-[lcr][tmb])\b/g, '') + ' df-pp2-free';
       } else {
-        if (img0) { ['left', 'top', 'width'].forEach(function (k) { img0.style.removeProperty(k); }); if (!img0.getAttribute('style')) { img0.removeAttribute('style'); } }
+        imgs.forEach(function (im) { ['left', 'top', 'width'].forEach(function (k) { im.style.removeProperty(k); }); if (!im.getAttribute('style')) { im.removeAttribute('style'); } });
         target.className = target.className.replace(/\s*\bdf-pp2-(fit|free|s100|s70|s50|p-[lcr][tmb])\b/g, '')
           + (st.fit ? ' df-pp2-fit' : '') + (st.fit && st.size ? ' df-pp2-' + st.size : '') + (st.pos ? ' df-pp2-p-' + st.pos : '');
       }
@@ -529,6 +531,8 @@
       var st = mediaState(target);
       pFit.value = st.fit;
       pSize.value = st.size;
+      var several = target.querySelectorAll('img').length > 1;
+      Array.prototype.forEach.call(pFit.options, function (o) { o.disabled = several && o.value !== 'free'; });
       sizeField.hidden = st.fit !== 'fit';
       posField.hidden = st.fit === 'free';
       // sans réglage : centrée (recadrée) ou en haut au centre (image entière)
@@ -540,7 +544,8 @@
     var body = el('div', 'wy-pop-body');
     body.appendChild(pThumb); body.appendChild(fields);
     var actions = el('div', 'wy-pop-actions');
-    [pFile, pRemove, el('span', 'wy-pop-gap'), pCancel, pOk].forEach(function (n) { actions.appendChild(n); });
+    var pAdd = el('button', 'btn btn-sm btn-light', '+ Ajouter une autre image'); pAdd.type = 'button';
+    [pFile, pRemove, pAdd, el('span', 'wy-pop-gap'), pCancel, pOk].forEach(function (n) { actions.appendChild(n); });
     [popHead, body, pMsg, actions].forEach(function (n) { pop.appendChild(n); });
     pop.setAttribute('role', 'group');
     pop.setAttribute('aria-labelledby', 'wy-pop-title-' + (window.__wyCount = (window.__wyCount || 0) + 1));
@@ -562,7 +567,11 @@
       var link = mode === 'link' ? currentLink() : (mode === 'button' && el0 ? el0 : null);
       var selected = !el0 && saved ? saved.toString() : '';
       var isImg = mode === 'image' || mode === 'media';
-      var mediaImg = mode === 'media' && el0 ? el0.querySelector('img') : null;
+      // colonne de gauche : image cliquée (modifiée) ou aucune (fond cliqué : ajout d'une image, ou première image)
+      var mediaImg = mode === 'media' && el0 && mediaPick && el0.contains(mediaPick) ? mediaPick : null;
+      var mediaCount = mode === 'media' && el0 ? el0.querySelectorAll('img').length : 0;
+      mediaEdit = mediaImg;
+      pAdd.hidden = !(mode === 'media' && mediaImg);
       pUrl.type = mode === 'code' ? 'text' : 'url';
       pUrl.value = link ? link.getAttribute('href') || '' : (mode === 'image' && el0 ? el0.getAttribute('src') || '' : (mediaImg ? mediaImg.getAttribute('src') || '' : (mode === 'code' && el0 ? el0.getAttribute('data-df-code') || '' : '')));
       pUrl.placeholder = isImg ? 'https://… (ou téléversez l\'image)' : (mode === 'code' ? 'ex. ETE15' : 'https://www.example.com/…');
@@ -583,15 +592,15 @@
       if (mode === 'button' && el0 && el0.getAttribute('href') === '#') { pUrl.value = ''; }
       pThumb.hidden = !isImg;
       pRemove.hidden = !(el0 && mode !== 'media') && !mediaImg && !(mode === 'link' && link);
-      pOk.textContent = el0 || link ? 'Appliquer' : 'Insérer';
-      popTitle.textContent = TITLES[mode];
+      pOk.textContent = mode === 'media' ? (mediaImg ? 'Appliquer' : (mediaCount ? 'Ajouter' : 'Insérer')) : (el0 || link ? 'Appliquer' : 'Insérer');
+      popTitle.textContent = mode === 'media' && !mediaImg && mediaCount ? 'Ajouter une image dans la colonne de gauche' : TITLES[mode];
       pMsg.className = 'wy-msg muted';
       pMsg.textContent = mode === 'code' ? 'Le visiteur clique sur le bouton : le code s\'affiche à sa place et est copié. Chaque clic est compté (« Codes affichés »), la popin reste ouverte.'
         : (mode === 'media' ? 'Remplir la colonne : choisissez la partie de l\'image gardée visible. Image entière (ex. produit détouré) : choisissez sa taille et sa place. Le résultat s\'affiche aussitôt dans l\'éditeur.' : '');
       body.classList.toggle('has-thumb', isImg);
       syncAction();
       mediaOpts.hidden = mode !== 'media';
-      mediaBefore = mode === 'media' && el0 ? { cls: el0.className, img: el0.querySelector('img'), style: (el0.querySelector('img') || { getAttribute: function () { return null; } }).getAttribute('style') } : null;
+      mediaBefore = mode === 'media' && el0 ? { cls: el0.className, imgs: Array.prototype.map.call(el0.querySelectorAll('img'), function (im) { return [im, im.getAttribute('style')]; }) } : null;
       if (mode === 'media' && el0) { showMedia(); }
       showThumb();
       pop.hidden = false;
@@ -601,7 +610,7 @@
       // Annuler : cadrage, taille et position remis comme avant
       if (popMode === 'media' && target && mediaBefore !== null) {
         target.className = mediaBefore.cls;
-        if (mediaBefore.img) { if (mediaBefore.style === null) { mediaBefore.img.removeAttribute('style'); } else { mediaBefore.img.setAttribute('style', mediaBefore.style); } }
+        mediaBefore.imgs.forEach(function (x) { if (x[1] === null) { x[0].removeAttribute('style'); } else { x[0].setAttribute('style', x[1]); } });
         sync();
         setTimeout(placeFrame, 0);
       }
@@ -663,10 +672,24 @@
         if (!url && popMode === 'media') { done(); return; } // fond de couleur seul : réglages gardés
         if (!url) { error('Indiquez l\'adresse de l\'image ou téléversez-la.', pThumb); return; }
         if (popMode === 'media') {
-          var img = target.querySelector('img');
-          if (!img) { img = el('img'); target.insertBefore(img, target.firstChild); }
+          if (mediaEdit) { mediaEdit.setAttribute('src', url); mediaEdit.setAttribute('alt', text); done(); return; }
+          var others = Array.prototype.slice.call(target.querySelectorAll('img'));
+          var img = el('img');
           img.setAttribute('src', url);
           img.setAttribute('alt', text);
+          // nouvelle image juste avant les textes (les textes restent au-dessus)
+          var over = target.querySelector('.df-pp2-over');
+          target.insertBefore(img, over && over.parentNode === target ? over : null);
+          if (others.length) {
+            // plusieurs images : placement libre pour toutes (les existantes gardent leur place actuelle), la nouvelle au centre
+            var rects = others.map(function (im) { return im.style.width && target.classList.contains('df-pp2-free') ? null : imgRect(im, target); });
+            target.className = target.className.replace(/\s*\bdf-pp2-(fit|free|s100|s70|s50|p-[lcr][tmb])\b/g, '') + ' df-pp2-free';
+            others.forEach(function (im, i) { if (rects[i]) { freeFrom(im, target, rects[i]); } });
+            var col = target; // le panneau se ferme (target remis à null) avant le chargement de l'image
+            var place = function () { if (col.contains(img)) { freeFrom(img, col, null); sync(); selectImg(img); } };
+            place();
+            img.addEventListener('load', place, { once: true });
+          }
           done();
           return;
         }
@@ -677,11 +700,20 @@
       popMode = '';
       target = null;
     }
+    // colonne de gauche : passer de la modification d'une image à l'ajout d'une nouvelle
+    pAdd.addEventListener('click', function () {
+      var m = target;
+      if (popMode !== 'media' || !m) { return; }
+      pop.hidden = true; popMode = ''; target = null;
+      mediaPick = null;
+      selectImg(null);
+      openPop('media', m);
+    });
     pOk.addEventListener('click', applyPop);
     pCancel.addEventListener('click', closePop);
     popClose.addEventListener('click', closePop);
     pRemove.addEventListener('click', function () {
-      if (popMode === 'media') { var im = target && target.querySelector('img'); if (im) { im.remove(); } }
+      if (popMode === 'media') { if (mediaEdit) { mediaEdit.remove(); } selectImg(null); }
       else if (popMode === 'link' && !target) { pUrl.value = ''; applyPop(); return; }
       else if (target) {
         // bouton de code : son encadré du modèle part avec lui
@@ -755,7 +787,8 @@
       var media = t0.closest('.df-pp2-media');
       if (media && (t0 === media || t0.tagName === 'IMG' || t0.classList.contains('df-pp2-over'))) {
         if (dragged) { dragged = false; return; } // fin d'un déplacement à la souris : pas de panneau
-        selectImg(media.querySelector('img'));
+        mediaPick = t0.tagName === 'IMG' ? t0 : null;
+        selectImg(mediaPick);
         openPop('media', media);
         setTimeout(placeFrame, 0);
         return;
@@ -783,6 +816,11 @@
       h.title = 'Redimensionner (proportions gardées)';
       frameBox.appendChild(h);
     });
+    var delBtn = el('button', 'wy-img-del', '×');
+    delBtn.type = 'button';
+    delBtn.title = 'Supprimer cette image';
+    delBtn.setAttribute('aria-label', 'Supprimer cette image');
+    frameBox.appendChild(delBtn);
     host.appendChild(frameBox);
     function selectImg(img) { selImg = forPopin && img && img.closest('.df-pp2-media') ? img : null; placeFrame(); }
     function placeFrame() {
@@ -872,6 +910,16 @@
       // l'image ne se déplace pas dans le texte (glisser-déposer du navigateur)
       area.addEventListener('dragstart', function (ev) { if (ev.target.closest && ev.target.closest('.df-pp2-media')) { ev.preventDefault(); } });
       moveGrip.addEventListener('pointerdown', function (ev) { startGesture(ev, 'move'); });
+      delBtn.addEventListener('pointerdown', function (ev) { ev.stopPropagation(); });
+      delBtn.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        if (!selImg) { return; }
+        var gone = selImg;
+        if (popMode === 'media' && mediaEdit === gone) { pop.hidden = true; popMode = ''; target = null; mediaEdit = null; }
+        gone.remove();
+        selectImg(null);
+        sync();
+      });
       frameBox.querySelectorAll('[data-h]').forEach(function (h) { h.addEventListener('pointerdown', function (ev) { startGesture(ev, h.getAttribute('data-h')); }); });
       [area, moveGrip, frameBox].forEach(function (n) { n.addEventListener('pointermove', moveGesture); n.addEventListener('pointerup', endGesture); n.addEventListener('pointercancel', endGesture); });
       document.addEventListener('pointerup', endGesture);

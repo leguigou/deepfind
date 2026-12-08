@@ -473,9 +473,11 @@ html.df-lock { overflow: hidden; }
   .df-pp2-media { min-height: 170px; }
   .df-pp2-media.df-pp2-fit img { max-height: 150px; }
   /* mobile : placement libre remplacé par l'image entière centrée au-dessus des textes (la colonne n'a plus les mêmes proportions) */
-  .df-pp2-media.df-pp2-free { justify-content: space-between; padding-top: 16px; }
-  .df-pp2-media.df-pp2-free img { position: static; left: auto !important; top: auto !important; width: auto !important; max-width: 70%; max-height: 150px;
-    align-self: center; margin: 8px auto 0; }
+  /* plusieurs images : côte à côte, centrées (plus petites) */
+  .df-pp2-media.df-pp2-free { flex-flow: row wrap; justify-content: center; align-content: space-between; align-items: center; gap: 8px 12px; padding-top: 16px; }
+  .df-pp2-media.df-pp2-free > .df-pp2-over { flex: 0 0 100%; }
+  .df-pp2-media.df-pp2-free img { position: static; left: auto !important; top: auto !important; width: auto !important; max-width: 70%; max-height: 150px; margin: 0; }
+  .df-pp2-media.df-pp2-free img:not(:only-of-type) { max-width: 42%; max-height: 100px; }
   .df-pp2-fit.df-pp2-s70 img { max-height: 120px; }
   .df-pp2-fit.df-pp2-s50 img { max-height: 90px; }
   .df-pp2 .df-pp2-over { padding: 20px 18px 16px; }
