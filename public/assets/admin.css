@@ -2255,3 +2255,10 @@ dialog.ci-modal { width: min(1040px, calc(100vw - 32px)); height: calc(100vh - 4
 .ff-form select { width: auto; flex: 0 1 auto; max-width: 260px; }
 .ff-summary a { display: inline-flex; align-items: center; gap: 4px; }
 .ffh-head th { text-transform: none; letter-spacing: normal; font-size: 14px; color: var(--text); }
+.ffh-presence { margin: 0 0 16px; }
+.ffh-strip { display: flex; flex-wrap: wrap; gap: 3px; margin: 0 0 12px; }
+.ffh-dot { width: 14px; height: 14px; border-radius: 3px; background: var(--surface-2); }
+.ffh-dot.ffh-in { background: var(--ok); }
+.ffh-dot.ffh-out, .ffh-dot.ffh-absent, .ffh-dot.ffh-deleted { background: var(--ko); }
+.ffh-dot.ffh-unread { background: var(--warn); }
+.ffh-list { margin-top: 4px; font-weight: 400; color: var(--text); }

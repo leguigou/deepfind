@@ -400,6 +400,9 @@ $fh2 = $fhRaw->invoke(null, $fhTmp . '-2.xml', $fhMapper, 'NU-1-B', microtime(tr
 $fhNo = $fhRaw->invoke(null, $fhTmp . '-2.xml', $fhMapper, 'NU-1-C', microtime(true) + 30);
 $fhP = $fhRaw->invoke(null, $fhTmp . '-2.xml', $fhMapper, 'NU-1', microtime(true) + 30);
 $fhDiff = DeepFind\Import\FeedHistory::diff($fh1['leaves'], $fh2['leaves'], false);
+file_put_contents($fhTmp . '-3.xml', '<?xml version="1.0" encoding="UTF-8"?><products><product><sku>NT-1</sku><price>5</price><skus_enfants><![CDATA[NT-1-XS_M,NT-1-M_L]]></skus_enfants></product></products>');
+$fhL = $fhRaw->invoke(null, $fhTmp . '-3.xml', $fhMapper, 'nt-1-m_l', microtime(true) + 30);
+@unlink($fhTmp . '-3.xml');
 @unlink($fhTmp . '-1.xml');
 @unlink($fhTmp . '-2.xml');
 check('historique produit : champs du flux comparés (prix, attribut dispo_produit), seule la déclinaison cherchée suivie',
@@ -409,6 +412,7 @@ check('historique produit : champs du flux comparés (prix, attribut dispo_produ
     && $fhNo['state'] === 'absent' && $fhP['state'] === 'found' && $fhP['variant'] === '' && isset($fhP['leaves']['variants/variant[1]/price'], $fhP['leaves']['variants/variant[2]/stock'])
     && DeepFind\Import\FeedHistory::diff(['a' => '1', 'b' => '2'], ['a' => '3'], true) === [['a', '1', '3']]
     && DeepFind\Import\FeedHistory::diff(['a' => '1', 'b' => '2'], ['a' => '1'], false) === [['b', '2', null]]
+    && $fhL['state'] === 'found' && $fhL['list'] === 'skus_enfants' && $fhL['parent'] === 'NT-1' && $fhL['variant'] === '' && ($fhL['leaves']['price'] ?? '') === '5'
     && DeepFind\Import\FeedHistory::diff(['x' => '1'], ['x' => '1', 'at[code=d]' => 'oui', 'at[code=d]/@label' => 'Dispo'], false) === [['at[code=d]', null, 'oui']],
     json_encode([$fh1, $fhDiff, $fhP['variant'] ?? null]));
 check('cache du flux réutilisé seulement pour la même adresse', DeepFind\Import\FeedFetcher::cacheMatches($fsSrc, 'full')

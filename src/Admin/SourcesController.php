@@ -424,7 +424,8 @@ final class SourcesController
             fwrite($out, "\xEF\xBB\xBF");
             $cell = static fn (?string $v): string => $v === null ? '' : (preg_match('/^[=+@\t\r]|^-[^0-9]/', $v) ? "'" . $v : $v); // pas de formule dans le tableur
             fputcsv($out, ['Date', 'Import', 'Type', 'Événement', 'Champ du flux', 'Champ DeepFind', 'Avant', 'Après'], ';', '"', '');
-            $kinds = ['initial' => 'premier fichier lu', 'changed' => 'modifié', 'absent' => 'absent du flux complet', 'back' => 'de retour dans le flux', 'deleted' => 'suppression demandée par le delta'];
+            $kinds = ['initial' => 'premier fichier lu', 'changed' => 'modifié', 'absent' => 'absent du flux complet', 'back' => 'de retour dans le flux', 'deleted' => 'suppression demandée par le delta',
+                'child_out' => 'retiré de la liste des SKU enfants', 'child_in' => 'ajouté à la liste des SKU enfants'];
             foreach ($hist['events'] as $ev) {
                 $base = [date('d/m/Y H:i', (int) strtotime($ev['date'])), '#' . $ev['run'], $ev['type'] === 'full' ? 'complet' : 'delta', $kinds[$ev['kind']] ?? $ev['kind']];
                 if ($ev['changes'] === []) {

@@ -10,10 +10,37 @@ $kinds = [
     'absent' => ['badge-ko', 'absent du flux complet'],
     'back' => ['badge-ok', 'de retour dans le flux'],
     'deleted' => ['badge-ko', 'suppression demandée par le delta'],
+    'child_out' => ['badge-ko', 'retiré de la liste des SKU enfants'],
+    'child_in' => ['badge-ok', 'ajouté à la liste des SKU enfants'],
 ];
+// présence de la référence dans chaque fichier lu
+$presenceTxt = [
+    'in' => ['badge-ok', 'dans la liste'],
+    'out' => ['badge-ko', 'pas dans la liste (parent présent)'],
+    'absent' => ['badge-ko', 'produit absent du fichier'],
+    'skip' => ['badge-info', 'non concerné par ce delta'],
+    'deleted' => ['badge-ko', 'suppression demandée'],
+    'unread' => ['badge-warn', 'fichier non lu (temps dépassé)'],
+];
+if (($hist['parent'] ?? '') === '') {
+    $presenceTxt['in'][1] = 'présent dans le fichier';
+}
 $label = static function (string $p) use ($hist): string {
     $f = $hist['labels'][FeedHistory::plainPath($p)] ?? '';
     return '<code>' . e($p) . '</code>' . ($f !== '' && $f !== FeedHistory::plainPath($p) ? ' <span class="muted small">→ ' . e($f) . '</span>' : '');
+};
+// liste de références (« A,B,C ») modifiée : éléments retirés et ajoutés, plus lisibles que la liste entière
+$listDiff = static function (?string $a, ?string $b): string {
+    $split = static fn (?string $v): array => $v === null ? [] : array_values(array_filter(array_map('trim', preg_split('/[,;|]+/u', $v) ?: []), 'strlen'));
+    $la = $split($a);
+    $lb = $split($b);
+    if (max(count($la), count($lb)) < 2) {
+        return '';
+    }
+    $out = array_diff($la, $lb);
+    $in = array_diff($lb, $la);
+    return ($out ? '<div class="small ffh-list"><span class="diff-minus">retiré :</span> ' . e(implode(', ', $out)) . '</div>' : '')
+        . ($in ? '<div class="small ffh-list"><span class="diff-plus">ajouté :</span> ' . e(implode(', ', $in)) . '</div>' : '');
 };
 $val = static fn (?string $v): string => $v === null ? '<span class="muted">(absent)</span>' : ($v === '' ? '<span class="muted">(vide)</span>' : e($v));
 // champs modifiés le plus souvent (raccourcis du filtre)
@@ -65,6 +92,9 @@ $params = ['q' => $q, 'source' => $source['id'] ?? 0, 'depth' => $depth];
         <strong><?= $nChanges ?></strong> modification(s) de champ<?= count(array_filter($hist['events'], static fn ($ev) => in_array($ev['kind'], ['absent', 'back', 'deleted'], true))) ? ', avec des absences du flux' : '' ?>,
         sur <?= count($hist['runs']) - $hist['unread'] ?> import(s) lus<?php if ($hist['first'] && $hist['last']): ?> (du <?= e($fmt($hist['first']['date'])) ?> au <?= e($fmt($hist['last']['date'])) ?>)<?php endif; ?>.
         <?php if ($hist['quiet'] > 0): ?><span class="muted"><?= $hist['quiet'] ?> import(s) sans changement pour ce produit (ou delta qui ne le contenait pas).</span><?php endif; ?></p>
+      <?php if (($hist['parent'] ?? '') !== ''): ?><p class="small ff-note"><strong><?= e($q) ?></strong> n'a pas de fiche à lui dans le flux : c'est un <strong>SKU enfant</strong> écrit dans la liste
+        <code><?= e($hist['list']) ?></code> du produit parent <strong><?= e($hist['parent']) ?></strong>. L'historique suit donc le <strong>produit parent</strong> (prix, dispo… communs à ses déclinaisons)
+        et indique à chaque import si <?= e($q) ?> est dans la liste (« Présence dans les fichiers » ci-dessous).</p><?php endif; ?>
       <?php if ($hist['variant'] !== ''): ?><p class="small ff-note">Référence d'une <strong>déclinaison</strong> : seule cette déclinaison est suivie, avec les champs du produit parent ; les autres déclinaisons sont ignorées.</p><?php endif; ?>
       <?php if ($hist['mapped']): ?><p class="small ff-note">La référence n'est pas écrite telle quelle dans le flux : le produit a été retrouvé grâce au mapping (préfixe, liste de SKU enfants…).</p><?php endif; ?>
     <?php endif; ?>
@@ -98,12 +128,13 @@ $params = ['q' => $q, 'source' => $source['id'] ?? 0, 'depth' => $depth];
                 <span class="muted small"><?= $ev['type'] === 'full' ? 'complet' : 'delta' ?></span>
                 <span class="badge <?= $cls ?>"><?= e($txt) ?></span>
                 <?php if ($ev['changes'] !== []): ?><span class="muted small"><?= count($ev['changes']) ?> champ(s)</span><?php endif; ?>
+                <?php if ($ev['kind'] === 'initial' && ($hist['parent'] ?? '') !== ''): ?><span class="badge <?= !empty($ev['in']) ? 'badge-ok' : 'badge-ko' ?>"><?= e($q) ?> <?= !empty($ev['in']) ? 'dans la liste' : 'pas dans la liste' ?></span><?php endif; ?>
                 <?php if ($ev['kind'] === 'initial'): ?><span class="muted small">état de départ : <?= (int) ($ev['count'] ?? 0) ?> champ(s), voir « Valeurs actuelles » ci-dessous</span><?php endif; ?>
                 <a class="small" href="<?= e(url('/admin/imports/file', ['id' => $ev['run']])) ?>"><?= admin_icon('download') ?><span>XML</span></a>
               </th></tr>
               <?php foreach ($ev['changes'] as [$p, $before, $after]): ?>
                 <tr class="ffh-row" data-ffh-path="<?= e(mb_strtolower($p . ' ' . ($hist['labels'][FeedHistory::plainPath($p)] ?? ''), 'UTF-8')) ?>">
-                  <td><?= $label($p) ?></td><td class="ffh-before"><?= $val($before) ?></td><td class="ffh-after"><?= $val($after) ?></td></tr>
+                  <td><?= $label($p) ?></td><td class="ffh-before"><?= $val($before) ?></td><td class="ffh-after"><?= $val($after) ?><?= $listDiff($before, $after) ?></td></tr>
               <?php endforeach; ?>
             </tbody>
           <?php endforeach; ?>
@@ -111,6 +142,24 @@ $params = ['q' => $q, 'source' => $source['id'] ?? 0, 'depth' => $depth];
       </div>
       <p class="muted small ffh-none" hidden>Aucune modification pour ce filtre.</p>
     </section>
+  <?php endif; ?>
+
+  <?php if (array_filter($hist['presence'] ?? [], static fn ($p) => $p['state'] !== 'unread') !== []): ?>
+    <details class="card ff-history ffh-presence"<?= ($hist['parent'] ?? '') !== '' ? ' open' : '' ?>>
+      <summary>Présence de <?= e($q) ?> dans les fichiers lus · <?= count(array_filter($hist['presence'], static fn ($p) => $p['state'] === 'in')) ?> sur <?= count($hist['presence']) ?></summary>
+      <div class="ffh-strip" aria-hidden="true"><?php foreach (array_reverse($hist['presence']) as $p): ?><span class="ffh-dot ffh-<?= e($p['state']) ?>" title="<?= e($fmt($p['date']) . ' · #' . $p['run'] . ' · ' . ($presenceTxt[$p['state']][1] ?? '')) ?>"></span><?php endforeach; ?></div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Date</th><th>Import</th><th>Type</th><th>Présence de <?= e($q) ?></th></tr></thead>
+          <tbody>
+          <?php foreach ($hist['presence'] as $p): [$pc, $pt] = $presenceTxt[$p['state']] ?? ['badge-info', $p['state']]; ?>
+            <tr><td><?= e($fmt($p['date'])) ?></td><td><a href="<?= e(url('/admin/imports/view', ['id' => $p['run']])) ?>">#<?= (int) $p['run'] ?></a></td>
+              <td><?= $p['type'] === 'full' ? 'complet' : 'delta' ?></td><td><span class="badge <?= $pc ?>"><?= e($pt) ?></span></td></tr>
+          <?php endforeach; ?>
+          </tbody>
+        </table>
+      </div>
+    </details>
   <?php endif; ?>
 
   <?php if ($hist['current'] !== []): ?>

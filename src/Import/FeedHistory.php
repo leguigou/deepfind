@@ -82,6 +82,29 @@ final class FeedHistory
             $snaps[$r['id']] = $s;
         }
 
+        // SKU enfant écrit dans une liste du produit parent (ex. <skus_enfants>A,B,C</skus_enfants>) : le parent est suivi ;
+        // dans les fichiers où la référence n'apparaît pas, on cherche le parent pour savoir si elle a seulement quitté la liste
+        $parent = '';
+        $listPath = '';
+        foreach ($snaps as $s) {
+            if ($s['state'] === 'found' && ($s['list'] ?? '') !== '' && ($s['parent'] ?? '') !== '') {
+                $parent = $s['parent'];
+                $listPath = $s['list'];
+                break;
+            }
+        }
+        foreach ($snaps as $id => $s) {
+            $snaps[$id]['child'] = $s['state'] === 'found';
+            if ($parent === '' || $s['state'] !== 'absent' || microtime(true) > $deadline) {
+                continue;
+            }
+            $file = ImportArchive::feedPath($id);
+            $p = self::cached($id, $file, $mapping, $parent, 'parent', fn () => self::rawSnapshot($file, $mapper, $parent, $deadline));
+            if ($p['state'] === 'found') {
+                $snaps[$id] = ['child' => false] + $p;
+            }
+        }
+
         // du plus ancien au plus récent : comparaison avec le dernier état connu
         $events = [];
         $prev = null;      // derniers champs connus
@@ -92,23 +115,31 @@ final class FeedHistory
         $variant = '';
         $first = null;
         $last = null;
+        $presence = [];   // état de la référence dans chaque fichier lu
+        $prevIn = null;   // référence présente dans le dernier état connu
         foreach (array_reverse($runs) as $r) {
             if (!isset($snaps[$r['id']])) {
+                $presence[] = ['run' => $r['id'], 'type' => $r['type'], 'date' => $r['date'], 'state' => 'unread'];
                 continue;
             }
             $s = $snaps[$r['id']];
+            $presence[] = ['run' => $r['id'], 'type' => $r['type'], 'date' => $r['date'], 'state' => match ($s['state']) {
+                'found' => $s['child'] ? 'in' : 'out', 'deleted' => 'deleted', default => $r['type'] === 'full' ? 'absent' : 'skip',
+            }];
             $first ??= $r;
             $last = $r;
             $base = ['run' => $r['id'], 'type' => $r['type'], 'date' => $r['date']];
             if ($s['state'] === 'deleted') {
                 $events[] = $base + ['kind' => 'deleted', 'changes' => []];
                 $absent = true;
+                $prevIn = false;
                 continue;
             }
             if ($s['state'] === 'absent') {
                 if ($r['type'] === 'full' && $prev !== null && !$absent) {
                     $events[] = $base + ['kind' => 'absent', 'changes' => []];
                     $absent = true;
+                    $prevIn = false;
                 } else {
                     $quiet++;
                 }
@@ -117,8 +148,10 @@ final class FeedHistory
             $found++;
             $variant = $s['variant'] !== '' ? $s['variant'] : $variant;
             $leaves = $s['leaves'];
+            $in = (bool) $s['child'];
             if ($prev === null) {
-                $events[] = $base + ['kind' => 'initial', 'changes' => [], 'count' => count($leaves)];
+                $events[] = $base + ['kind' => 'initial', 'changes' => [], 'count' => count($leaves), 'in' => $in];
+                $prevIn = $in;
                 foreach ($leaves as $p => $v) {
                     $current[$p] = ['value' => $v, 'since' => $r['date'], 'run' => $r['id'], 'initial' => true];
                 }
@@ -128,13 +161,16 @@ final class FeedHistory
             }
             $changes = self::diff($prev, $leaves, $r['type'] === 'delta');
             if ($absent) {
-                $events[] = $base + ['kind' => 'back', 'changes' => $changes];
+                $events[] = $base + ['kind' => 'back', 'changes' => $changes, 'in' => $in];
+            } elseif ($prevIn !== null && $prevIn !== $in) {
+                $events[] = $base + ['kind' => $in ? 'child_in' : 'child_out', 'changes' => $changes];
             } elseif ($changes !== []) {
                 $events[] = $base + ['kind' => 'changed', 'changes' => $changes];
             } else {
                 $quiet++;
             }
             $absent = false;
+            $prevIn = $in;
             foreach ($changes as [$p, , $after]) {
                 if ($after === null) {
                     unset($current[$p]);
@@ -146,7 +182,8 @@ final class FeedHistory
         }
         ksort($current, SORT_NATURAL);
         return ['runs' => $runs, 'events' => array_reverse($events), 'current' => $current, 'found' => $found, 'timeout' => $timeout, 'unread' => $unread,
-            'mapped' => $mode === 'mapped', 'variant' => $variant, 'labels' => self::labels($mapping), 'quiet' => $quiet, 'first' => $first, 'last' => $last];
+            'mapped' => $mode === 'mapped', 'variant' => $variant, 'labels' => self::labels($mapping), 'quiet' => $quiet, 'first' => $first, 'last' => $last,
+            'parent' => $parent, 'list' => $listPath, 'presence' => array_reverse($presence)];
     }
 
     /**
@@ -192,7 +229,7 @@ final class FeedHistory
     /** @param callable():array $compute */
     private static function cached(int $runId, string $file, array $mapping, string $q, string $mode, callable $compute): array
     {
-        $key = 'ffh:' . $runId . ':' . sha1($mode . '|' . mb_strtoupper($q, 'UTF-8') . '|' . (int) @filesize($file) . '|' . json_encode($mapping));
+        $key = 'ffh2:' . $runId . ':' . sha1($mode . '|' . mb_strtoupper($q, 'UTF-8') . '|' . (int) @filesize($file) . '|' . json_encode($mapping));
         try {
             $hit = Store::get()->get($key);
         } catch (\Throwable $e) {
@@ -215,7 +252,7 @@ final class FeedHistory
     /** @return array{state:string, leaves:array<string,string>, variant:string} */
     private static function rawSnapshot(string $file, Mapper $mapper, string $q, float $deadline): array
     {
-        $none = ['state' => 'absent', 'leaves' => [], 'variant' => ''];
+        $none = ['state' => 'absent', 'leaves' => [], 'variant' => '', 'list' => '', 'parent' => ''];
         $timeout = false;
         if (!FeedFinder::contains($file, $q, $deadline, $timeout)) {
             return $timeout ? ['state' => 'timeout'] + $none : $none;
@@ -248,11 +285,12 @@ final class FeedHistory
                 continue;
             }
             if ($name !== $mapper->itemElement()) {
-                return ['state' => 'deleted', 'leaves' => [], 'variant' => ''];
+                return ['state' => 'deleted'] + $none;
             }
             $root = $dom->documentElement;
             $sel = $hit['list'] ? null : self::repeatedAncestor($hit['node'], $root);
-            return ['state' => 'found', 'leaves' => self::leaves($root, $sel), 'variant' => $sel !== null ? self::segment($sel, false) : ''];
+            return ['state' => 'found', 'leaves' => self::leaves($root, $sel), 'variant' => $sel !== null ? self::segment($sel, false) : '',
+                'list' => $hit['list'] ? self::relPath($hit['node'], $root) : '', 'parent' => $hit['list'] ? self::parentSku($mapper, $root) : ''];
         }
         return $none;
     }
@@ -260,7 +298,7 @@ final class FeedHistory
     /** Référence construite par le mapping (préfixe, remplacement, liste de SKU enfants…) : chaque produit est passé au mapping. */
     private static function mappedSnapshot(string $file, Mapper $mapper, string $q, float $deadline): array
     {
-        $none = ['state' => 'absent', 'leaves' => [], 'variant' => ''];
+        $none = ['state' => 'absent', 'leaves' => [], 'variant' => '', 'list' => '', 'parent' => ''];
         $want = mb_strtoupper($q, 'UTF-8');
         $map = $mapper->mapping();
         $n = 0;
@@ -271,8 +309,9 @@ final class FeedHistory
                 }
                 $m = $mapper->mapProduct($el);
                 $sel = null;
-                $ok = mb_strtoupper((string) ($m['fields']['sku'] ?? ''), 'UTF-8') === $want
-                    || in_array($want, ProductBuilder::childSkus($m['fields']['child_skus'] ?? []), true);
+                $ok = mb_strtoupper((string) ($m['fields']['sku'] ?? ''), 'UTF-8') === $want;
+                $inList = !$ok && in_array($want, ProductBuilder::childSkus($m['fields']['child_skus'] ?? []), true);
+                $ok = $ok || $inList;
                 if (!$ok) {
                     foreach ($m['variants'] as $i => $v) {
                         if (mb_strtoupper((string) ($v['fields']['sku'] ?? ''), 'UTF-8') === $want) {
@@ -288,12 +327,43 @@ final class FeedHistory
                 }
                 $root = dom_import_simplexml($el);
                 $sel = $sel instanceof \DOMElement && $sel !== $root ? $sel : null;
-                return ['state' => 'found', 'leaves' => self::leaves($root, $sel), 'variant' => $sel !== null ? self::segment($sel, false) : ''];
+                $cs = $map['fields']['child_skus'] ?? 'child_skus';
+                return ['state' => 'found', 'leaves' => self::leaves($root, $sel), 'variant' => $sel !== null ? self::segment($sel, false) : '',
+                    'list' => $inList ? (is_array($cs) ? (string) ($cs['path'] ?? 'child_skus') : (string) $cs) : '', 'parent' => $inList ? self::parentSku($mapper, $root) : ''];
             }
         } catch (\RuntimeException $e) {
             return $none;
         }
         return $none;
+    }
+
+    /** Valeur brute du SKU du produit (chemin du mapping), pour retrouver le parent dans les autres fichiers. */
+    private static function parentSku(Mapper $mapper, \DOMElement $root): string
+    {
+        $conf = $mapper->mapping()['fields']['sku'] ?? 'sku';
+        $path = is_array($conf) ? (string) ($conf['path'] ?? 'sku') : (string) $conf;
+        $sx = simplexml_import_dom($root);
+        foreach ($sx instanceof \SimpleXMLElement ? Mapper::values($sx, $path) : [] as $v) {
+            if (trim($v) !== '') {
+                return trim($v);
+            }
+        }
+        return '';
+    }
+
+    /** Chemin d'un nœud sous l'élément produit, ex. skus_enfants ou attributes/attribute[code=enfants]. */
+    private static function relPath(\DOMNode $node, \DOMElement $root): string
+    {
+        $parts = [];
+        if ($node instanceof \DOMAttr) {
+            $parts[] = '@' . $node->nodeName;
+            $node = $node->ownerElement;
+        }
+        while ($node instanceof \DOMElement && !$node->isSameNode($root)) {
+            $parts[] = self::segment($node, true);
+            $node = $node->parentNode;
+        }
+        return implode('/', array_reverse($parts));
     }
 
     /** Plus proche élément répété (déclinaison…) qui contient la référence, sous l'élément produit. */
