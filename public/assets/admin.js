@@ -513,3 +513,37 @@
   // après le chargement complet (polices) : la position des lignes est alors définitive
   if (document.readyState === 'complete') { scrollToHit(); } else { window.addEventListener('load', scrollToHit); }
 })();
+
+// Imports › Historique des modifications d'un produit : filtre des champs (saisie ou raccourci), dans les deux tableaux
+document.addEventListener('DOMContentLoaded', function () {
+  var input = document.querySelector('[data-ffh-filter]');
+  if (!input) { return; }
+  var none = document.querySelector('.ffh-none');
+  function apply() {
+    var words = input.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+    var shown = 0;
+    document.querySelectorAll('.ffh-row').forEach(function (tr) {
+      var path = tr.getAttribute('data-ffh-path') || '';
+      var ok = words.every(function (w) { return path.indexOf(w) >= 0; });
+      tr.hidden = !ok;
+      if (ok && tr.closest('.ffh-ev')) { shown++; }
+    });
+    // événement sans champ visible (filtre actif) : masqué ; absences / retours toujours visibles sans filtre
+    document.querySelectorAll('.ffh-ev').forEach(function (tb) {
+      var rows = tb.querySelectorAll('.ffh-row');
+      tb.hidden = words.length > 0 && (rows.length === 0 || !Array.prototype.some.call(rows, function (r) { return !r.hidden; }));
+    });
+    document.querySelectorAll('[data-ffh-chip]').forEach(function (b) {
+      b.setAttribute('aria-pressed', words.length === 1 && b.getAttribute('data-ffh-chip').toLowerCase() === words[0] ? 'true' : 'false');
+    });
+    if (none) { none.hidden = !(words.length > 0 && shown === 0); }
+  }
+  input.addEventListener('input', apply);
+  document.querySelectorAll('[data-ffh-chip]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var v = b.getAttribute('data-ffh-chip');
+      input.value = b.getAttribute('aria-pressed') === 'true' ? '' : v;
+      apply();
+    });
+  });
+});

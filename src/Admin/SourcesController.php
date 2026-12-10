@@ -394,6 +394,53 @@ final class SourcesController
         View::render('imports_find', ['active' => 'imports', 'q' => $q, 'raw' => (string) ($_GET['q'] ?? ''), 'results' => $results], 'Trouver un produit dans les flux');
     }
 
+    /**
+     * Historique des modifications d'un produit dans les fichiers gardés d'un flux (prix, dispo, désactivation… balise par balise),
+     * page ou export CSV « ; ».
+     */
+    public function importChanges(): void
+    {
+        $q = \DeepFind\Import\FeedFinder::clean((string) ($_GET['q'] ?? ''));
+        $sources = Db::all("SELECT * FROM sources WHERE project_id = ? AND kind = 'products' ORDER BY active DESC, code", [\DeepFind\Project::id()]);
+        $source = null;
+        foreach ($sources as $s) {
+            if ((int) $s['id'] === (int) ($_GET['source'] ?? 0)) {
+                $source = $s;
+            }
+        }
+        $source ??= $sources[0] ?? null;
+        $depth = (int) ($_GET['depth'] ?? 0);
+        $depth = in_array($depth, \DeepFind\Import\FeedHistory::DEPTHS, true) ? $depth : \DeepFind\Import\FeedHistory::DEPTHS[0];
+        $hist = null;
+        if ($q !== '' && $source !== null) {
+            session_write_close();
+            @set_time_limit(180);
+            $hist = \DeepFind\Import\FeedHistory::build($source, $q, $depth, microtime(true) + 90);
+        }
+        if ($hist !== null && isset($_GET['csv'])) {
+            header('Content-Type: text/csv; charset=utf-8');
+            header('Content-Disposition: attachment; filename="historique-' . preg_replace('/[^A-Za-z0-9_-]/', '_', $q) . '.csv"');
+            $out = fopen('php://output', 'wb');
+            fwrite($out, "\xEF\xBB\xBF");
+            $cell = static fn (?string $v): string => $v === null ? '' : (preg_match('/^[=+@\t\r]|^-[^0-9]/', $v) ? "'" . $v : $v); // pas de formule dans le tableur
+            fputcsv($out, ['Date', 'Import', 'Type', 'Événement', 'Champ du flux', 'Champ DeepFind', 'Avant', 'Après'], ';', '"', '');
+            $kinds = ['initial' => 'premier fichier lu', 'changed' => 'modifié', 'absent' => 'absent du flux complet', 'back' => 'de retour dans le flux', 'deleted' => 'suppression demandée par le delta'];
+            foreach ($hist['events'] as $ev) {
+                $base = [date('d/m/Y H:i', (int) strtotime($ev['date'])), '#' . $ev['run'], $ev['type'] === 'full' ? 'complet' : 'delta', $kinds[$ev['kind']] ?? $ev['kind']];
+                if ($ev['changes'] === []) {
+                    fputcsv($out, array_merge($base, ['', '', '', '']), ';', '"', '');
+                }
+                foreach ($ev['changes'] as [$p, $before, $after]) {
+                    fputcsv($out, array_merge($base, [$cell($p), $hist['labels'][\DeepFind\Import\FeedHistory::plainPath($p)] ?? '', $cell($before), $cell($after)]), ';', '"', '');
+                }
+            }
+            fclose($out);
+            return;
+        }
+        View::render('imports_changes', ['active' => 'imports', 'q' => $q, 'raw' => (string) ($_GET['q'] ?? ''), 'sources' => $sources, 'source' => $source,
+            'depth' => $depth, 'hist' => $hist], 'Historique des modifications d\'un produit');
+    }
+
     /** Comparaison de deux imports gardés (produits disparus, rejetés, hors stock…), page ou export CSV « ; ». */
     public function importCompare(): void
     {

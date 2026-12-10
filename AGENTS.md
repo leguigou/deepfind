@@ -37,6 +37,7 @@ src/Import/
   Cron.php, Scheduler.php      expressions cron 5 champs ; planificateur (schedule:run chaque minute → file d'attente)
   ImportArchive.php            historique N jours (var/imports) : flux reçu .xml.gz + liste des produits .csv.gz, comparaison de 2 imports
   FeedFinder.php               « Trouver un produit dans les flux » : référence (SKU, SKU enfant, EAN) cherchée dans les fichiers gardés, extrait XML
+  FeedHistory.php              « Historique des modifications » d'un produit : relu dans chaque fichier gardé, comparé balise par balise (diff, cache par import)
   Progress.php                 avancement lisible d'un import (étape, %, temps restant) ; Importer::progress() écrit import_runs ≤ 1×/s
                                type d'exécution « scores » = Importer::refreshScores() (relit l'index, recalcule biz_score, sans flux)
 src/Search/
