@@ -951,7 +951,7 @@
       var s0 = block.querySelector('.df-pf-sku');
       return s0 ? s0.textContent.replace(/\s+/g, ' ').trim() : '';
     }
-    function openPf(block) {
+    function openPf(block, keepCaret) {
       if (!pfUrl) { return; }
       pop.hidden = true; popMode = ''; target = null;
       if (tplBtn && !tplBox.hidden) { toggleTpl(false); }
@@ -963,7 +963,8 @@
       pfMsg.textContent = 'Tapez au moins 2 caractères. Les produits hors stock sont montrés, mais la popin ne s\'affichera pas tant qu\'ils sont en rupture.';
       pfZoomShow();
       pfPop.hidden = false;
-      pfInput.focus();
+      // clic dans la référence : le curseur y reste (saisie à la main possible) ; ailleurs : recherche active
+      if (!keepCaret) { pfInput.focus(); }
     }
     function pfZoomOf(block) {
       var m = block && block.querySelector('.df-pf-media');
@@ -1068,7 +1069,12 @@
       // gabarit « Produit » : clic sur la photo, la référence ou un champ repris du flux → choix du produit
       var pfHit = pfUrl && t0.closest('.df-pf') && !t0.closest('a.df-btn')
         ? t0.closest('.df-pf-sku, .df-pf-media, img.df-pf-img, .df-pf-name, .df-pf-brand, .df-pf-prices, .df-pf-price, .df-pf-old, .df-pf-meta') : null;
-      if (pfHit) { ev.preventDefault(); openPf(t0.closest('.df-pf')); return; }
+      if (pfHit) {
+        var onRef = !!t0.closest('.df-pf-sku');
+        if (!onRef) { ev.preventDefault(); }
+        if (!onRef || pfPop.hidden || pfBlock !== t0.closest('.df-pf')) { openPf(t0.closest('.df-pf'), onRef); }
+        return;
+      }
       var btnLink = t0.closest('a.df-btn');
       if (btnLink) { ev.preventDefault(); openPop('button', btnLink); return; }
       if (t0.closest('a')) { ev.preventDefault(); }

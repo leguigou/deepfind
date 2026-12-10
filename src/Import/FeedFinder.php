@@ -87,7 +87,7 @@ final class FeedFinder
     }
 
     /** Éléments recherchés du fichier, en XML brut (lecture en flux). @return \Generator<int, array{0:string, 1:string}> */
-    private static function outerItems(string $file, array $names): \Generator
+    public static function outerItems(string $file, array $names): \Generator
     {
         $uri = XmlItemReader::isGzip($file) ? 'compress.zlib://' . $file : $file;
         $prev = libxml_use_internal_errors(true);
@@ -178,7 +178,7 @@ final class FeedFinder
     }
 
     /** Pré-filtre : le texte apparaît-il quelque part dans le fichier (décompressé à la volée) ? */
-    private static function contains(string $file, string $q, float $deadline, bool &$timeout): bool
+    public static function contains(string $file, string $q, float $deadline, bool &$timeout): bool
     {
         $fh = XmlItemReader::isGzip($file) ? gzopen($file, 'rb') : fopen($file, 'rb');
         if ($fh === false) {

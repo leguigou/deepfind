@@ -64,6 +64,21 @@ La recherche porte sur la **valeur entière** (majuscules et minuscules confondu
 - dans une **liste** de références (`<enfants>NU-0022419-7064,NU-0022419-7065</enfants>`, séparateurs `,` `;` `|`) ;
 - **construite par le mapping** quand elle n'est pas écrite telle quelle dans le fichier (ex. préfixe « PC » ajouté au SKU parent, remplacement) : chaque produit est alors passé au mapping, comme à l'import ; la page l'explique (champ, chemin, transformations) et surligne la valeur d'origine. Les fichiers très volumineux sont parcourus en flux ; si la recherche dépasse environ 90 secondes, elle est interrompue et signalée (téléchargez alors le XML complet). Les fichiers ne sont gardés que pendant la durée réglée dans **Paramètres › Imports du catalogue** (5 jours par défaut).
 
+## Historique des modifications d'un produit
+
+Depuis la page **Trouver un produit dans les flux**, bouton **Historique des modifications** sur la carte du flux (ou directement **Catalogues › Imports › Historique des modifications**, adresse `/admin/imports/changes`). Le produit est relu dans **chaque fichier gardé** du flux (les 30, 60 ou 100 derniers imports), puis comparé d'un fichier à l'autre, **balise par balise et attribut par attribut**, tel qu'il a été reçu : prix, prix final, tarifs, stock, `dispo_produit`, désactivation, libellés…
+- **Modifications** (du plus récent au plus ancien) : pour chaque import où quelque chose a changé, la date, le numéro d'import (lien) et, champ par champ, la valeur **avant** et **après** (« (absent) » : balise ajoutée ou retirée du flux). Sont aussi signalés : produit **absent d'un import complet**, **de retour** dans le flux, **suppression demandée par un delta**. Les imports sans changement pour ce produit sont seulement comptés.
+- **Filtrer les champs** : tapez un mot (« price », « dispo ») ou cliquez sur l'un des champs les plus souvent modifiés.
+- **Valeurs actuelles** (déplier) : chaque champ du produit dans le dernier fichier où il apparaît, avec la date de sa dernière modification.
+- **Exporter l'historique (CSV)** : une ligne par champ modifié (date, import, champ, avant, après), séparateur « ; ».
+
+Bon à savoir :
+- Les champs portent leur **chemin dans le flux** (ex. `price`, `attributes/attribute[code=dispo_produit]`, `variants/variant/in_stock`) ; quand le mapping lit ce chemin, le champ DeepFind correspondant est indiqué à côté.
+- **SKU enfant** porté par une déclinaison (`<variant>`) : seule **cette déclinaison** est suivie, avec les champs du produit parent ; les autres déclinaisons sont ignorées. SKU parent : toutes les déclinaisons sont suivies (`variant[1]`, `variant[2]`…).
+- **SKU enfant écrit dans une liste** du produit parent (ex. `<skus_enfants>NT-0014401-B1DB-XS_M,NT-0014401-B1DB-M_L,…</skus_enfants>`) : il n'a pas de fiche à lui dans le flux, l'historique suit donc **le produit parent** (prix, dispo… communs à ses déclinaisons) et la page le précise. Le tableau **Présence de … dans les fichiers lus** (avec une frise verte / rouge) indique pour chaque import : **dans la liste**, **pas dans la liste (parent présent)**, produit absent du fichier, non concerné par le delta. Le retrait de la liste (ou le retour) apparaît dans les modifications (« retiré de la liste des SKU enfants ») ; pour une liste modifiée, les références **retirées** et **ajoutées** sont détaillées sous la nouvelle valeur.
+- **Delta** : seul ce que le delta contient est comparé (un champ absent d'un delta n'est pas considéré comme retiré).
+- L'historique ne remonte pas plus loin que les fichiers gardés (**Paramètres › Imports du catalogue**, 5 jours par défaut, 90 au plus) : allongez cette durée pour suivre un produit plus longtemps (place disque en conséquence). Si la lecture dépasse environ 90 secondes, les fichiers les plus anciens ne sont pas lus (signalé) : rechargez la page, les fichiers déjà lus sont mémorisés.
+
 ## Historique des fichiers : consulter, télécharger, comparer
 
 Chaque import garde sur le serveur, pendant **5 jours** par défaut (**Paramètres › Imports du catalogue › Garder les fichiers d'import**, de 0 à 90 jours, commun à tous les projets) :

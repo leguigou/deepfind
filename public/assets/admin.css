@@ -2233,3 +2233,32 @@ dialog.ci-modal { width: min(1040px, calc(100vw - 32px)); height: calc(100vh - 4
 .wy-area .df-pf .df-pf-media:hover, .wy-area .df-pf .df-pf-sku:hover { outline: 2px dashed var(--accent); outline-offset: 3px; border-radius: 6px; }
 .wy-area .df-pf .df-pf-sku { display: inline-block; padding: 2px 8px; border: 1px dashed #9ca3af; border-radius: 6px; }
 .wy-area .df-pf .df-pf-sku::after { content: " · changer"; color: #e4003a; font-weight: 700; }
+/* Imports › Historique des modifications d'un produit */
+.ffh { margin: 0 0 16px; }
+.ffh h2 { margin: 0 0 10px; font-size: 1.1rem; }
+.ffh-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 0 0 12px; }
+.ffh-tools input[type=search] { flex: 1 1 240px; max-width: 360px; }
+.ffh-chips { display: flex; flex-wrap: wrap; gap: 6px; flex-basis: 100%; }
+.ffh-chips .chip { cursor: pointer; font: inherit; font-size: 12.5px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); }
+.ffh-chips .chip[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.ffh-table td { vertical-align: top; overflow-wrap: anywhere; }
+.ffh-table td:first-child { width: 38%; }
+.ffh-head th { padding-top: 14px; background: var(--surface-2); font-weight: 600; text-align: left; }
+.ffh-head th > * { margin-left: 6px; }
+.ffh-head a { display: inline-flex; align-items: center; gap: 4px; }
+.ffh-head a svg, .ff-summary a svg { width: 15px; height: 15px; vertical-align: -3px; }
+.ffh-before { color: var(--ko); }
+.ffh-after { color: var(--ok); font-weight: 600; }
+.ffh-current { margin: 0 0 16px; }
+.ff-source h2 .ff-changes { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+.ffh-row[hidden], .ffh-ev[hidden] { display: none; }
+.ff-form select { width: auto; flex: 0 1 auto; max-width: 260px; }
+.ff-summary a { display: inline-flex; align-items: center; gap: 4px; }
+.ffh-head th { text-transform: none; letter-spacing: normal; font-size: 14px; color: var(--text); }
+.ffh-presence { margin: 0 0 16px; }
+.ffh-strip { display: flex; flex-wrap: wrap; gap: 3px; margin: 0 0 12px; }
+.ffh-dot { width: 14px; height: 14px; border-radius: 3px; background: var(--surface-2); }
+.ffh-dot.ffh-in { background: var(--ok); }
+.ffh-dot.ffh-out, .ffh-dot.ffh-absent, .ffh-dot.ffh-deleted { background: var(--ko); }
+.ffh-dot.ffh-unread { background: var(--warn); }
+.ffh-list { margin-top: 4px; font-weight: 400; color: var(--text); }

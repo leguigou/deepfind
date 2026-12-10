@@ -23,7 +23,7 @@ foreach ($results as $res) {
   <button class="btn"><?= admin_icon('file-search') ?> Chercher dans les flux</button>
 </form>
 <?php if ($raw !== '' && $q === ''): ?>
-  <p class="alert alert-error">Référence invalide (100 caractères au plus, sans « &lt; » ni « &gt; »).</p>
+  <p class="flash flash-error">Référence invalide (100 caractères au plus, sans « &lt; » ni « &gt; »).</p>
 <?php elseif ($q !== ''): ?>
   <div class="ff-summary card">
     <?php if ($index !== null): ?>
@@ -47,7 +47,8 @@ foreach ($results as $res) {
   <?php foreach ($results as $res): $src = $res['source']; ?>
     <section class="card ff-source">
       <h2><?= e($src['code']) ?> <span class="muted small">· <?= e(strtoupper((string) $src['lang'])) ?><?= $src['active'] ? '' : ' · flux désactivé' ?></span>
-        <a class="small" href="<?= e(url('/admin/sources/edit', ['id' => $src['id']])) ?>">Flux &amp; mapping</a></h2>
+        <a class="small" href="<?= e(url('/admin/sources/edit', ['id' => $src['id']])) ?>">Flux &amp; mapping</a>
+        <a class="btn btn-sm btn-light ff-changes" href="<?= e(url('/admin/imports/changes', ['q' => $q, 'source' => $src['id']])) ?>"><?= admin_icon('history') ?> Historique des modifications</a></h2>
       <?php if ($res['files'] === []): ?>
         <p class="muted">Aucun fichier disponible : pas encore d'import réussi, ou fichiers plus gardés (<a href="<?= e(url('/admin/settings')) ?>">Paramètres › Imports du catalogue</a>).</p>
       <?php endif; ?>

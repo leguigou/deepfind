@@ -1540,6 +1540,13 @@ fs.mkdirSync(OUT, { recursive: true });
   await page.screenshot({ path: OUT + '/imports-trouver.png' });
   check('imports : produit trouvé dans le flux par SKU enfant (parent indiqué, extrait XML, ligne surlignée visible)', /déclinaison \(SKU enfant\) du produit C4-PREDATOR/.test(ffInfo.summary.replace(/\s+/g, ' '))
     && ffInfo.hit.includes('<sku>C4-PREDATOR-40-41</sku>') && ffInfo.visible && ffInfo.path === 'product/variants/variant[2]/sku', JSON.stringify(ffInfo).slice(0, 400));
+  // Historique des modifications du produit dans les fichiers gardés (page, filtre, export CSV)
+  await Promise.all([page.waitForNavigation(), page.click('.ff-changes >> nth=0')]);
+  const ffhText = (await page.textContent('main')).replace(/\s+/g, ' ');
+  const ffhCsv = await (await page.request.get(page.url() + '&csv=1')).text();
+  check('imports : historique des modifications du produit (fichiers gardés lus, déclinaison suivie, export CSV)',
+    /C4-PREDATOR-40-41 dans le flux produits_fr : \d+ modification\(s\) de champ, sur [2-9]\d* import\(s\) lus/i.test(ffhText) && ffhText.includes('seule cette déclinaison est suivie')
+    && ffhText.includes('premier fichier lu') && ffhCsv.includes('Date;Import;Type;Événement'), ffhText.slice(0, 500) + ' | ' + ffhCsv.slice(0, 120));
 
   // Menu ⋯ des listes : dupliquer, copier vers un autre projet (ajoutée désactivée, puis remplacement)
   await page.goto(BASE + '/admin/popins/edit');
