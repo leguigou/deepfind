@@ -160,12 +160,41 @@ final class FeedFetcher
         return $o;
     }
 
+    /** Tentatives de téléchargement : un CDN ou un cluster web peut répondre 404/5xx par intermittence sur le même fichier. */
+    private const DOWNLOAD_ATTEMPTS = 3;
+
+    /** Délai de base entre deux tentatives (secondes), multiplié par le numéro de la tentative. */
+    private const RETRY_DELAY = 3;
+
     private static function download(string $url, array $access, string $target, ?callable $progress = null): string
+    {
+        $attempts = max(1, Config::int('FEED_DOWNLOAD_ATTEMPTS', self::DOWNLOAD_ATTEMPTS));
+        $tries = 0;
+        $error = '';
+        for ($attempt = 1; $attempt <= $attempts; $attempt++) {
+            $tries++;
+            $error = self::downloadOnce($url, $access, $target, $progress);
+            if ($error === '') {
+                return $target;
+            }
+            // un refus d'authentification ne se corrige pas en réessayant
+            if (preg_match('/HTTP (401|403)\b/', $error)) {
+                break;
+            }
+            if ($attempt < $attempts) {
+                sleep(self::RETRY_DELAY * $attempt);
+            }
+        }
+        throw new \RuntimeException($tries > 1 ? $error . sprintf(' (après %d tentatives)', $tries) : $error);
+    }
+
+    /** Une tentative ; retourne '' si le fichier est complet sur disque, le message d'erreur sinon. */
+    private static function downloadOnce(string $url, array $access, string $target, ?callable $progress = null): string
     {
         $tmp = $target . '.part';
         $fh = fopen($tmp, 'wb');
         if ($fh === false) {
-            throw new \RuntimeException('Impossible d\'écrire ' . $tmp);
+            return 'Impossible d\'écrire ' . $tmp;
         }
         $ch = curl_init(self::noCache($url));
         curl_setopt_array($ch, self::curlOptions($access) + [
@@ -187,15 +216,15 @@ final class FeedFetcher
         fclose($fh);
         if ($ok === false) {
             @unlink($tmp);
-            throw new \RuntimeException(sprintf('Téléchargement du flux en échec (HTTP %d) : %s', $code, $err)
-                . ($code === 401 ? ' — flux protégé par mot de passe : vérifiez l\'utilisateur et le mot de passe de la source.' : ''));
+            return sprintf('Téléchargement du flux en échec (HTTP %d) : %s', $code, $err)
+                . ($code === 401 ? ' — flux protégé par mot de passe : vérifiez l\'utilisateur et le mot de passe de la source.' : '');
         }
         if (filesize($tmp) < 20) {
             @unlink($tmp);
-            throw new \RuntimeException('Flux téléchargé vide');
+            return 'Flux téléchargé vide';
         }
         rename($tmp, $target);
-        return $target;
+        return '';
     }
 
     /**
