@@ -496,6 +496,23 @@ fs.mkdirSync(OUT, { recursive: true });
   await page.locator('.br-section:has([data-f=pages_enabled])').screenshot({ path: OUT + '/boost-pages-du-site.png' });
   await page.click('.modal-foot button.btn-light');
   await page.screenshot({ path: OUT + '/16-boosts.png', fullPage: false });
+  // Copie des règles cochées vers un autre projet : ajout (désactivée), puis remplacement
+  const brCopyOff = await page.isDisabled('[data-br-copy]');
+  const brCopy = async (mode) => {
+    await page.check('[data-br-all]');
+    await page.click('[data-br-copy]');
+    await page.waitForSelector('#br-copy-dialog[open]');
+    await page.selectOption('#br-copy-dialog select[name=project]', { label: 'Projet Test' });
+    await page.check('#br-copy-dialog input[name=on_conflict][value=' + mode + ']');
+    await Promise.all([page.waitForNavigation(), page.click('#br-copy-dialog .modal-foot button.btn:not(.btn-light)')]);
+    return (await page.textContent('body')).replace(/\s+/g, ' ');
+  };
+  const brAdd = await brCopy('copy');
+  const brRep = await brCopy('replace');
+  check('règles de boost : sélection copiée vers un autre projet (ajoutée désactivée), puis remplacée',
+    brCopyOff && brAdd.includes('1 règle(s) ajoutée(s) au projet « Projet Test », désactivée(s) : « Test e2e »')
+    && brRep.includes('1 règle(s) remplacée(s) dans « Projet Test »') && !brRep.includes('ajoutée(s)'), brAdd.slice(0, 300) + ' | ' + brRep.slice(0, 300));
+  await page.screenshot({ path: OUT + '/16-boosts-copie.png', fullPage: false });
   await page.click('form[action$="/admin/boost-rules/delete"] button, .cr-delete-btn');
   await Promise.all([page.waitForNavigation(), confirmModal()]);
   // Règle sur un SKU : nom du produit sous le SKU, fiche complète au clic ; SKU inconnu signalé

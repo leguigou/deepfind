@@ -156,3 +156,27 @@
     });
   });
 })();
+
+// Sélection des règles (cases à cocher) : tout cocher, compteur, bouton « Copier la sélection vers un projet… »
+document.addEventListener('DOMContentLoaded', function () {
+  var bulk = document.querySelector('[data-br-bulk]');
+  if (!bulk) { return; }
+  var all = document.querySelector('[data-br-all]');
+  var count = bulk.querySelector('[data-br-count]');
+  var btn = bulk.querySelector('[data-br-copy]');
+  var listP = document.querySelector('[data-br-copy-list]');
+  var picks = function () { return Array.prototype.slice.call(document.querySelectorAll('[data-br-pick]')); };
+  function refresh() {
+    var p = picks(), on = p.filter(function (c) { return c.checked; });
+    count.textContent = on.length ? on.length + ' règle(s) cochée(s)' : 'Aucune règle cochée';
+    btn.disabled = on.length === 0 || btn.hasAttribute('data-br-noproject');
+    if (all) { all.checked = on.length > 0 && on.length === p.length; all.indeterminate = on.length > 0 && on.length < p.length; }
+    if (listP) {
+      var names = on.map(function (c) { var tr = c.closest('tr'); var s = tr && tr.querySelector('td strong'); return s ? s.textContent : ''; });
+      listP.textContent = on.length + ' règle(s) : ' + names.slice(0, 8).join(', ') + (names.length > 8 ? '… (+' + (names.length - 8) + ')' : '');
+    }
+  }
+  picks().forEach(function (c) { c.addEventListener('change', refresh); });
+  if (all) { all.addEventListener('change', function () { picks().forEach(function (c) { c.checked = all.checked; }); refresh(); }); }
+  refresh();
+});

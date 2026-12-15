@@ -38,6 +38,7 @@ final class App
         'POST /admin/boost-rules/product' => [BoostRulesController::class, 'product'],
         'POST /admin/boost-rules/toggle' => [BoostRulesController::class, 'toggle'],
         'POST /admin/boost-rules/delete' => [BoostRulesController::class, 'delete'],
+        'POST /admin/boost-rules/copy' => [BoostRulesController::class, 'copy'],
         'GET /admin/relevance' => [RelevanceController::class, 'index'],
         'POST /admin/relevance/save' => [RelevanceController::class, 'save'],
         'GET /admin/business-score' => [RelevanceController::class, 'business'],
