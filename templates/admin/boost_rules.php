@@ -3,6 +3,7 @@
 use DeepFind\Rules\BoostRules;
 
 $fmtBoost = static fn (float $b) => '×' . rtrim(rtrim(number_format($b, 2, ',', ''), '0'), ',');
+$copyTargets = array_values(array_filter(\DeepFind\Project::all(), static fn ($p) => (int) $p['id'] !== \DeepFind\Project::id()));
 ?>
 <div class="page-head">
   <p class="muted br-intro">Langue <?= e(strtoupper($lang)) ?>. Une règle <strong>multiplie la pertinence</strong> des produits qui remplissent ses conditions :
@@ -12,12 +13,20 @@ $fmtBoost = static fn (float $b) => '×' . rtrim(rtrim(number_format($b, 2, ',',
   <button type="button" class="btn" data-br-open>+ Ajouter une règle</button>
 </div>
 
+<?php if ($rules): ?>
+<div class="br-bulk" data-br-bulk>
+  <span class="small" data-br-count aria-live="polite">Aucune règle cochée</span>
+  <button type="button" class="btn btn-sm btn-light" data-dialog-open="br-copy-dialog" data-br-copy disabled
+    <?= $copyTargets ? '' : 'data-br-noproject title="Un seul projet : créez-en un autre dans Projets"' ?>><?= admin_icon('upload') ?> Copier la sélection vers un projet…</button>
+</div>
+<?php endif; ?>
 <div class="table-scroll">
 <table class="table br-table">
-  <thead><tr><th>Statut</th><th>Nom</th><th class="num">Boost</th><th>Termes de recherche</th><th>Conditions</th><th></th></tr></thead>
+  <thead><tr><th class="br-check"><?php if ($rules): ?><input type="checkbox" data-br-all aria-label="Cocher toutes les règles"><?php endif; ?></th><th>Statut</th><th>Nom</th><th class="num">Boost</th><th>Termes de recherche</th><th>Conditions</th><th></th></tr></thead>
   <tbody>
   <?php foreach ($rules as $r): ?>
     <tr class="<?= $r['active'] ? '' : 'dim-soft' ?>">
+      <td class="br-check"><input type="checkbox" name="ids[]" value="<?= (int) $r['id'] ?>" form="br-copy-form" data-br-pick aria-label="Cocher la règle <?= e($r['name']) ?>"></td>
       <td>
         <form method="post" action="<?= e(url('/admin/boost-rules/toggle')) ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $r['id'] ?>">
           <label class="toggle toggle-sm"><input type="checkbox" role="switch" data-autosubmit <?= $r['active'] ? 'checked' : '' ?> aria-label="Activer la règle <?= e($r['name']) ?>"><span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span></label>
@@ -51,7 +60,7 @@ $fmtBoost = static fn (float $b) => '×' . rtrim(rtrim(number_format($b, 2, ',',
       </td>
     </tr>
   <?php endforeach; ?>
-  <?php if (!$rules): ?><tr><td colspan="6" class="muted">Aucune règle. Exemple : « Plongée en avant sur palme » — boost 1,5, terme ≈ palme, condition Catégorie : Plongée.</td></tr><?php endif; ?>
+  <?php if (!$rules): ?><tr><td colspan="7" class="muted">Aucune règle. Exemple : « Plongée en avant sur palme » — boost 1,5, terme ≈ palme, condition Catégorie : Plongée.</td></tr><?php endif; ?>
   </tbody>
 </table>
 </div>
@@ -132,5 +141,31 @@ foreach ($skuProducts as $up => $doc) {
     </div>
   </form>
 </dialog>
+<?php if ($rules && $copyTargets): ?>
+<dialog id="br-copy-dialog" class="modal" aria-labelledby="br-copy-t">
+  <form method="post" action="<?= e(url('/admin/boost-rules/copy')) ?>" class="form modal-form" id="br-copy-form">
+    <?= csrf_field() ?>
+    <div class="modal-head">
+      <div class="modal-title"><h2 id="br-copy-t">Copier les règles cochées vers un autre projet</h2></div>
+      <button type="button" class="icon-btn modal-close" data-dialog-close aria-label="Fermer">✕</button>
+    </div>
+    <div class="modal-body">
+      <p data-br-copy-list class="small"></p>
+      <label>Projet de destination
+        <select name="project" required><?php foreach ($copyTargets as $pj): ?><option value="<?= (int) $pj['id'] ?>"><?= e($pj['name']) ?></option><?php endforeach; ?></select></label>
+      <p class="muted small">Même langue (<?= e(strtoupper($lang)) ?>). Termes, pages, conditions et coefficient sont repris tels quels.</p>
+      <strong>Si une règle du même nom existe déjà dans ce projet</strong>
+      <label class="check"><input type="radio" name="on_conflict" value="copy" checked><span><strong>Ajouter une copie</strong> à côté (« … (copie) »), <strong>désactivée</strong> : vous la vérifiez puis l'activez dans ce projet.</span></label>
+      <label class="check"><input type="radio" name="on_conflict" value="replace"><span><strong>La remplacer</strong> par celle-ci : elle garde son statut (active ou non).
+        <em>Si elle est active, le classement des résultats de ce projet change immédiatement.</em></span></label>
+      <p class="muted small">Une règle absente du projet de destination y est toujours ajoutée désactivée. Les SKU et valeurs de conditions doivent exister dans le catalogue de ce projet.</p>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-light" data-dialog-close>Annuler</button>
+      <button class="btn">Copier</button>
+    </div>
+  </form>
+</dialog>
+<?php endif; ?>
 <script src="<?= e(asset('/assets/conditions.js')) ?>"></script>
 <script src="<?= e(asset('/assets/boost-rules.js')) ?>"></script>

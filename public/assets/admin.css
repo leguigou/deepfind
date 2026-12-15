@@ -2262,3 +2262,9 @@ dialog.ci-modal { width: min(1040px, calc(100vw - 32px)); height: calc(100vh - 4
 .ffh-dot.ffh-out, .ffh-dot.ffh-absent, .ffh-dot.ffh-deleted { background: var(--ko); }
 .ffh-dot.ffh-unread { background: var(--warn); }
 .ffh-list { margin-top: 4px; font-weight: 400; color: var(--text); }
+/* Règles de boost : sélection et copie vers un autre projet */
+.br-bulk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 10px; }
+.br-bulk .btn { display: inline-flex; align-items: center; gap: 6px; }
+.br-bulk .btn svg { width: 15px; height: 15px; }
+.br-check { width: 34px; text-align: center; }
+.br-check input { width: 17px; height: 17px; accent-color: var(--accent); cursor: pointer; }

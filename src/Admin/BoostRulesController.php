@@ -72,6 +72,52 @@ final class BoostRulesController
         App::backTo('/admin/boost-rules');
     }
 
+    /**
+     * Copie des règles cochées vers un autre projet (même langue) : nouvelle règle désactivée, ou, au choix, remplacement
+     * de la règle de même nom du projet cible (qui garde son statut).
+     */
+    public function copy(): void
+    {
+        $to = (int) ($_POST['project'] ?? 0);
+        $target = \DeepFind\Project::find($to);
+        $ids = array_slice(array_values(array_unique(array_filter(array_map('intval', (array) ($_POST['ids'] ?? [])), static fn (int $i) => $i > 0))), 0, 500);
+        if ($target === null || $to === \DeepFind\Project::id()) {
+            Auth::flash('error', 'Choisissez un autre projet que le projet actuel.');
+        } elseif ($ids === []) {
+            Auth::flash('error', 'Cochez au moins une règle à copier.');
+        } else {
+            $replace = ($_POST['on_conflict'] ?? '') === 'replace';
+            $added = [];
+            $replaced = [];
+            $missing = 0;
+            foreach ($ids as $id) {
+                $own = Db::value('SELECT 1 FROM boost_rules WHERE id = ? AND project_id = ? AND lang = ?', [$id, \DeepFind\Project::id(), Auth::lang()]);
+                $r = $own !== null ? \DeepFind\Rules\ItemCopy::copy('boost_rule', $id, $to, $replace) : null;
+                if ($r === null) {
+                    $missing++;
+                } elseif ($r['replaced']) {
+                    $replaced[] = $r['name'];
+                } else {
+                    $added[] = $r['name'];
+                }
+            }
+            $list = static fn (array $names): string => '« ' . implode(' », « ', array_slice($names, 0, 5)) . ' »' . (count($names) > 5 ? ' et ' . (count($names) - 5) . ' autre(s)' : '');
+            $msg = [];
+            if ($added !== []) {
+                $msg[] = sprintf('%d règle(s) ajoutée(s) au projet « %s », désactivée(s) : %s. Passez dans ce projet (menu en haut à gauche) pour les vérifier puis les activer.',
+                    count($added), $target['name'], $list($added));
+            }
+            if ($replaced !== []) {
+                $msg[] = sprintf('%d règle(s) remplacée(s) dans « %s » (statut gardé, effet immédiat si active) : %s.', count($replaced), $target['name'], $list($replaced));
+            }
+            if ($missing > 0) {
+                $msg[] = sprintf('%d règle(s) introuvable(s) (supprimée(s) entre-temps ?).', $missing);
+            }
+            Auth::flash($added === [] && $replaced === [] ? 'error' : 'ok', implode(' ', $msg));
+        }
+        App::backTo('/admin/boost-rules');
+    }
+
     /** Valeurs proposées pour un champ (compteurs de filtres du moteur), en JSON. */
     /** Valeurs renvoyées au plus par le moteur pour un champ (faceting.maxValuesPerFacet, IndexSettings). */
     private const MAX_FACET_VALUES = 100;

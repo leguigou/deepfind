@@ -2239,8 +2239,19 @@ if ($base) {
         $icLRow['position'] === 'br' && (int) $icLRow['project_id'] === $icTest && $icLRow['css'] === 'color:red' && (int) $icLRow['active'] === 0
         && (int) $icBRow['is_default'] === 0 && (int) $icBRow['project_id'] === $icTest
         && $IC::copy('popin', $icT['id'], $icPid) === null && $IC::copy('inconnu', $icA, $icTest) === null && $IC::copy('popin', $icA, 987654) === null);
-    foreach (['popins', 'product_labels', 'banners'] as $t0) {
-        DeepFind\Db::exec("DELETE FROM `$t0` WHERE name LIKE 'Copie e2e%' OR name LIKE 'Libellé copie%' OR name LIKE 'Bannière copie%'");
+    $icBr = DeepFind\Db::insert('boost_rules', ['project_id' => $icPid, 'lang' => 'fr', 'name' => 'Boost copie', 'active' => 1, 'boost' => 1.5, 'terms' => '[]', 'pages' => '[]',
+        'match_all' => 1, 'conditions' => '[{"field":"brand","op":"is","values":["C4"]}]', 'created_at' => $icNow, 'updated_at' => $icNow]);
+    $icBr1 = $IC::copy('boost_rule', $icBr, $icTest);
+    DeepFind\Db::exec('UPDATE boost_rules SET active = 1 WHERE id = ?', [$icBr1['id']]);
+    DeepFind\Db::exec('UPDATE boost_rules SET boost = 2.5 WHERE id = ?', [$icBr]);
+    $icBr2 = $IC::copy('boost_rule', $icBr, $icTest, true);
+    $icBrRow = DeepFind\Db::one('SELECT * FROM boost_rules WHERE id = ?', [$icBr1['id']]);
+    check('règles de boost : copie vers un autre projet (désactivée), puis remplacement (coefficient mis à jour, statut gardé)',
+        !$icBr1['replaced'] && $icBr2['replaced'] && $icBr2['id'] === $icBr1['id'] && (float) $icBrRow['boost'] === 2.5 && (int) $icBrRow['active'] === 1
+        && (int) $icBrRow['project_id'] === $icTest && str_contains((string) $icBrRow['conditions'], '"C4"')
+        && (int) DeepFind\Db::value("SELECT COUNT(*) FROM boost_rules WHERE project_id = ? AND name = 'Boost copie'", [$icTest]) === 1);
+    foreach (['popins', 'product_labels', 'banners', 'boost_rules'] as $t0) {
+        DeepFind\Db::exec("DELETE FROM `$t0` WHERE name LIKE 'Copie e2e%' OR name LIKE 'Libellé copie%' OR name LIKE 'Bannière copie%' OR name LIKE 'Boost copie%'");
     }
 
     // ------------------------------------------------ Carrousels de produits (Recommandations › Carrousels)

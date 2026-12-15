@@ -7,7 +7,7 @@ namespace DeepFind\Rules;
 use DeepFind\Db;
 
 /**
- * Copie d'un élément (popin, carrousel, bannière du site, bannière de recherche, libellé produit) dans le projet courant (« Dupliquer ») ou dans un autre projet
+ * Copie d'un élément (popin, carrousel, bannière du site, bannière de recherche, libellé produit, règle de boost) dans le projet courant (« Dupliquer ») ou dans un autre projet
  * (« Copier vers un projet », ex. du projet Test vers la Production), depuis le menu ⋯ des listes.
  * - Nouvel élément : toujours désactivé, en fin de liste, statistiques à zéro, jamais « bannière par défaut » ; nom déjà pris → « Nom (copie) », « Nom (copie 2) »…
  * - $replace (autre projet) : l'élément de même langue et même nom du projet cible reçoit le contenu et les réglages copiés,
@@ -23,6 +23,8 @@ final class ItemCopy
         'banner' => ['banners', 'Bannière', '/admin/banners', null],
         // libellés : « position » est l'emplacement sur l'image (copié), l'ordre est « priority »
         'label' => ['product_labels', 'Libellé', '/admin/labels', 'priority'],
+        // règles de boost : copie de la sélection (cases à cocher de la liste)
+        'boost_rule' => ['boost_rules', 'Règle de boost', '/admin/boost-rules', null],
     ];
 
     /** Colonnes jamais reprises telles quelles (plus la colonne d'ordre du type) */
