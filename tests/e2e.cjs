@@ -1955,6 +1955,12 @@ fs.mkdirSync(OUT, { recursive: true });
   await page.goto(BASE + '/admin/audience');
   check('parcours d\'achat : section de la page Audience', (await page.textContent('#parcours-achat + .flash, .aud-kpis')).length > 0
     && (await page.textContent('body')).includes('Recherches qui rapportent') && (await page.textContent('body')).includes('59,90'));
+  const topCart = await page.textContent('#mis-au-panier');
+  const topCsvHref = await page.getAttribute('#mis-au-panier a[href*="/admin/audience/export-carted"]', 'href');
+  const topCsv = topCsvHref ? await page.evaluate(async (h) => (await fetch(h)).text(), topCsvHref) : '';
+  check('parcours d\'achat : produits les plus mis au panier (ajouts, commandes, CA) et export CSV', topCart.includes('X-Vision') && topCart.includes('59,90')
+    && topCsv.includes('ajouts_panier_apres_clic_deepfind') && topCsv.includes('X-Vision'), topCart.replace(/\s+/g, ' ').slice(0, 300));
+  await page.locator('#mis-au-panier').screenshot({ path: OUT + '/produits-mis-au-panier.png' });
   await page.uncheck('#aud-settings input[name=journeys]', { force: true });
   await Promise.all([page.waitForNavigation(), page.click('#aud-settings .form-foot > button.btn')]);
 

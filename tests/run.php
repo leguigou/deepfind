@@ -1622,6 +1622,9 @@ if ($base) {
     }
     check('CA par emplacement : clic dans la recherche puis panier et commande attribués à la recherche ; produit acheté sans clic = navigation du site',
         ($attrib['search|' . $rId[0]] ?? null) === [1, 1, 1, 10000] && ($attrib['direct|' . $rId[2]] ?? null) === [0, 1, 1, 20000], json_encode($attrib));
+    $topC = array_map(static fn ($r) => [$r['product_id'], $r['carts'], $r['carts_df'], $r['clicks'], $r['orders'], $r['revenue']], DeepFind\Logging\Audience::topCarted('2000-01-01', '2100-01-01'));
+    check('produits les plus mis au panier : ajouts (toutes origines), dont après un clic DeepFind, clics, commandes, CA ; triés par ajouts puis commandes et CA',
+        $topC === [[$rId[2], 1, 0, 0, 1, 20000], [$rId[0], 1, 1, 1, 1, 10000]], json_encode($topC));
     check('recommandations : achetés ensemble (même commande) et regardés ensemble (clic, fiche produit, panier du même visiteur)',
         $RC::related('b', [$rId[0]]) === [$rId[2]] && $RC::related('b', [$rId[2]]) === [$rId[0]]
         && in_array($rId[1], $RC::related('v', [$rId[0]]), true) && in_array($rId[2], $RC::related('v', [$rId[1]]), true)

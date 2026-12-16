@@ -35,6 +35,7 @@ final class AudienceController
             'journeys' => Settings::int('journeys_enabled') === 1,
             'terms' => Audience::topTerms($from, $to),
             'notCarted' => Audience::clickedNotCarted($from, $to),
+            'topCarted' => Audience::topCarted($from, $to),
             'hasCommerce' => Audience::hasCommerce($from, $to),
         ], 'Audience');
     }
@@ -90,6 +91,23 @@ final class AudienceController
                 $m = $byDevice[$dev];
                 fputcsv($out, [$day, $label, ...array_map(static fn ($k) => $m[$k] ?? 0, Audience::METRICS)], ';', '"', '');
             }
+        }
+        fclose($out);
+    }
+
+    /** Export CSV des produits les plus mis au panier (1 000 au plus). Totaux par produit, aucune donnée personnelle. */
+    public function exportCarted(): void
+    {
+        ['from' => $from, 'to' => $to] = $this->period();
+        header('Content-Type: text/csv; charset=utf-8');
+        header('Content-Disposition: attachment; filename="produits-mis-au-panier-' . $from . '-' . $to . '.csv"');
+        $out = fopen('php://output', 'wb');
+        fwrite($out, "\xEF\xBB\xBF");
+        fputcsv($out, ['produit_id', 'nom', 'ajouts_panier', 'ajouts_panier_apres_clic_deepfind', 'clics_deepfind', 'commandes', 'chiffre_affaires'], ';', '"', '');
+        foreach (Audience::topCarted($from, $to, 1000) as $r) {
+            fputcsv($out, array_map(static fn ($v) => is_string($v) && preg_match('/^[=+\-@\t\r]/', $v) ? "'" . $v : $v, [
+                $r['product_id'], $r['name'], $r['carts'], $r['carts_df'], $r['clicks'], $r['orders'], number_format($r['revenue'] / 100, 2, ',', ''),
+            ]), ';', '"', '');
         }
         fclose($out);
     }
