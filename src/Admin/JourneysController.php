@@ -33,7 +33,10 @@ final class JourneysController
             View::render('error', ['message' => 'Parcours introuvable : il a peut-être été supprimé (conservation ' . Journeys::RETENTION_HOURS . ' h).'], 'Parcours');
             return;
         }
-        View::render('journey', ['active' => 'journeys', 'j' => $found['journey'], 'events' => $found['events'], 'back' => (string) ($_GET['back'] ?? '')],
+        // ordre de la chronologie : le plus récent en haut ou le plus ancien en haut (choix gardé)
+        $order = Auth::pref('journey_order', ['desc', 'asc'], 'desc', isset($_GET['order']) ? (string) $_GET['order'] : null);
+        $events = $order === 'desc' ? array_reverse($found['events']) : $found['events'];
+        View::render('journey', ['active' => 'journeys', 'j' => $found['journey'], 'events' => $events, 'back' => (string) ($_GET['back'] ?? ''), 'order' => $order],
             $found['journey']['label']);
     }
 }
