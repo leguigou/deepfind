@@ -62,6 +62,10 @@
     toggle.setAttribute('aria-haspopup', 'listbox');
     var panel = el('div', 'ms-panel');
     panel.hidden = true;
+    // Échap referme la liste depuis n'importe où dedans (case cochée comprise), sans fermer une fenêtre autour
+    panel.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' && !panel.hidden) { ev.preventDefault(); ev.stopPropagation(); panel.hidden = true; toggle.focus(); }
+    });
     var search = el('input', 'ms-search');
     search.placeholder = code === 'sku' ? 'Saisir un SKU puis Entrée' : 'Rechercher…';
     var allRow = el('label', 'ms-item ms-all');
