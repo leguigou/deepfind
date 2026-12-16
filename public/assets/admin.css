@@ -2272,3 +2272,10 @@ dialog.ci-modal { width: min(1040px, calc(100vw - 32px)); height: calc(100vh - 4
 .aud-card-head { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
 .aud-card-head h3 { margin:0 0 8px; }
 .jr-title { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+/* Mapping › règles à conditions (exclure, ne pas considérer en rupture) : bloc compact, largeur de lecture */
+.map-exclude { gap: 10px; max-width: 980px; padding-top: 16px; padding-bottom: 16px; }
+.map-exclude > p { margin: 0 0 4px; }
+.map-exclude > label.check { margin: 0; }
+.map-exclude .br-conds:empty { display: none; }
+.map-exclude .br-add-cond { width: auto; align-self: flex-start; margin-top: 4px; }
+.map-exclude > small { margin-top: -2px; }
