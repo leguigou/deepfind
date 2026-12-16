@@ -26,6 +26,53 @@ final class ClientIp
         return $remote;
     }
 
+    /**
+     * Intermédiaire non déclaré : la requête porte un en-tête X-Forwarded-For mais arrive d'une adresse absente de TRUSTED_PROXIES.
+     * Derrière un proxy, un CDN ou un équilibreur de charge non déclaré, tous les visiteurs ont l'adresse de l'intermédiaire
+     * (visiteurs confondus dans l'audience, rafales anti-robots communes). Renvoie l'adresse masquée de l'intermédiaire, sinon null.
+     */
+    public static function untrustedProxy(array $server): ?string
+    {
+        if (trim((string) ($server['HTTP_X_FORWARDED_FOR'] ?? '')) === '') {
+            return null;
+        }
+        $remote = (string) ($server['REMOTE_ADDR'] ?? '');
+        $trusted = array_filter(array_map('trim', explode(',', (string) Config::get('TRUSTED_PROXIES', ''))));
+        return $trusted !== [] && self::inList($remote, $trusted) ? null : self::mask($remote);
+    }
+
+    /**
+     * Compte les visites (pages vues du widget) arrivées par un intermédiaire non déclaré, par heure.
+     * @param \DeepFind\Store\KvStore $store
+     */
+    public static function noteProxy(\DeepFind\Store\KvStore $store, array $server): void
+    {
+        $h = date('YmdH');
+        $store->incr('px:all:' . $h, 7200);
+        $proxy = self::untrustedProxy($server);
+        if ($proxy !== null && $store->incr('px:xff:' . $h, 7200) % 50 === 1) {
+            $store->set('px:ip', $proxy, 86400);
+        }
+    }
+
+    /**
+     * Intermédiaire non déclaré détecté (heure en cours et précédente) : plus de la moitié d'au moins 30 visites.
+     * @return array{ip:string, share:float, n:int}|null
+     */
+    public static function proxyWarning(\DeepFind\Store\KvStore $store): ?array
+    {
+        $all = 0;
+        $xff = 0;
+        foreach ([date('YmdH'), date('YmdH', time() - 3600)] as $h) {
+            $all += (int) $store->get('px:all:' . $h);
+            $xff += (int) $store->get('px:xff:' . $h);
+        }
+        if ($all < 30 || $xff * 2 <= $all) {
+            return null;
+        }
+        return ['ip' => (string) ($store->get('px:ip') ?? 'inconnue'), 'share' => $xff / $all, 'n' => $all];
+    }
+
     /** Empreinte non réversible (HMAC) : permet de compter/bloquer sans stocker l'IP en clair. */
     public static function hash(string $ip): string
     {

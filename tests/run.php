@@ -1506,6 +1506,28 @@ if ($base) {
         $pA['custom'] && $pA['from'] === '2026-03-01' && $pA['to'] === min('2026-03-10', $todayA) && $pA['query'] === ['from' => $pA['from'], 'to' => $pA['to']]
         && $pB['to'] === $todayA && (strtotime($pB['to']) - strtotime($pB['from'])) / 86400 <= $AC::MAX_CUSTOM_DAYS
         && !$pC['custom'] && $pC['days'] === 90 && $pC['to'] === $todayA, json_encode([$pA, $pB, $pC]));
+    $pD = $AC::period(['days' => '1']);
+    check('audience : période « Aujourd\'hui » = journée de mesure en cours seulement',
+        !$pD['custom'] && $pD['days'] === 1 && $pD['from'] === $todayA && $pD['to'] === $todayA && $pD['query'] === ['days' => 1], json_encode($pD));
+    $CI = DeepFind\Security\ClientIp::class;
+    $pxStore = new class () implements DeepFind\Store\KvStore {
+        public array $d = [];
+        public function get(string $key): mixed { return $this->d[$key] ?? null; }
+        public function set(string $key, mixed $value, int $ttl): void { $this->d[$key] = $value; }
+        public function incr(string $key, int $ttl): int { return $this->d[$key] = ($this->d[$key] ?? 0) + 1; }
+        public function incrBy(string $key, int $by, int $ttl): int { return $this->d[$key] = ($this->d[$key] ?? 0) + $by; }
+        public function delete(string $key): void { unset($this->d[$key]); }
+        public function name(): string { return 'test'; }
+        public function stats(): array { return []; }
+        public function purge(array $prefixes): int { return 0; }
+    };
+    for ($i = 0; $i < 20; $i++) { $CI::noteProxy($pxStore, ['REMOTE_ADDR' => '203.0.113.' . $i]); }
+    $pxNone = $CI::proxyWarning($pxStore);
+    for ($i = 0; $i < 40; $i++) { $CI::noteProxy($pxStore, ['REMOTE_ADDR' => '10.1.2.3', 'HTTP_X_FORWARDED_FOR' => '198.51.100.' . $i]); }
+    $pxWarn = $CI::proxyWarning($pxStore);
+    check('audience : proxy non déclaré (X-Forwarded-For hors TRUSTED_PROXIES) détecté sur la majorité des visites',
+        $pxNone === null && $pxWarn !== null && $pxWarn['ip'] === '10.1.2.x' && $pxWarn['n'] === 60
+        && $CI::untrustedProxy(['REMOTE_ADDR' => '10.1.2.3']) === null, json_encode([$pxNone, $pxWarn]));
 
     // ------------------------------------------------ Journée de mesure réglable (heure de changement de la clé du jour)
     $tzP = new DateTimeZone('Europe/Paris');

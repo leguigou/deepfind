@@ -10,7 +10,7 @@ use DeepFind\Settings;
 /** Analyse › Audience : statistiques globales quotidiennes (anonymes) et réglages de la mesure. */
 final class AudienceController
 {
-    public const PERIODS = [7 => '7 jours', 30 => '30 jours', 90 => '90 jours', 365 => '12 mois'];
+    public const PERIODS = [1 => 'Aujourd\'hui', 7 => '7 jours', 30 => '30 jours', 90 => '90 jours', 365 => '12 mois'];
 
     /** Période personnalisée : 2 ans au plus. */
     public const MAX_CUSTOM_DAYS = 731;
@@ -37,6 +37,7 @@ final class AudienceController
             'notCarted' => Audience::clickedNotCarted($from, $to),
             'topCarted' => Audience::topCarted($from, $to),
             'hasCommerce' => Audience::hasCommerce($from, $to),
+            'proxy' => \DeepFind\Security\ClientIp::proxyWarning(\DeepFind\Store\Store::get()),
         ], 'Audience');
     }
 
@@ -119,6 +120,7 @@ final class AudienceController
      */
     public static function period(?array $in = null): array
     {
+        $remember = $in === null && !headers_sent();
         $in ??= $_GET + $_POST;
         $today = Audience::measureDay(); // journée de mesure en cours (heure de changement de la clé, 4 h par défaut)
         $valid = static fn ($d) => is_string($d) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) && checkdate((int) substr($d, 5, 2), (int) substr($d, 8, 2), (int) substr($d, 0, 4));
@@ -134,7 +136,10 @@ final class AudienceController
             $from = max($from, $min);
             return ['days' => 0, 'from' => $from, 'to' => $to, 'custom' => true, 'query' => ['from' => $from, 'to' => $to]];
         }
-        $d = (int) ($in['days'] ?? 30);
+        // Bouton choisi : gardé en mémoire (cookie de l'extranet) pour les visites suivantes de la page
+        $allowed = array_map('strval', array_keys(self::PERIODS));
+        $asked = isset($in['days']) && is_scalar($in['days']) ? (string) (int) $in['days'] : null;
+        $d = (int) ($remember ? Auth::pref('audience_days', $allowed, '30', $asked) : ($asked ?? 30));
         $d = isset(self::PERIODS[$d]) ? $d : 30;
         return ['days' => $d, 'from' => date('Y-m-d', strtotime($today . ' -' . ($d - 1) . ' days')), 'to' => $today, 'custom' => false, 'query' => ['days' => $d]];
     }

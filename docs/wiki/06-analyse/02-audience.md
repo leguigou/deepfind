@@ -3,9 +3,10 @@
 > 💡 Indicateurs de vente (conversion, chiffre d'affaires, paniers abandonnés, recherches qui rapportent) : voir [Parcours d'achat](parcours-d-achat). Chronologie par visiteur : [Parcours](parcours).
 
 **Analyse › Audience** suit l'évolution, jour après jour, de l'usage du site et du moteur de recherche, sans aucune information personnelle :
-- **Visiteurs par jour**, **part des visiteurs qui cherchent** (les autres naviguent sans chercher), **recherches par visiteur** (1, 2 ou 3, 4 et plus), **part qui clique sur un résultat**, **pages vues par visiteur**.
+- **Visiteurs par jour** (moyenne des journées complètes ; la journée en cours, incomplète, est indiquée à part), **part des visiteurs qui cherchent** (les autres naviguent sans chercher), **recherches par visiteur** (1, 2 ou 3, 4 et plus), **part qui clique sur un résultat**, **pages vues par visiteur**.
 - Répartition **mobile / tablette / ordinateur** (d'après la taille de l'écran indiquée par le widget, sinon le navigateur).
-- Courbe quotidienne (journées complètes ; survol ou flèches du clavier pour le détail), tableau jour par jour, export CSV ; périodes 7 jours, 30 jours, 90 jours, 12 mois, ou **Personnalisé** (dates de début et de fin, 2 ans au plus).
+- Courbe quotidienne (journées complètes ; survol ou flèches du clavier pour le détail), tableau jour par jour, export CSV ; périodes **Aujourd'hui** (journée en cours, sans courbe), 7 jours, 30 jours, 90 jours, 12 mois, ou **Personnalisé** (dates de début et de fin, 2 ans au plus). Le dernier bouton choisi est gardé pour vos prochaines visites de la page.
+- **Chiffres faussés : visiteurs confondus** (bandeau rouge) : la plupart des visites arrivent par un proxy, un CDN ou un équilibreur de charge non déclaré. Tous les visiteurs ont alors la même adresse : ceux qui ont le même navigateur sont comptés comme un seul (peu de visiteurs, beaucoup trop de recherches par visiteur), et l'anti-robots peut les bloquer ensemble. L'équipe technique doit renseigner `TRUSTED_PROXIES` dans le `.env` du serveur (voir [Anti-robots](../07-exploitation/02-anti-robots.md)). Les chiffres déjà enregistrés ne sont pas corrigés.
 
 **Comment c'est mesuré**
 - Le widget envoie un petit signal « page vue » (`POST /api/v1/visit`) sur les pages choisies. Les recherches et les clics sont comptés pendant la recherche, sans requête en plus. Pendant la frappe, « pal », « palm », « palme » comptent pour une seule recherche.
