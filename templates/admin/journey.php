@@ -1,6 +1,6 @@
 <?php
 /** Analyse › Parcours › un parcours : chronologie datée.
- *  @var array $j @var list<array> $events @var string $back */
+ *  @var array $j @var list<array> $events @var string $back @var string $order 'asc' (plus ancien en haut) ou 'desc' (plus récent en haut) */
 use DeepFind\Logging\Audience;
 use DeepFind\Logging\Journeys;
 
@@ -41,7 +41,15 @@ $describe = static function (array $ev) use ($euro): array {
     <div class="muted small"><?= (int) $j['carts'] > 0 ? fmt_n((int) $j['carts']) . ' ajout(s) au panier · ' . $euro((int) $j['cart_value']) : 'aucun ajout au panier' ?></div></div>
 </div>
 
-<ol class="jr-timeline">
+<div class="jr-order">
+  <span class="muted small" id="jr-order-l">Ordre</span>
+  <div class="seg" role="group" aria-labelledby="jr-order-l">
+    <?php foreach (['desc' => 'Plus récent en haut', 'asc' => 'Plus ancien en haut'] as $o => $l): ?>
+      <a class="seg-btn<?= $order === $o ? ' on' : '' ?>" href="<?= e(url('/admin/journeys/view', ['id' => $j['id'], 'back' => $back, 'order' => $o])) ?>"<?= $order === $o ? ' aria-current="true"' : '' ?>><?= $l ?></a>
+    <?php endforeach; ?>
+  </div>
+</div>
+<ol class="jr-timeline<?= $order === 'desc' ? ' jr-desc' : '' ?>">
   <?php foreach ($events as $ev): [$evTitle, $detail] = $describe($ev); ?>
     <li class="jr-ev jr-<?= e($ev['type']) ?>">
       <time datetime="<?= e(str_replace(' ', 'T', $ev['at'])) ?>"><?= e(substr($ev['at'], 11, 8)) ?></time>

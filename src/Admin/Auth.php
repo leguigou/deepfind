@@ -269,6 +269,23 @@ final class Auth
         }
     }
 
+    /**
+     * Préférence d'affichage (ex. ordre d'une chronologie) : valeur demandée dans l'adresse, sinon celle gardée dans un cookie (1 an), sinon la valeur par défaut.
+     * @param list<string> $allowed
+     */
+    public static function pref(string $key, array $allowed, string $default, ?string $asked): string
+    {
+        $cookie = 'DFADMIN_PREF_' . strtoupper($key);
+        if ($asked !== null && in_array($asked, $allowed, true)) {
+            if (($_COOKIE[$cookie] ?? '') !== $asked && !headers_sent()) {
+                setcookie($cookie, $asked, ['expires' => time() + 365 * 86400] + self::cookieOptions());
+            }
+            return $asked;
+        }
+        $kept = (string) ($_COOKIE[$cookie] ?? '');
+        return in_array($kept, $allowed, true) ? $kept : $default;
+    }
+
     /** Projet gardé dans le cookie (0 si aucun). */
     public static function rememberedProject(): int
     {

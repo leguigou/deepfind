@@ -1942,6 +1942,16 @@ fs.mkdirSync(OUT, { recursive: true });
     && tl.includes('Boutique') && tl.includes('Barre de recherche ouverte') && tl.includes('Recherche « masque »') && tl.includes('fermée sans clic')
     && (tl.match(/Ajout au panier :/g) || []).length === 1 && tl.includes('Commande : 59,90') && (await page.title()).includes('Visiteur'), tl.replace(/\s+/g, ' ').slice(-600));
   await page.screenshot({ path: OUT + '/parcours.png', fullPage: true });
+  // ordre de la chronologie : plus récent en haut par défaut, plus ancien en haut au choix (gardé au rechargement)
+  const jrFirst = async () => ((await page.locator('.jr-timeline .jr-ev').first().getAttribute('class')) || '').replace('jr-ev ', '');
+  const jrDesc = await jrFirst();
+  await Promise.all([page.waitForNavigation(), page.click('.jr-order a:has-text("Plus ancien en haut")')]);
+  const jrAsc = await jrFirst();
+  await page.goto(page.url().replace(/&order=asc/, ''));
+  const jrKept = await jrFirst();
+  await Promise.all([page.waitForNavigation(), page.click('.jr-order a:has-text("Plus récent en haut")')]);
+  check('parcours : plus récent en haut par défaut, plus ancien en haut au choix (choix gardé)', jrDesc !== 'jr-page' && jrAsc === 'jr-page' && jrKept === 'jr-page'
+    && (await jrFirst()) === jrDesc, [jrDesc, jrAsc, jrKept].join(' '));
   await page.goto(BASE + '/admin/audience');
   check('parcours d\'achat : section de la page Audience', (await page.textContent('#parcours-achat + .flash, .aud-kpis')).length > 0
     && (await page.textContent('body')).includes('Recherches qui rapportent') && (await page.textContent('body')).includes('59,90'));

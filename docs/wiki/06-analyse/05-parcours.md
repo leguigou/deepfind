@@ -13,6 +13,8 @@
 
 Chaque ligne : heure (à la seconde), type, détail.
 
+**Ordre** : par défaut le **plus récent en haut** ; boutons **Plus récent en haut** / **Plus ancien en haut** au-dessus de la chronologie. Votre choix est gardé (dans ce navigateur) pour les parcours suivants.
+
 | Événement | Détail affiché |
 |---|---|
 | Page vue | titre et chemin de la page (chemin seul sur les pages compte, commande, paiement) |
