@@ -226,7 +226,7 @@
     if (p.bottom <= limit - 8) { return; }
     var t = toggle.getBoundingClientRect();
     if (t.top - p.height - 8 > 70) { panel.classList.add('ms-up'); return; }
-    window.scrollBy({ top: p.bottom - limit + 16, behavior: 'smooth' });
+    window.scrollBy(0, p.bottom - limit + 16); // immédiat : un défilement animé décalerait le clic suivant
   }
 
   // Plusieurs textes sous forme de tags (OU) : Entrée, virgule ou sortie du champ ajoute le texte ; ✕ ou Retour arrière le retire
