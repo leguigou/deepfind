@@ -206,7 +206,7 @@
       var open = panel.hidden;
       root.querySelectorAll('.ms-panel').forEach(function (p) { p.hidden = true; });
       panel.hidden = !open;
-      if (open) { search.focus(); }
+      if (open) { placePanel(panel, toggle); search.focus({ preventScroll: true }); }
     });
     loadValues(code, function (vals, isTruncated) { all = vals.slice(); truncated = isTruncated; hint.hidden = !truncated; renderToggle(); renderList(); });
     renderToggle();
@@ -214,6 +214,20 @@
     return box;
   }
 
+
+  // Liste déroulante visible en entier : ouverte vers le haut si elle passerait sous le bas de l'écran ou sous la barre
+  // d'enregistrement collée en bas (mapping…) et qu'il y a la place au-dessus ; sinon la page défile jusqu'à elle.
+  function placePanel(panel, toggle) {
+    panel.classList.remove('ms-up');
+    var bar = document.querySelector('.sticky-actions, .fixed-actions');
+    var limit = window.innerHeight;
+    if (bar) { var br = bar.getBoundingClientRect(); if (br.top > 0 && br.top < limit) { limit = br.top; } }
+    var p = panel.getBoundingClientRect();
+    if (p.bottom <= limit - 8) { return; }
+    var t = toggle.getBoundingClientRect();
+    if (t.top - p.height - 8 > 70) { panel.classList.add('ms-up'); return; }
+    window.scrollBy({ top: p.bottom - limit + 16, behavior: 'smooth' });
+  }
 
   // Plusieurs textes sous forme de tags (OU) : Entrée, virgule ou sortie du champ ajoute le texte ; ✕ ou Retour arrière le retire
   function tagInput(initial) {

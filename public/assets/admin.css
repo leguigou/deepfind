@@ -2279,3 +2279,4 @@ dialog.ci-modal { width: min(1040px, calc(100vw - 32px)); height: calc(100vh - 4
 .map-exclude .br-conds:empty { display: none; }
 .map-exclude .br-add-cond { width: auto; align-self: flex-start; margin-top: 4px; }
 .map-exclude > small { margin-top: -2px; }
+.ms-panel.ms-up { top: auto; bottom: calc(100% + 4px); }
