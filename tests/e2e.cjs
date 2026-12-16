@@ -910,6 +910,17 @@ fs.mkdirSync(OUT, { recursive: true });
   check('libellés : aperçu selon les conditions en cours de saisie (produits concernés en premier), choix « est vide / n\'est pas vide »',
     /\d+ produit\(s\) concerné/.test(lbMatched) && /porte ce libellé/.test(lbInfo) && lbEmptyOps.includes('empty') && lbEmptyOps.includes('not_empty'),
     JSON.stringify([lbMatched, lbInfo, lbEmptyOps]));
+  // saisie d'un texte (contient) : l'aperçu en direct ne coupe pas le mot en tags à chaque lettre ; « n'est pas » proposé sous « est »
+  await page.selectOption('.br-cond .br-op', 'contains');
+  await page.locator('.br-cond .tag-input input.br-text').pressSequentially('sea', { delay: 120 });
+  await page.waitForTimeout(700);
+  const lbTyped = [await page.locator('.br-cond .tag-input .chip').count(), await page.inputValue('.br-cond .tag-input input.br-text')];
+  await page.fill('.br-cond .tag-input input.br-text', '');
+  await page.selectOption('.br-cond .br-op', 'is');
+  await page.waitForFunction((m) => ((document.querySelector('[data-pv-matched]') || {}).textContent || '') === m, lbMatched, { timeout: 8000 }).catch(() => {});
+  await page.waitForTimeout(300);
+  check('conditions : texte tapé lettre à lettre non coupé en tags (aperçu en direct), « n\'est pas » juste après « est »',
+    lbTyped[0] === 0 && lbTyped[1] === 'sea' && lbEmptyOps[0] === 'is' && lbEmptyOps[1] === 'not_is', JSON.stringify([lbTyped, lbEmptyOps]));
   await page.selectOption('[data-var-code]', 'marque');
   await page.selectOption('[data-var-case]', 'majuscules');
   await page.evaluate(() => { const i = document.querySelector('[data-f=text]'); i.setSelectionRange(i.value.length, i.value.length); });

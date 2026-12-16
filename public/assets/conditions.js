@@ -255,7 +255,15 @@
     box.appendChild(input);
     initial.forEach(function (t) { add(t); });
     render();
-    box.getValues = function () { if (input.value.trim()) { add(input.value); } return tags.slice(); };
+    // lecture sans effet de bord : l'aperçu en direct lit les conditions à chaque touche, le texte en cours de frappe n'est pas coupé en tags
+    box.getValues = function () {
+      var out = tags.slice();
+      String(input.value).split(',').forEach(function (part) {
+        var t = part.trim();
+        if (t && !out.some(function (x) { return fold(x) === fold(t); })) { out.push(t); }
+      });
+      return out;
+    };
     box.focusInput = function () { input.focus(); };
     return box;
   }
@@ -322,7 +330,7 @@
         // « est » (valeurs cochées) ou comparaison de texte : contient, ne contient pas, commence par, finit par (règles de boost).
         // Champ texte (nom du produit) : comparaison de texte uniquement, trop de valeurs pour une liste à cocher.
         var top = el('select', 'br-op');
-        (def.type === 'text' ? [] : [['is', 'est']]).concat([['contains', 'contient'], ['not_contains', 'ne contient pas'], ['starts', 'commence par'], ['ends', 'finit par'], ['empty', 'est vide'], ['not_empty', 'n\'est pas vide']]).forEach(function (p) {
+        (def.type === 'text' ? [] : [['is', 'est'], ['not_is', 'n\'est pas']]).concat([['contains', 'contient'], ['not_contains', 'ne contient pas'], ['starts', 'commence par'], ['ends', 'finit par'], ['empty', 'est vide'], ['not_empty', 'n\'est pas vide']]).forEach(function (p) {
           var o = el('option', '', p[1]); o.value = p[0]; top.appendChild(o);
         });
         top.setAttribute('aria-label', 'Comparaison');
@@ -333,11 +341,12 @@
         valueBox.appendChild(tl);
         var tms = null;
         var txt = null;
+        var isList = function (v) { return v === 'is' || v === 'not_is'; };
         var renderSlot = function () {
           slot.textContent = '';
           // est vide / n'est pas vide : rien à saisir (attribut absent du flux = vide)
           if (isEmptyOp(top.value)) { slot.appendChild(emptyNote(top.value)); return; }
-          if (top.value === 'is') {
+          if (isList(top.value)) {
             if (!tms) { tms = multiSelect(def.code, init && init.values ? init.values : []); }
             slot.appendChild(tms);
             return;
@@ -345,11 +354,12 @@
           if (!txt) { txt = tagInput(init ? (init.texts || (init.text ? [init.text] : [])) : []); }
           slot.appendChild(txt);
         };
-        if (init && init.match) { top.value = init.match; }
-        top.addEventListener('change', function () { renderSlot(); if (txt && top.value !== 'is' && !isEmptyOp(top.value)) { txt.focusInput(); } });
+        if (init && init.match) { top.value = init.match; } else if (init && init.not && init.values) { top.value = 'not_is'; }
+        top.addEventListener('change', function () { renderSlot(); if (txt && !isList(top.value) && !isEmptyOp(top.value)) { txt.focusInput(); } });
         renderSlot();
         row.getCondition = function () {
           if (isEmptyOp(top.value)) { return { field: def.code, match: top.value }; }
+          if (top.value === 'not_is') { return { field: def.code, values: tms.getValues(), not: true }; }
           return top.value === 'is' ? { field: def.code, values: tms.getValues() } : { field: def.code, match: top.value, texts: txt.getValues() };
         };
         return;
