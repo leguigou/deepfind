@@ -195,7 +195,7 @@ $tableHead = '<thead><tr><th>Champ DeepFind</th><th></th><th>Champ détecté dan
     <p class="muted">Les produits <strong>en rupture dans le flux</strong> qui remplissent ces conditions sont comptés <strong>en stock</strong> :
       pas d'étiquette « Rupture », pas relégués en fin de liste, gardés par les filtres et carrousels « en stock uniquement »
       (ex. <em>Uniquement magasin est 1</em> et <em>Stock uniquement magasin n'est pas 0</em> : vendus en magasin, sans stock en ligne).
-      Votre libellé produit (ex. « Disponible en magasin ») reste affiché. S'applique au prochain import (complet ou delta).</p>
+      Un libellé produit (ex. « Disponible en magasin ») basé sur l'attribut reste affiché ; s'il utilise <em>Disponibilité est non</em>, il disparaît. S'applique au prochain import (complet ou delta).</p>
     <label class="check"><input type="radio" name="ks_match" value="all" checked><span>Les produits qui remplissent <strong>toutes</strong> les conditions</span></label>
     <label class="check"><input type="radio" name="ks_match" value="any"><span>Les produits qui remplissent <strong>au moins une</strong> condition</span></label>
     <div data-ex-conds class="br-conds"></div>
