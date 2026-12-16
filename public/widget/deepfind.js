@@ -315,8 +315,10 @@
     title.textContent = '';
     showNotice(t.blocked, null);
   }
+  function unmarkInputs() { document.querySelectorAll('.df-input').forEach(function (i) { i.classList.remove('df-input'); }); }
   function retire(retry) {
     retired = true;
+    unmarkInputs();
     try { close(); } catch (e) { /* fenêtre pas encore créée */ }
     try { window.sessionStorage.setItem(offKey, String(Date.now() + Math.min(3600, Math.max(300, retry || 0)) * 1000)); } catch (e) { /* stockage indisponible */ }
     console.info('[DeepFind] recherche DeepFind indisponible pour cette connexion : la recherche du site est utilisée');
@@ -416,6 +418,7 @@
         // configuration relue à la page suivante (recherche du site d'origine) ; ici la fenêtre se ferme et ne se rouvre plus
         retired = true;
         searchOn = false;
+        unmarkInputs();
         try { close(); } catch (e) { /* fenêtre pas encore créée */ }
         try { window.sessionStorage.removeItem(cfgKey); } catch (e) { /* stockage indisponible */ }
         return;
@@ -1737,6 +1740,8 @@
     if (input.__df) { return; }
     input.__df = true;
     input.setAttribute('autocomplete', 'off');
+    // repère pour le CSS du site (Paramètres › Intégration › CSS) : .df-input { … } ne s'applique qu'au champ pris en charge par DeepFind
+    input.classList.add('df-input');
     if (!cfg.blockNative) {
       Object.keys(handlers).forEach(function (type) { input.addEventListener(type, function (ev) { if (!retired) { handlers[type](ev); } }); });
     }
