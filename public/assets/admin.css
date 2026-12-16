@@ -2271,3 +2271,4 @@ dialog.ci-modal { width: min(1040px, calc(100vw - 32px)); height: calc(100vh - 4
 .jr-order { display: flex; align-items: center; gap: 10px; margin: 18px 0 6px; }
 .aud-card-head { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
 .aud-card-head h3 { margin:0 0 8px; }
+.jr-title { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
