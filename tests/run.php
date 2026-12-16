@@ -801,6 +801,14 @@ if ($base) {
     check('boost : « au moins une » condition => oui', $BR::matches(['match_all' => false] + $rule, $doc));
     check('boost : marge en %', $BR::matches(['match_all' => true, 'conditions' => [['field' => 'margin_rate', 'op' => 'gte', 'value' => 35]]], $doc)
         && $BR::matches(['match_all' => true, 'conditions' => [['field' => 'in_stock', 'values' => ['1']]]], $doc));
+    $niErr = [];
+    $niConds = $BR::sanitizeConditions([['field' => 'attr.couleur', 'match' => 'not_is', 'values' => ['Noir', 'Rouge']], ['field' => 'brand', 'values' => ['Cressi'], 'not' => true]], 'fr', $niErr);
+    check('boost : « n\'est pas » (aucune des valeurs cochées ; attribut absent = vrai), gardé à l\'enregistrement, résumé lisible',
+        $niConds === [['field' => 'attr.couleur', 'values' => ['Noir', 'Rouge'], 'not' => true], ['field' => 'brand', 'values' => ['Cressi'], 'not' => true]]
+        && $BR::matches(['match_all' => true, 'conditions' => [$niConds[0]]], $doc) && !$BR::matches(['match_all' => true, 'conditions' => [$niConds[1]]], $doc)
+        && !$BR::matches(['match_all' => true, 'conditions' => [['field' => 'attr.couleur', 'values' => ['jaune'], 'not' => true]]], $doc)
+        && $BR::matches(['match_all' => true, 'conditions' => [['field' => 'attr.taille', 'values' => ['XL'], 'not' => true]]], $doc)
+        && str_contains($BR::describe(['match_all' => true, 'conditions' => [$niConds[1]]], 'fr'), 'n\'est pas : Cressi'), json_encode([$niConds, $niErr]));
     $tc = static fn (string $field, string $match, string $text) => ['match_all' => true, 'conditions' => [['field' => $field, 'match' => $match, 'text' => $text]]];
     check('boost : texte contient / commence par / finit par (sans majuscules)', $BR::matches($tc('brand', 'contains', 'ESS'), $doc)
         && $BR::matches($tc('brand', 'starts', 'cre'), $doc) && $BR::matches($tc('brand', 'ends', 'SSI'), $doc) && !$BR::matches($tc('brand', 'starts', 'ssi'), $doc));

@@ -178,7 +178,7 @@ final class BoostRules
                     continue;
                 }
                 $conds[] = ['field' => $field, 'op' => ($c['op'] ?? '') === 'lte' ? 'lte' : 'gte', 'value' => (float) $v];
-            } elseif (isset($c['match']) || $fields[$field][1] === 'text') {
+            } elseif ((isset($c['match']) && $c['match'] !== 'not_is') || $fields[$field][1] === 'text') {
                 // plusieurs textes possibles (OU) ; « text » seul = ancien format, toujours accepté
                 $texts = self::texts($c);
                 if (!isset(self::TEXT_OPS[$c['match'] ?? '']) || isset(self::STATIC_VALUES[$field])) {
@@ -201,7 +201,8 @@ final class BoostRules
                     $errors[] = 'Condition « ' . $fields[$field][0] . ' » : choisissez au moins une valeur.';
                     continue;
                 }
-                $conds[] = ['field' => $field, 'values' => $values];
+                // « n'est pas » : aucune des valeurs cochées
+                $conds[] = ['field' => $field, 'values' => $values] + (!empty($c['not']) || ($c['match'] ?? '') === 'not_is' ? ['not' => true] : []);
             }
         }
         return $conds;
@@ -257,7 +258,7 @@ final class BoostRules
 
     private static function quickSku(array $r): ?string
     {
-        if ($r['terms'] !== [] || ($r['pages'] ?? []) !== [] || count($r['conditions']) !== 1 || ($r['conditions'][0]['field'] ?? '') !== 'sku' || count($r['conditions'][0]['values'] ?? []) !== 1) {
+        if ($r['terms'] !== [] || ($r['pages'] ?? []) !== [] || count($r['conditions']) !== 1 || ($r['conditions'][0]['field'] ?? '') !== 'sku' || count($r['conditions'][0]['values'] ?? []) !== 1 || !empty($r['conditions'][0]['not'])) {
             return null;
         }
         return mb_strtoupper((string) $r['conditions'][0]['values'][0], 'UTF-8');
@@ -482,12 +483,13 @@ final class BoostRules
             return $c['match'] === 'not_contains' ? !$found : $found;
         }
         $have = array_flip(array_map($lower, $have));
+        $not = !empty($c['not']);
         foreach ($c['values'] as $want) {
             if (isset($have[$lower($want)])) {
-                return true;
+                return !$not;
             }
         }
-        return false;
+        return $not;
     }
 
     /**
@@ -542,7 +544,7 @@ final class BoostRules
             } else {
                 $static = self::STATIC_VALUES[$c['field']] ?? [];
                 $vals = array_map(static fn ($v) => $static[$v] ?? $v, $c['values']);
-                $parts[] = $label . ' : ' . implode(', ', array_slice($vals, 0, 6)) . (count($vals) > 6 ? ' (+' . (count($vals) - 6) . ')' : '');
+                $parts[] = $label . (!empty($c['not']) ? ' n\'est pas : ' : ' : ') . implode(', ', array_slice($vals, 0, 6)) . (count($vals) > 6 ? ' (+' . (count($vals) - 6) . ')' : '');
             }
         }
         return implode($rule['match_all'] ? ' ET ' : ' OU ', $parts);
