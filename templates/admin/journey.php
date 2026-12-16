@@ -55,7 +55,7 @@ $describe = static function (array $ev) use ($euro): array {
       <time datetime="<?= e(str_replace(' ', 'T', $ev['at'])) ?>"><?= e(substr($ev['at'], 11, 8)) ?></time>
       <span class="jr-dot" aria-hidden="true"><?= admin_icon($icons[$ev['type']] ?? 'activity') ?></span>
       <div class="jr-body"><span class="jr-type"><?= e(Journeys::TYPES[$ev['type']] ?? $ev['type']) ?></span>
-        <strong><?= e($evTitle) ?></strong><?php if ($detail !== ''): ?><small class="muted"><?= e($detail) ?></small><?php endif; ?></div>
+        <span class="jr-title"><strong><?= e($evTitle) ?></strong><?php if ($ev['type'] === 'search' && ((int) ($ev['data']['ap'] ?? 0) > 0 || (int) ($ev['data']['n'] ?? 0) === 0)): ?> <span class="badge badge-warn">sans résultat</span><?php endif; ?></span><?php if ($detail !== ''): ?><small class="muted"><?= e($detail) ?></small><?php endif; ?></div>
     </li>
   <?php endforeach; ?>
 </ol>

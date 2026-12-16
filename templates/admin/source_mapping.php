@@ -176,7 +176,7 @@ $tableHead = '<thead><tr><th>Champ DeepFind</th><th></th><th>Champ détecté dan
   <?php endif; ?>
 
   <h2 id="exclure">Exclure des produits de l'import</h2>
-  <div class="card cr-card map-exclude" data-map-exclude data-exclude="<?= e(\DeepFind\Text::json($exclude)) ?>"
+  <div class="card cr-card map-exclude" data-map-exclude data-map-rule="exclude" data-match-name="ex_match" data-exclude="<?= e(\DeepFind\Text::json($exclude)) ?>"
        data-fields="<?= e(\DeepFind\Text::json($excludeFields)) ?>" data-values-url="<?= e(url('/admin/boost-rules/values')) ?>">
     <p class="muted">Les produits qui remplissent ces conditions ne sont <strong>pas importés</strong> : absents de la recherche, des carrousels et des
       recommandations (ex. <em>Exclu produit est UNIQUEMENT_MAGASIN</em>). Mêmes conditions que les règles de boost, testées sur le produit tel qu'il sera indexé.
@@ -187,6 +187,21 @@ $tableHead = '<thead><tr><th>Champ DeepFind</th><th></th><th>Champ détecté dan
     <button type="button" class="btn btn-light br-add-cond" data-ex-add>+ Ajouter une condition</button>
     <small class="muted">Les attributs proposés sont ceux du dernier import : un attribut tout juste ajouté au mapping apparaît après un import complet.</small>
     <input type="hidden" name="exclude" value="">
+  </div>
+
+  <h2 id="rupture">Ne pas considérer en rupture</h2>
+  <div class="card cr-card map-exclude" data-map-keep data-map-rule="keep_in_stock" data-match-name="ks_match" data-exclude="<?= e(\DeepFind\Text::json($keepInStock)) ?>"
+       data-fields="<?= e(\DeepFind\Text::json($excludeFields)) ?>" data-values-url="<?= e(url('/admin/boost-rules/values')) ?>">
+    <p class="muted">Les produits <strong>en rupture dans le flux</strong> qui remplissent ces conditions sont comptés <strong>en stock</strong> :
+      pas d'étiquette « Rupture », pas relégués en fin de liste, gardés par les filtres et carrousels « en stock uniquement »
+      (ex. <em>Uniquement magasin est 1</em> et <em>Stock uniquement magasin n'est pas 0</em> : vendus en magasin, sans stock en ligne).
+      Votre libellé produit (ex. « Disponible en magasin ») reste affiché. S'applique au prochain import (complet ou delta).</p>
+    <label class="check"><input type="radio" name="ks_match" value="all" checked><span>Les produits qui remplissent <strong>toutes</strong> les conditions</span></label>
+    <label class="check"><input type="radio" name="ks_match" value="any"><span>Les produits qui remplissent <strong>au moins une</strong> condition</span></label>
+    <div data-ex-conds class="br-conds"></div>
+    <button type="button" class="btn btn-light br-add-cond" data-ex-add>+ Ajouter une condition</button>
+    <small class="muted">Le stock du flux reste visible dans Imports › Trouver un produit. Sans condition, aucun produit n'est concerné.</small>
+    <input type="hidden" name="keep_in_stock" value="">
   </div>
   <script src="<?= e(asset('/assets/conditions.js')) ?>"></script>
   <script src="<?= e(asset('/assets/mapping-exclude.js')) ?>"></script>

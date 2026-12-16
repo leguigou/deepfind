@@ -29,6 +29,18 @@ final class ProductBuilder
         $this->w = $weights ?? self::weightsFromSettings();
     }
 
+    /**
+     * Règle « Ne pas considérer en rupture » du mapping ({match_all, conditions}) : null = non chargée (recalcul des scores :
+     * on garde le marquage keep_in_stock déjà enregistré sur le produit), [] = aucune règle.
+     */
+    private ?array $keepRule = null;
+
+    public function withKeepInStock(?array $rule): self
+    {
+        $this->keepRule = is_array($rule) && is_array($rule['conditions'] ?? null) && $rule['conditions'] !== [] ? $rule : [];
+        return $this;
+    }
+
     /** Builder pour une langue : charge les boosts de l'extranet et les clics des 30 derniers jours. */
     public static function forLang(string $lang): self
     {
@@ -252,6 +264,18 @@ final class ProductBuilder
             $max = $final;
             $doc['in_stock'] = (int) $doc['raw_in_stock'];
             $doc['salable_qty'] = (int) $doc['raw_salable_qty'];
+        }
+
+        // Produit en rupture qui remplit la règle « Ne pas considérer en rupture » (ex. vendu en magasin) : compté en stock
+        // (pas d'étiquette Rupture, pas en fin de liste, gardé par les filtres « en stock ») ; le stock du flux reste dans raw_in_stock.
+        if ($this->keepRule !== null) {
+            $doc['keep_in_stock'] = $this->keepRule !== [] && (int) $doc['in_stock'] === 0
+                && \DeepFind\Rules\BoostRules::matches(['match_all' => ($this->keepRule['match_all'] ?? true) !== false, 'conditions' => $this->keepRule['conditions']], $doc) ? 1 : 0;
+        }
+        $doc['stock_forced'] = 0;
+        if ((int) ($doc['keep_in_stock'] ?? 0) === 1 && (int) $doc['in_stock'] === 0) {
+            $doc['in_stock'] = 1;
+            $doc['stock_forced'] = 1;
         }
 
         $doc['final_price'] = round($final, 2);

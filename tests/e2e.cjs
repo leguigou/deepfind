@@ -299,7 +299,7 @@ fs.mkdirSync(OUT, { recursive: true });
   check('mapping visuel : champ re-mappé', (await page.inputValue('select[name="f[type][path]"]')) === 'type');
   {
     // Exclure des produits de l'import : conditions enregistrées dans le mapping, puis retirées
-    await page.click('[data-ex-add]');
+    await page.click('[data-map-exclude] [data-ex-add]');
     await page.selectOption('[data-map-exclude] .br-cond select.br-field', 'brand');
     await page.click('[data-map-exclude] .ms-toggle');
     await page.locator('[data-map-exclude] .ms-list .ms-item', { hasText: 'C4' }).first().click();
@@ -318,6 +318,24 @@ fs.mkdirSync(OUT, { recursive: true });
     await page.click('.sticky-actions button.btn');
     check('mapping visuel : règle d\'exclusion retirée', (await page.locator('[data-map-exclude] .br-cond').count()) === 0
       && !(await page.getAttribute('[data-map-exclude]', 'data-exclude')).includes('brand'));
+  }
+  {
+    // Ne pas considérer en rupture : règle « n'est pas » enregistrée dans le mapping (même éditeur), puis retirée
+    await page.click('[data-map-keep] [data-ex-add]');
+    await page.selectOption('[data-map-keep] .br-cond select.br-field', 'brand');
+    await page.selectOption('[data-map-keep] .br-cond .br-op', 'not_is');
+    await page.click('[data-map-keep] .ms-toggle');
+    await page.locator('[data-map-keep] .ms-list .ms-item', { hasText: 'C4' }).first().click();
+    await page.click('#rupture');
+    await Promise.all([page.waitForLoadState('load'), page.click('.sticky-actions button.btn')]);
+    await page.waitForSelector('[data-map-keep] .br-cond', { timeout: 10000 }).catch(() => {});
+    const ksJson = await page.getAttribute('[data-map-keep]', 'data-exclude');
+    const ksOp = await page.inputValue('[data-map-keep] .br-cond .br-op').catch(() => '');
+    check('mapping visuel : règle « ne pas considérer en rupture » enregistrée (n\'est pas)', ksJson.includes('"field":"brand"') && ksJson.includes('"not":true') && ksOp === 'not_is'
+      && (await page.locator('[data-map-exclude] .br-cond').count()) === 0, ksJson);
+    await page.click('[data-map-keep] .br-cond [aria-label="Retirer la condition"]');
+    await page.click('.sticky-actions button.btn');
+    check('mapping visuel : règle « ne pas considérer en rupture » retirée', !(await page.getAttribute('[data-map-keep]', 'data-exclude')).includes('brand'));
   }
   check('mapping visuel : même fichier = pas d\'alerte de structure', await page.locator('[data-map-changes]').count() === 0);
 

@@ -197,7 +197,7 @@ final class Importer
         $live = Config::productIndex($lang);
         $tmp = $live . '_tmp';
         $mapper = new Mapper($mapping, 'products');
-        $builder = ProductBuilder::forLang($lang);
+        $builder = ProductBuilder::forLang($lang)->withKeepInStock($mapper->keepInStockRule());
         $synonyms = RulesRepository::meiliSynonyms($lang);
 
         // État de l'index en ligne avant l'import : vendables / désactivés auto (pour le comparatif et la réactivation)
@@ -366,7 +366,7 @@ final class Importer
             throw new \RuntimeException('Index ' . $live . ' absent : lancez d\'abord un import complet.');
         }
         $mapper = new Mapper($mapping, 'products');
-        $builder = ProductBuilder::forLang($source['lang']);
+        $builder = ProductBuilder::forLang($source['lang'])->withKeepInStock($mapper->keepInStockRule());
         $changes = [];
         $deletes = [];
         foreach (XmlItemReader::items($file, [$mapper->itemElement(), $mapper->deleteElement()]) as [$name, $el]) {

@@ -39,6 +39,18 @@ En bas du mapping visuel, **Exclure des produits de l'import** : les produits qu
 - Mêmes conditions que les [règles de boost](../recherche-et-pertinence/regles-de-boost) (marque, catégorie, attributs du flux, prix, stock…), testées sur le produit tel qu'il sera indexé ; **toutes** les conditions ou **au moins une**. Sans condition, rien n'est exclu.
 - Appliqué au prochain **import complet**. Les produits exclus sont **retirés de l'index** : ils ne comptent ni dans les « désactivés auto » ni dans le **seuil de sécurité** (une exclusion voulue ne bloque pas l'import). Retirez la condition : ils reviennent au prochain import complet.
 - Le rapport d'import indique le nombre de produits **exclus** et des exemples de SKU ; **Tester le résultat** signale un produit exclu.
+
+## Ne pas considérer en rupture
+
+Juste après, **Ne pas considérer en rupture** : les produits **en rupture dans le flux** qui remplissent les conditions sont comptés **en stock** dans DeepFind. Cas typique : produits vendus en magasin mais sans stock en ligne, ex. *Uniquement magasin est 1* **et** *Stock uniquement magasin n'est pas 0*.
+
+- Conséquences : pas d'étiquette « Rupture », pas relégués en fin de liste (« Ruptures en fin de liste »), gardés par les filtres, carrousels et popins « en stock uniquement », stock compté dans le score business. Vos [libellés produits](../recommandations/libelles-produits) (ex. « Disponible en magasin ») s'affichent normalement, **sauf** s'ils ont la condition *Disponibilité est non* : ces produits étant désormais en stock, basez plutôt le libellé sur l'attribut (ex. *Uniquement magasin est 1*).
+- Mêmes conditions que l'exclusion (attributs du flux, marque, catégorie…) ; la règle n'agit que sur les produits en rupture : un produit déjà en stock n'est pas modifié.
+- Appliqué au prochain import (complet ou delta) ; le recalcul des scores garde le choix. Retirez les conditions : ces produits redeviennent en rupture au prochain import.
+- Le stock d'origine du flux n'est pas perdu (champ `raw_in_stock` ; `stock_forced` = 1 pour les produits concernés) et reste visible dans *Imports › Trouver un produit*.
+- Les attributs proposés sont ceux du dernier import : l'attribut (ex. `stock_uniquement_magasin`) doit être mappé.
+
+> ⚠️ Ces produits ne sont pas achetables en ligne : gardez un libellé explicite (« Disponible en magasin ») pour que le client le comprenne avant de cliquer.
 - Les mises à jour (delta) d'un produit exclu sont ignorées (« SKU inconnu ou exclu par le mapping »).
 - Les attributs proposés sont ceux du dernier import : un attribut tout juste ajouté au mapping apparaît après un import complet.
 - Enregistré dans le mapping (clé `exclude` du mode avancé JSON) : copié avec la configuration du projet.

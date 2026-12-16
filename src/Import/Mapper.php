@@ -89,6 +89,13 @@ final class Mapper
         return \DeepFind\Rules\BoostRules::matches(['match_all' => ($rule['match_all'] ?? true) !== false, 'conditions' => $rule['conditions']], $doc);
     }
 
+    /** Règle « Ne pas considérer en rupture » du mapping ({match_all, conditions}), [] sans règle. */
+    public function keepInStockRule(): array
+    {
+        $rule = $this->mapping['keep_in_stock'] ?? null;
+        return is_array($rule) && is_array($rule['conditions'] ?? null) && $rule['conditions'] !== [] ? $rule : [];
+    }
+
     /**
      * @param bool $partial  true = flux delta : seuls les champs présents dans le XML sont retournés
      * @return array{fields: array<string,mixed>, categories: list<array>, attributes: array<string,array>, variants: list<array>}
