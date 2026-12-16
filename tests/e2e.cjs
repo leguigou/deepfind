@@ -303,7 +303,7 @@ fs.mkdirSync(OUT, { recursive: true });
     await page.selectOption('[data-map-exclude] .br-cond select.br-field', 'brand');
     await page.click('[data-map-exclude] .ms-toggle');
     await page.locator('[data-map-exclude] .ms-list .ms-item', { hasText: 'C4' }).first().click();
-    await page.click('#exclure');
+    await page.click('[data-map-exclude] .ms-toggle'); // referme la liste (ouverte vers le haut, elle couvre le titre)
     await Promise.all([page.waitForLoadState('load'), page.click('.sticky-actions button.btn')]);
     // page rechargée après l'enregistrement : la condition réaffichée (et non celle du formulaire envoyé)
     await page.waitForSelector('[data-map-exclude] .br-cond', { timeout: 10000 }).catch(() => {});
@@ -326,7 +326,7 @@ fs.mkdirSync(OUT, { recursive: true });
     await page.selectOption('[data-map-keep] .br-cond .br-op', 'not_is');
     await page.click('[data-map-keep] .ms-toggle');
     await page.locator('[data-map-keep] .ms-list .ms-item', { hasText: 'C4' }).first().click();
-    await page.click('#rupture');
+    await page.click('[data-map-keep] .ms-toggle');
     await Promise.all([page.waitForLoadState('load'), page.click('.sticky-actions button.btn')]);
     await page.waitForSelector('[data-map-keep] .br-cond', { timeout: 10000 }).catch(() => {});
     const ksJson = await page.getAttribute('[data-map-keep]', 'data-exclude');

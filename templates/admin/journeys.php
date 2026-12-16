@@ -46,7 +46,7 @@ $back = '/admin/journeys' . ($query ? '?' . http_build_query($query) : '');
       <td><a href="<?= e($link) ?>"><?= e($r['label']) ?></a>
         <?php if ($r['trigger_type'] === 'carousel'): ?><span class="badge">carrousel</span><?php endif; ?>
         <?php $zs = (int) $r['zero_searches']; $ns = max($zs, (int) $r['searches']);
-        if ($zs > 0): ?><span class="badge badge-warn" title="<?= $zs ?> recherche(s) sans résultat exact sur <?= $ns ?>">sans résultat <?= $zs ?>/<?= $ns ?></span><?php endif; ?></td>
+        if ($zs > 0): ?><span class="badge badge-warn" title="<?= $zs ?> recherche(s) sans résultat exact sur <?= $ns ?>">sans résultat<?= $zs < $ns ? ' ' . $zs . '/' . $ns : '' ?></span><?php endif; ?></td>
       <td><?= e(date('d/m H:i', strtotime($r['started_at']))) ?><?php if ($r['entry_path'] !== ''): ?><br><small class="muted"><?= e(mb_strimwidth($r['entry_path'], 0, 50, '…', 'UTF-8')) ?></small><?php endif; ?></td>
       <td><?= $dur < 60 ? $dur . ' s' : ($dur < 3600 ? intdiv($dur, 60) . ' min' : intdiv($dur, 3600) . ' h ' . sprintf('%02d', intdiv($dur % 3600, 60))) ?></td>
       <td><?= e(Audience::DEVICES[$r['device']] ?? $r['device']) ?></td>
