@@ -492,6 +492,24 @@ final class Audience
                 ORDER BY clicks DESC LIMIT " . max(1, $limit), [\DeepFind\Project::id(), $from, $to]));
     }
 
+    /**
+     * Produits les plus mis au panier sur la période : ajouts au panier reçus du site (toutes origines), dont ceux qui suivent
+     * un clic DeepFind (recherche, carrousel… : emplacement autre que « direct »), clics DeepFind, commandes, chiffre d'affaires.
+     * @return list<array{product_id:string, name:string, clicks:int, carts:int, carts_df:int, orders:int, revenue:int}>
+     */
+    public static function topCarted(string $from, string $to, int $limit = 20): array
+    {
+        $pid = \DeepFind\Project::id();
+        return array_map(static fn ($r) => ['product_id' => (string) $r['product_id'], 'name' => (string) $r['name'], 'clicks' => (int) $r['clicks'],
+            'carts' => (int) $r['carts'], 'carts_df' => (int) $r['carts_df'], 'orders' => (int) $r['orders'], 'revenue' => (int) $r['revenue']],
+            Db::all("SELECT p.product_id, p.name, p.clicks, p.carts, p.orders, p.revenue, COALESCE(a.carts, 0) AS carts_df
+                FROM (SELECT product_id, MAX(name) AS name, SUM(clicks) AS clicks, SUM(carts) AS carts, SUM(orders) AS orders, SUM(revenue) AS revenue
+                      FROM audience_products WHERE project_id = ? AND day BETWEEN ? AND ? GROUP BY product_id HAVING SUM(carts) > 0) p
+                LEFT JOIN (SELECT product_id, SUM(carts) AS carts FROM audience_attrib
+                      WHERE project_id = ? AND day BETWEEN ? AND ? AND placement <> 'direct' GROUP BY product_id) a ON a.product_id = p.product_id
+                ORDER BY p.carts DESC, p.orders DESC, p.revenue DESC, p.product_id LIMIT " . max(1, min(5000, $limit)), [$pid, $from, $to, $pid, $from, $to]));
+    }
+
     /** Des ajouts au panier ou commandes ont-ils été reçus sur la période (site branché) ? */
     public static function hasCommerce(string $from, string $to): bool
     {

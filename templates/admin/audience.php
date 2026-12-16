@@ -1,6 +1,6 @@
 <?php
 /** @var int $days @var string $from @var string $to @var bool $custom @var array $periodQuery @var array $data @var bool $enabled @var array $tracks @var string $pages @var string $paths @var bool $pathsHome
- *  @var string $today @var int $dayHour @var ?array $dayHourNext @var bool $datalayer @var bool $journeys @var array $terms @var array $notCarted @var bool $hasCommerce */
+ *  @var string $today @var int $dayHour @var ?array $dayHourNext @var bool $datalayer @var bool $journeys @var array $terms @var array $notCarted @var array $topCarted @var bool $hasCommerce */
 use DeepFind\Admin\AudienceController;
 use DeepFind\Logging\Audience;
 
@@ -174,6 +174,26 @@ $funnel = [
     </div>
     <p class="muted small">Panier et commande attribués à la dernière recherche du visiteur dans la journée.</p>
   </div>
+</div>
+<div class="card" id="mis-au-panier">
+  <div class="aud-card-head"><h3>Produits les plus mis au panier</h3>
+    <?php if ($topCarted !== []): ?><a class="btn btn-sm btn-light" href="<?= e(url('/admin/audience/export-carted', $periodQuery)) ?>">Exporter CSV</a><?php endif; ?></div>
+  <div class="table-wrap">
+  <table class="table table-compact">
+    <thead><tr><th>Produit</th><th class="num">Ajouts au panier</th><th class="num" title="Ajouts au panier qui suivent un clic sur ce produit dans la recherche ou un carrousel DeepFind">dont après DeepFind</th>
+      <th class="num" title="Clics sur ce produit dans la recherche et les carrousels DeepFind">Clics DeepFind</th><th class="num">Commandes</th><th class="num">CA</th></tr></thead>
+    <tbody>
+    <?php foreach ($topCarted as $r): ?>
+      <tr><td><a href="<?= e(url('/admin/preview', ['q' => $r['name'] !== '' ? $r['name'] : $r['product_id']])) ?>"><?= e($r['name'] !== '' ? $r['name'] : $r['product_id']) ?></a></td>
+        <td class="num"><?= fmt_n($r['carts']) ?></td><td class="num"><?= fmt_n($r['carts_df']) ?> <span class="muted small">(<?= $pct($r['carts_df'], $r['carts']) ?>)</span></td>
+        <td class="num"><?= fmt_n($r['clicks']) ?></td><td class="num"><?= fmt_n($r['orders']) ?></td><td class="num"><?= $euro($r['revenue']) ?></td></tr>
+    <?php endforeach; ?>
+    <?php if ($topCarted === []): ?><tr><td colspan="6" class="muted"><?= $hasCommerce ? 'Aucun ajout au panier d\'un produit du catalogue sur cette période.' : 'Disponible une fois les ajouts au panier reçus.' ?></td></tr><?php endif; ?>
+    </tbody>
+  </table>
+  </div>
+  <p class="muted small">Les 20 produits les plus ajoutés au panier sur la période, quelle que soit la page d'où vient l'ajout (l'export CSV en donne jusqu'à 1 000).
+    « dont après DeepFind » : ajouts qui suivent un clic sur ce produit dans la recherche ou un carrousel, le même jour. Commandes et CA : lignes de commande de ce produit.</p>
 </div>
 <div class="card">
   <h3>Produits cliqués mais jamais mis au panier</h3>

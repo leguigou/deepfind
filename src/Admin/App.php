@@ -182,6 +182,7 @@ final class App
         'POST /admin/campaigns/delete' => [CampaignsController::class, 'delete'],
         'GET /admin/journeys/view' => [JourneysController::class, 'view'],
         'GET /admin/audience/export' => [AudienceController::class, 'export'],
+        'GET /admin/audience/export-carted' => [AudienceController::class, 'exportCarted'],
         'POST /admin/audience/settings' => [AudienceController::class, 'settings'],
         'GET /admin/logs/export' => [StatsController::class, 'export'],
         'GET /admin/bots' => [BotsController::class, 'index'],

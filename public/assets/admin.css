@@ -2269,3 +2269,5 @@ dialog.ci-modal { width: min(1040px, calc(100vw - 32px)); height: calc(100vh - 4
 .br-check { width: 34px; text-align: center; }
 .br-check input { width: 17px; height: 17px; accent-color: var(--accent); cursor: pointer; }
 .jr-order { display: flex; align-items: center; gap: 10px; margin: 18px 0 6px; }
+.aud-card-head { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+.aud-card-head h3 { margin:0 0 8px; }

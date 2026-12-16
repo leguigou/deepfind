@@ -14,6 +14,7 @@ En bas de *Analyse › Audience*, la section **Parcours d'achat** relie la reche
 | Ferment la recherche sans cliquer | ont fermé la fenêtre de recherche après une recherche sans cliquer sur un résultat |
 | Entonnoir | visiteurs → ont cherché → ont cliqué → ont cherché puis mis au panier → ont cherché puis commandé |
 | Recherches qui rapportent | par terme : recherches, paniers, commandes, chiffre d'affaires (attribués à la **dernière** recherche du visiteur avant le panier ou la commande) |
+| Produits les plus mis au panier | les 20 produits les plus ajoutés au panier sur la période, quelle que soit la page d'origine ; « dont après DeepFind » = ajouts qui suivent un clic sur ce produit dans la recherche ou un carrousel le même jour ; clics DeepFind, commandes et chiffre d'affaires du produit. **Exporter CSV** : jusqu'à 1 000 produits |
 | Produits cliqués jamais mis au panier | au moins 3 clics (recherche et carrousels) sur la période, aucun panier ni commande : prix, photos ou fiche à revoir |
 
 > 💡 Un achat le lendemain d'une recherche n'est pas relié : le visiteur n'est reconnu que pendant une journée de mesure.
