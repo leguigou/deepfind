@@ -923,7 +923,7 @@ fs.mkdirSync(OUT, { recursive: true });
   await page.selectOption('.br-cond select.br-field', 'brand');
   await page.click('.ms-toggle');
   await page.locator('.ms-list .ms-item', { hasText: 'C4' }).first().click();
-  await page.click('[data-f=text]');
+  await page.keyboard.press('Escape'); // referme la liste (ouverte vers le haut, elle peut couvrir les champs au-dessus)
   await page.waitForFunction(() => /produit\(s\) concerné|Aucun produit/.test((document.querySelector('[data-pv-matched]') || {}).textContent || ''), null, { timeout: 8000 }).catch(() => {});
   const lbMatched = await page.textContent('[data-pv-matched]');
   const lbInfo = await page.textContent('[data-pv-info]');
@@ -1167,7 +1167,7 @@ fs.mkdirSync(OUT, { recursive: true });
   await page.selectOption('.br-cond select.br-field', 'brand');
   await page.click('.br-cond .ms-toggle');
   await page.locator('.ms-list .ms-item', { hasText: 'C4' }).first().click();
-  await page.click('[data-f=name]');
+  await page.keyboard.press('Escape'); // referme la liste (ouverte vers le haut, elle peut couvrir les champs au-dessus)
   await Promise.all([page.waitForNavigation(), page.click('.cr-foot button.btn:not(.lv-open)')]);
   check('filtres par page : règle créée', (await page.textContent('body')).includes('Filtre « Règle C4 » enregistré'));
   check('filtres par page : nom du menu', (await page.locator('a[href$="/admin/page-rules"]').first().textContent()).includes('Filtres par page'));
@@ -2021,7 +2021,7 @@ fs.mkdirSync(OUT, { recursive: true });
   await page.selectOption('.cp-rules .br-cond select.br-field', 'brand');
   await page.click('.cp-rules .br-cond .ms-toggle');
   await page.locator('.cp-rules .ms-list .ms-item', { hasText: 'C4' }).first().click();
-  await page.click('input[name=name]');
+  await page.keyboard.press('Escape'); // referme la liste (ouverte vers le haut, elle peut couvrir les champs au-dessus)
   await page.locator('.cp-rules').screenshot({ path: OUT + '/campagne-regles.png' });
   // Mise en avant : message de période après les dates, options affichées quand on active
   const cpDay = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10); // dates futures : campagne « à venir »
@@ -2361,7 +2361,7 @@ fs.mkdirSync(OUT, { recursive: true });
   await page.selectOption('.st-fp-rule .br-cond select.br-field', 'brand');
   await page.click('.st-fp-rule .br-cond .ms-toggle');
   await page.locator('.st-fp-rule .ms-list .ms-item', { hasText: 'C4' }).first().click();
-  await page.click('#st-fp-count');
+  await page.keyboard.press('Escape'); // referme la liste (ouverte vers le haut, elle peut couvrir les champs au-dessus)
   await page.locator('[data-st-focus]').screenshot({ path: OUT + '/parametres-champ-vide.png' });
   await page.click('form.st .st-foot button.btn');
   check('champ vide : réglages enregistrés (avec la condition sur la marque)', await page.isChecked('input[name=widget_focus_queries][value=list]')
