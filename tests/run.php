@@ -189,6 +189,18 @@ check('rejet si désactivé', $b->build(['fields' => ['sku' => 'X', 'name' => 'X
 $okDoc = $b->build(['fields' => ['sku' => 'AV1', 'name' => 'Palme AV', 'url' => 'https://x', 'price' => 10], 'categories' => [], 'attributes' => []], []);
 check('produit du flux : vendable (available = 1)', is_array($okDoc) && $okDoc['available'] === 1);
 check('recalcul (scores, delta) : un produit désactivé auto le reste', is_array($okDoc) && $b->computeDerived(['available' => 0] + $okDoc)['available'] === 0);
+$ksRule = ['match_all' => true, 'conditions' => [['field' => 'attr.uniquement_magasin', 'values' => ['1']], ['field' => 'attr.stock_uniquement_magasin', 'values' => ['0'], 'not' => true]]];
+$ksIn = static fn (string $sku, string $um, ?string $stock) => ['fields' => ['sku' => $sku, 'name' => 'Mag ' . $sku, 'url' => 'https://x', 'price' => 10, 'in_stock' => 0], 'categories' => [],
+    'attributes' => array_filter(['uniquement_magasin' => ['label' => 'Uniquement magasin', 'filterable' => false, 'values' => [$um]], 'stock_uniquement_magasin' => $stock === null ? null : ['label' => 'Stock magasin', 'filterable' => false, 'values' => [$stock]]])];
+$bKs = (new ProductBuilder(null, time()))->withKeepInStock($ksRule);
+$ks1 = $bKs->build($ksIn('KS1', '1', '4'), []);
+$ks2 = $bKs->build($ksIn('KS2', '1', '0'), []);
+$ks3 = $bKs->build($ksIn('KS3', '0', '4'), []);
+$ksScore = (new ProductBuilder(null, time()))->computeDerived($ks1); // recalcul des scores (règle non chargée) : marquage gardé
+$ksOff = (new ProductBuilder(null, time()))->withKeepInStock([])->computeDerived($ks1); // règle retirée du mapping : de nouveau en rupture
+check('ne pas considérer en rupture : produit vendu en magasin compté en stock (stock du flux gardé), autres en rupture ; gardé au recalcul, retiré sans règle',
+    is_array($ks1) && $ks1['in_stock'] === 1 && $ks1['stock_forced'] === 1 && $ks1['raw_in_stock'] === 0 && $ks2['in_stock'] === 0 && $ks3['in_stock'] === 0
+    && $ksScore['in_stock'] === 1 && $ksOff['in_stock'] === 0 && $ksOff['stock_forced'] === 0, json_encode([$ks1['in_stock'] ?? $ks1, $ks1['attr'] ?? null, $ks2['in_stock'] ?? $ks2, $ks3['in_stock'] ?? $ks3, $ksScore['in_stock'], $ksOff['in_stock']]));
 
 // Lecture XML en flux
 $tmp = tempnam(sys_get_temp_dir(), 'df');

@@ -218,6 +218,7 @@ final class MappingController
 
         // Règle d'exclusion (produits non importés) : mêmes conditions que les règles de boost
         $vars['exclude'] = is_array($mapping['exclude'] ?? null) ? $mapping['exclude'] : ['match_all' => true, 'conditions' => []];
+        $vars['keepInStock'] = is_array($mapping['keep_in_stock'] ?? null) ? $mapping['keep_in_stock'] : ['match_all' => true, 'conditions' => []];
         $vars['excludeFields'] = [];
         foreach (\DeepFind\Rules\BoostRules::fields((string) $source['lang']) as $code => [$label, $type]) {
             $vars['excludeFields'][] = ['code' => $code, 'label' => $label, 'type' => $type, 'static' => \DeepFind\Rules\BoostRules::STATIC_VALUES[$code] ?? null];
@@ -305,6 +306,19 @@ final class MappingController
                 }
                 if ($exErrors !== []) {
                     Auth::flash('error', 'Exclusion : ' . implode(' ', $exErrors));
+                }
+            }
+            if (isset($_POST['keep_in_stock'])) {
+                $ks = json_decode((string) $_POST['keep_in_stock'], true);
+                $ksErrors = [];
+                $conds = is_array($ks) ? \DeepFind\Rules\BoostRules::sanitizeConditions((array) ($ks['conditions'] ?? []), (string) $source['lang'], $ksErrors) : [];
+                if ($conds !== []) {
+                    $mapping['keep_in_stock'] = ['match_all' => ($ks['match'] ?? 'all') !== 'any', 'conditions' => $conds];
+                } else {
+                    unset($mapping['keep_in_stock']);
+                }
+                if ($ksErrors !== []) {
+                    Auth::flash('error', 'Ne pas considérer en rupture : ' . implode(' ', $ksErrors));
                 }
             }
         }
