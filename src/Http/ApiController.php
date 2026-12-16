@@ -217,6 +217,8 @@ final class ApiController
         }
         $ip = ClientIp::resolve($_SERVER);
         $ua = (string) ($_SERVER['HTTP_USER_AGENT'] ?? '');
+        // proxy / CDN non déclaré dans TRUSTED_PROXIES : signalé sur la page Audience (visiteurs confondus)
+        ClientIp::noteProxy(Store::get(), $_SERVER);
         // robots, IP bloquées, rafales : non comptés (compteurs séparés de ceux des recherches)
         if ((new BotGuard(Store::get()))->check($ip, $ua, '', 'visit') !== null) {
             Response::noContent($cors);

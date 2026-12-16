@@ -1,11 +1,16 @@
 <?php
 /** @var int $days @var string $from @var string $to @var bool $custom @var array $periodQuery @var array $data @var bool $enabled @var array $tracks @var string $pages @var string $paths @var bool $pathsHome
- *  @var string $today @var int $dayHour @var ?array $dayHourNext @var bool $datalayer @var bool $journeys @var array $terms @var array $notCarted @var array $topCarted @var bool $hasCommerce */
+ *  @var string $today @var int $dayHour @var ?array $dayHourNext @var bool $datalayer @var bool $journeys @var array $terms @var array $notCarted @var array $topCarted @var bool $hasCommerce @var ?array $proxy */
 use DeepFind\Admin\AudienceController;
 use DeepFind\Logging\Audience;
 
 $t = $data['total'];
-$activeDays = count(array_filter($data['days'], static fn ($d) => $d['visitors'] > 0));
+// Visiteurs par jour : journées complètes seulement (la journée en cours, incomplète, fausserait la moyenne)
+$fullDays = array_filter($data['days'], static fn ($d, $day) => $d['visitors'] > 0 && $day !== $today, ARRAY_FILTER_USE_BOTH);
+$activeDays = count($fullDays);
+$fullVisitors = array_sum(array_column($fullDays, 'visitors'));
+$todayVisitors = (int) ($data['days'][$today]['visitors'] ?? 0);
+$oneDay = $from === $to;
 $pct = static fn (int $a, int $b) => $b > 0 ? fmt_n(100 * $a / $b, 1) . ' %' : '—';
 $ratio = static fn (int $a, int $b) => $b > 0 ? fmt_n($a / $b, 1) : '—';
 // Courbe : du premier jour mesuré à la veille (la journée en cours, incomplète, ferait croire à une chute)
@@ -39,6 +44,13 @@ $toggle = static fn (string $name, bool $on, string $label, string $help = '') =
 <p class="muted small aud-range">Du <?= e(date('d/m/Y', strtotime($from))) ?> au <?= e(date('d/m/Y', strtotime($to))) ?><?= $to === $today ? ' (journée en cours incluse)' : '' ?>.
   Une journée de mesure va de <?= (int) $dayHour ?> h à <?= (int) $dayHour ?> h le lendemain (heure de Paris) et porte la date de son début.</p>
 
+<?php if ($proxy !== null): ?>
+  <div class="flash flash-error"><strong>Chiffres faussés : visiteurs confondus.</strong> <?= e(fmt_n(100 * $proxy['share'])) ?> % des visites de ces deux dernières heures
+    arrivent par un intermédiaire (proxy, CDN ou équilibreur de charge, adresse <code><?= e($proxy['ip']) ?></code>) qui n'est pas déclaré dans la configuration du serveur.
+    Tous ces visiteurs semblent avoir la même adresse : ceux qui ont le même navigateur sont comptés comme un seul visiteur (moins de visiteurs, beaucoup trop de recherches par visiteur),
+    et la protection anti-robots peut les bloquer ensemble. À faire par l'équipe technique : renseigner <code>TRUSTED_PROXIES</code> dans le fichier <code>.env</code> du serveur
+    (adresses ou plages de l'intermédiaire), voir l'aide « Anti-robots ». Les chiffres déjà enregistrés ne peuvent pas être corrigés.</div>
+<?php endif; ?>
 <?php if (!$enabled): ?>
   <div class="flash flash-warn">La mesure d'audience est désactivée : aucune nouvelle donnée n'est collectée (réglages en bas de page).</div>
 <?php elseif ($pages !== 'all' && $tracks['pageviews']): ?>
@@ -47,8 +59,16 @@ $toggle = static fn (string $name, bool $on, string $label, string $help = '') =
 <?php endif; ?>
 
 <div class="cards aud-kpis">
-  <div class="card kpi"><div class="kpi-label">Visiteurs par jour</div><div class="kpi-value"><?= $activeDays > 0 ? fmt_n($t['visitors'] / $activeDays) : '—' ?></div>
-    <div class="muted small"><?= $activeDays > 0 ? 'moyenne sur ' . fmt_n($activeDays) . ' jour' . ($activeDays > 1 ? 's' : '') . ' mesuré' . ($activeDays > 1 ? 's' : '') : 'aucune donnée sur la période' ?></div></div>
+  <?php if ($oneDay): ?>
+  <div class="card kpi"><div class="kpi-label">Visiteurs</div><div class="kpi-value"><?= fmt_n($t['visitors']) ?></div>
+    <div class="muted small"><?= $to === $today ? 'depuis le début de la journée en cours' : 'sur la journée' ?></div></div>
+  <?php elseif ($activeDays > 0): ?>
+  <div class="card kpi"><div class="kpi-label">Visiteurs par jour</div><div class="kpi-value"><?= fmt_n($fullVisitors / $activeDays) ?></div>
+    <div class="muted small">moyenne sur <?= fmt_n($activeDays) ?> journée<?= $activeDays > 1 ? 's' : '' ?> complète<?= $activeDays > 1 ? 's' : '' ?><?= $todayVisitors > 0 ? ' ; aujourd\'hui : ' . fmt_n($todayVisitors) . ' (en cours)' : '' ?></div></div>
+  <?php else: ?>
+  <div class="card kpi"><div class="kpi-label">Visiteurs par jour</div><div class="kpi-value"><?= $todayVisitors > 0 ? fmt_n($todayVisitors) : '—' ?></div>
+    <div class="muted small"><?= $todayVisitors > 0 ? 'journée en cours seulement (pas encore de journée complète)' : 'aucune donnée sur la période' ?></div></div>
+  <?php endif; ?>
   <div class="card kpi"><div class="kpi-label">Visiteurs qui cherchent</div><div class="kpi-value"><?= $pct($t['searchers'], $t['visitors']) ?></div>
     <div class="muted small">les autres naviguent sans chercher</div></div>
   <div class="card kpi"><div class="kpi-label">Recherches par visiteur</div><div class="kpi-value"><?= $ratio($t['searches'], $t['searchers']) ?></div>
@@ -63,7 +83,9 @@ $toggle = static fn (string $name, bool $on, string $label, string $help = '') =
 
 <div class="card aud-chart-card">
   <h3>Évolution quotidienne</h3>
-  <?php if ($series === []): ?>
+  <?php if ($oneDay): ?>
+    <p class="muted">Période d'une seule journée : pas de courbe jour par jour. Les chiffres de la journée sont dans les indicateurs ci-dessus et le tableau « Jour par jour ».</p>
+  <?php elseif ($series === []): ?>
     <p class="muted">Pas encore de journée complète mesurée sur cette période (la journée en cours apparaît dans le tableau ci-dessous). Les premières statistiques apparaissent dès les premières visites du site (widget DeepFind en <code>?v=<?= (int) \DeepFind\Widget\WidgetConfig::WIDGET_VERSION ?></code>).</p>
   <?php else: ?>
     <ul class="aud-legend" aria-hidden="true">
