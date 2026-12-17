@@ -130,7 +130,7 @@
   // ------------------------------------------------------------------ Feuille de style
   var css = document.createElement('link');
   css.rel = 'stylesheet';
-  css.href = base + '/widget/deepfind.css?v=58'; // ajoutée seulement si le projet est actif (voir démarrage en bas)
+  css.href = base + '/widget/deepfind.css?v=59'; // ajoutée seulement si le projet est actif (voir démarrage en bas)
 
   // ------------------------------------------------------------------ Utilitaires DOM
   function el(tag, cls, text) {
@@ -541,8 +541,9 @@
     box.appendChild(wrap);
     return true;
   }
-  function renderBanner(b) {
+  function renderBanner(b, zero) {
     bannerBox.textContent = '';
+    bannerBox.classList.toggle('df-banner-zero', !!zero); // bannière du clic dans le champ vide (Recommandations › Bannières de recherche)
     bannerBox.hidden = !b || !fillMedia(bannerBox, b, 'df-banner');
     bannerBox.__dfBanner = b ? b.id : null;
   }
@@ -1344,7 +1345,7 @@
     if (state.hasMore && !state.loading) { search(true); }
   }
   function zeroHas(d) {
-    return !!d && ((d.queries || []).length > 0 || (d.products || []).length > 0 || (zeroCfg && zeroCfg.recent_top > 0 && recentGet().length > 0)
+    return !!d && (!!d.banner || (d.queries || []).length > 0 || (d.products || []).length > 0 || (zeroCfg && zeroCfg.recent_top > 0 && recentGet().length > 0)
       || (d.side || []).some(function (b) { return b.type === 'recent' ? recentGet().length > 0 : (b.items || []).length > 0; }));
   }
   // Dernières recherches du visiteur : gardées dans son navigateur seulement (jamais envoyées), si le bloc est réglé
@@ -1486,6 +1487,7 @@
     state.q = ''; state.browse = ''; state.total = 0; state.hasMore = false; state.loading = false; state.redirect = null; state.ids = {};
     loader.hidden = true;
     layer.classList.add('df-zero-on');
+    renderBanner(d.banner || null, true);
     renderZeroCol(d.side);
     setFiltersOpen(false);
     zeroBox.textContent = '';

@@ -101,7 +101,7 @@ html.df-lock { overflow: hidden; }
 .df-zc-post { display: flex; align-items: center; gap: 10px; color: var(--df-text); font-size: 14px; line-height: 1.3; text-decoration: none; }
 .df-zc-post img { flex: none; width: 56px; height: 42px; object-fit: cover; border-radius: 6px; background: var(--df-hover); }
 .df-zc-post:hover span { color: var(--df-accent); text-decoration: underline; }
-.df-zero-on .df-side, .df-zero-on .df-tools, .df-zero-on .df-notice, .df-zero-on .df-pagefilter, .df-zero-on .df-banner,
+.df-zero-on .df-side, .df-zero-on .df-tools, .df-zero-on .df-notice, .df-zero-on .df-pagefilter, .df-zero-on .df-banner:not(.df-banner-zero),
 .df-zero-on .df-empty, .df-zero-on .df-posts-main { display: none !important; }
 .df-zero[hidden], .df-head[hidden] { display: none; }
 .df-zero { margin: 0 52px 22px 0; }

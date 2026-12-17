@@ -2367,7 +2367,27 @@ fs.mkdirSync(OUT, { recursive: true });
   check('champ vide : réglages enregistrés (avec la condition sur la marque)', await page.isChecked('input[name=widget_focus_queries][value=list]')
     && await page.inputValue('input[name=widget_focus_count]') === '8' && await page.inputValue('select[name=widget_focus_sort]') === 'relevance'
     && await page.locator('.st-fp-rule .br-cond').count() === 1);
+  // Bannière de recherche affichée au clic dans le champ vide (Recommandations › Bannières de recherche), sans terme
+  await page.goto(BASE + '/admin/banners/edit');
+  await page.fill('[data-f=name]', 'Bannière champ vide');
+  await page.check('[data-f=on_focus]', { force: true });
+  await page.fill('[data-f=image_desktop]', BASE + '/apple-touch-icon.png');
+  await Promise.all([page.waitForNavigation(), page.click('form[data-banner-form] .cr-foot > button.btn:not(.btn-light):not(.btn-danger)')]);
+  const fbId = new URL(page.url()).searchParams.get('id');
+  check('bannière champ vide : enregistrée sans terme, case cochée', !!fbId && await page.isChecked('[data-f=on_focus]'), page.url());
   await enDemo('/admin/demo');
+  await page.click('#search');
+  await page.waitForSelector('.df-overlay:not([hidden]) .df-zero-q');
+  await page.waitForTimeout(300);
+  check('bannière champ vide : affichée en haut de la fenêtre avant la saisie', await page.isVisible('.df-overlay .df-banner.df-banner-zero img'));
+  await page.fill('#search', 'zzqqxx');
+  await page.waitForFunction(() => !document.querySelector('.df-layer').classList.contains('df-zero-on'));
+  await page.waitForTimeout(300);
+  check('bannière champ vide : retirée dès la saisie (aucune bannière pour cette recherche)', !await page.isVisible('.df-overlay .df-banner'));
+  await page.fill('#search', '');
+  await page.keyboard.press('Escape');
+  await page.request.post(BASE + '/admin/banners/delete', { form: { _csrf: lyCsrf, id: fbId } });
+  await enDemo('/admin/demo'); // propositions du champ vide demandées une fois par page : nouvelle page, sans la bannière supprimée
   await page.click('#search');
   await page.waitForSelector('.df-overlay:not([hidden]) .df-zero-q');
   await page.waitForTimeout(300);

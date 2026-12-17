@@ -28,9 +28,14 @@
       <div><strong>Bannière par défaut</strong><br><small class="muted">Affichée lorsqu'aucune autre bannière ne correspond aux termes de recherche.</small></div>
       <label class="toggle"><input type="checkbox" role="switch" data-f="is_default" aria-label="Bannière par défaut"><span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span></label>
     </div>
+    <div class="cr-row">
+      <div><strong>Au clic dans le champ vide</strong><br><small class="muted">Affichée en haut de la fenêtre dès que le visiteur clique dans la barre de recherche, avant de taper.
+        Dès qu'il tape, elle laisse la place à la bannière de sa recherche. Plusieurs bannières cochées : la plus récente.</small></div>
+      <label class="toggle"><input type="checkbox" role="switch" data-f="on_focus" aria-label="Au clic dans le champ vide"><span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span></label>
+    </div>
 
     <?php $withTerms = false; include __DIR__ . '/_terms_period.php'; ?>
-    <?php $withTerms = true; $withPeriod = false; $termsHelp = 'Exacte : la recherche est exactement ce terme. Large : la recherche contient tous les mots du terme. Facultatif pour une bannière par défaut.'; include __DIR__ . '/_terms_period.php'; ?>
+    <?php $withTerms = true; $withPeriod = false; $termsHelp = 'Exacte : la recherche est exactement ce terme. Large : la recherche contient tous les mots du terme. Facultatif pour une bannière par défaut ou affichée au clic dans le champ vide.'; include __DIR__ . '/_terms_period.php'; ?>
 
     <div class="cr-section">
       <strong>Bannière</strong>

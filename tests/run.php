@@ -791,6 +791,18 @@ if ($base) {
     check('bannière : période terminée → bannière par défaut', ($d['banner']['id'] ?? 0) === $idDef);
     [, $errB] = $BN::sanitize(['name' => 'x', 'mode' => 'visual', 'terms' => [], 'image_desktop' => 'javascript:alert(1)'], 'fr');
     check('bannière : sans terme ni défaut, ou image non http(s), refusée', count($errB) === 2, json_encode($errB));
+    // Bannière au clic dans le champ vide : sans terme, jamais sur une recherche, renvoyée par /suggest (affichage compté)
+    [$bFoc, $errFoc] = $BN::sanitize(['name' => 'Champ vide', 'active' => true, 'on_focus' => true, 'mode' => 'visual', 'image_desktop' => 'https://cdn.example/f.jpg'], 'fr');
+    $idFoc = $bFoc !== null ? $BN::save('fr', $bFoc, null) : 0;
+    [, $dFocS] = $get("/api/v1/search?key=$key&q=tuba&limit=5");
+    [, $dFoc] = $get("/api/v1/suggest?key=$key&lang=fr");
+    [, $dCfgF] = $get("/api/v1/config?key=$key&lang=fr");
+    usleep(300000);
+    check('bannière au clic dans le champ vide : sans terme, /suggest, ouverture du champ vide, pas sur une recherche, affichage compté',
+        $errFoc === [] && $BN::find($idFoc, 'fr')['on_focus'] === true && ($dFoc['banner']['id'] ?? 0) === $idFoc && ($dFoc['banner']['desktop'] ?? '') === 'https://cdn.example/f.jpg'
+        && ($dFocS['banner']['id'] ?? 0) === $idDef && ($dCfgF['focus']['banner'] ?? false) === true
+        && $BN::stats('fr', [$idFoc], 30)[$idFoc]['impressions'] === 1, json_encode([$errFoc, $dFoc['banner'] ?? null, $dFocS['banner'] ?? null, $dCfgF['focus'] ?? null]));
+    DeepFind\Db::exec('DELETE FROM banner_focus_views');
     DeepFind\Db::exec('DELETE FROM banners');
     DeepFind\Db::exec("DELETE FROM search_logs WHERE sid = 'sidbanner00000001'");
     DeepFind\Db::exec("DELETE FROM click_logs WHERE doc_type = 'banner'");
@@ -2485,7 +2497,7 @@ if ($base) {
     DeepFind\CacheVersion::bump();
     [, $cfSg] = $get("/api/v1/config?key=$key&lang=fr");
     [$sgC, $sgD] = $get("/api/v1/suggest?key=$key&lang=fr");
-    check('champ vide : configuration du widget, recherches de la liste (sans doublon ni texte trop long)', ($cfSg['focus'] ?? null) === ['queries' => true, 'products' => true, 'side' => false, 'recent' => false, 'recent_top' => 0]
+    check('champ vide : configuration du widget, recherches de la liste (sans doublon ni texte trop long)', ($cfSg['focus'] ?? null) === ['queries' => true, 'products' => true, 'side' => false, 'recent' => false, 'recent_top' => 0, 'banner' => false]
         && $sgC === 200 && ($sgD['queries'] ?? null) === ['palmes', 'masque'], json_encode([$cfSg['focus'] ?? null, $sgD['queries'] ?? null]));
     // mêmes règles qu'une recherche sans mot : même ordre que l'API de recherche (score métier, règles de boost), en stock
     $sgIds = array_column($sgD['products'] ?? [], 'id');

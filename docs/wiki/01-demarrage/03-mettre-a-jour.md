@@ -64,6 +64,7 @@ Le serveur renvoie **toujours le dernier fichier** du widget, quel que soit le n
 | 64 | **Popins** : zoom photo des gabarits « Produit » (130 % ou 160 %, pour les photos avec beaucoup de marge blanche) ; feuille de style `?v=57` |
 | 65 | **Recherche** : cases « En stock » / « En promotion » stylisées (plus grandes, coins arrondis, coche blanche sur la couleur d'accent `--df-accent`) ; feuille de style `?v=58` |
 | 66 | **Recherche** : classe `df-input` posée sur le champ de recherche du site pris en charge par DeepFind (retirée si le widget se retire) : style possible dans *Paramètres › Intégration › CSS*, ex. `.df-input { border: solid 2px #22114c; }` |
+| 67 | **Bannières de recherche** : bannière affichée **au clic dans le champ vide**, avant la saisie (case « Au clic dans le champ vide » de la bannière) ; feuille de style `?v=59` ; nouvelle colonne et table (`php bin/console install`) |
 
 ## Nouveautés récentes (extranet)
 

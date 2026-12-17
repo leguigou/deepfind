@@ -336,7 +336,7 @@ final class Suggest
     }
 
     /** Ce que le widget doit demander au clic dans le champ vide (envoyé avec /config). @return array{queries:bool,products:bool,side:bool,recent:bool}|false */
-    public static function widgetConfig(): array|false
+    public static function widgetConfig(?string $lang = null): array|false
     {
         if (!\DeepFind\Project::isActive()) {
             return false;
@@ -348,7 +348,9 @@ final class Suggest
         $top = self::recentTop();
         // dernières recherches : le widget ne les garde dans le navigateur que si elles sont affichées (colonne ou pastilles)
         $recent = in_array('recent', array_column($on, 'type'), true) || $top > 0;
-        return $q || $p || $s || $top > 0 ? ['queries' => $q, 'products' => $p, 'side' => $s, 'recent' => $recent, 'recent_top' => $top] : false;
+        // bannière cochée « Au clic dans le champ vide » (Recommandations › Bannières de recherche) : la fenêtre s'ouvre aussi pour elle seule
+        $b = $lang !== null && \DeepFind\Features::on('search_banners') && \DeepFind\Rules\Banners::forFocus($lang) !== null;
+        return $q || $p || $s || $top > 0 || $b ? ['queries' => $q, 'products' => $p, 'side' => $s, 'recent' => $recent, 'recent_top' => $top, 'banner' => $b] : false;
     }
 
     /** Liste choisie : une recherche par ligne ou séparées par des virgules. @return list<string> */
@@ -517,6 +519,8 @@ final class Suggest
         $side = $offset === 0 ? self::side($lang) : [];
         // recherches populaires dans la colonne de gauche : plus de boutons au-dessus des produits
         $queries = $offset === 0 && !self::popularInSide() ? self::queries($lang) : [];
-        return ['queries' => $queries, 'products' => $page['products'], 'more' => $page['more'], 'display' => self::display(), 'side' => $side];
+        $banner = $offset === 0 && \DeepFind\Features::on('search_banners') ? \DeepFind\Rules\Banners::forFocus($lang) : null;
+        return ['queries' => $queries, 'products' => $page['products'], 'more' => $page['more'], 'display' => self::display(), 'side' => $side,
+            'banner' => $banner !== null ? \DeepFind\Rules\Banners::payload($banner) : null];
     }
 }

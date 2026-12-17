@@ -403,7 +403,7 @@ final class ApiController
         if ($key === null) {
             return;
         }
-        $none = ['queries' => [], 'products' => [], 'more' => false, 'display' => 'grid', 'side' => []];
+        $none = ['queries' => [], 'products' => [], 'more' => false, 'display' => 'grid', 'side' => [], 'banner' => null];
         if (!\DeepFind\Features::on('search')) {
             Response::json($none, 200, $cors);
             return;
@@ -416,7 +416,17 @@ final class ApiController
         // même réponse pour tous les visiteurs du projet (cache serveur, réglages pris en compte en 5 min au plus)
         $offset = max(0, min(\DeepFind\Widget\Suggest::MAX_TOTAL, (int) ($_GET['offset'] ?? 0)));
         $page = mb_substr((string) ($_GET['page'] ?? ''), 0, 500);
-        Response::json(\DeepFind\Widget\Suggest::forWidget($lang, $offset, $page), 200, $cors + ['Cache-Control' => 'private, max-age=60']);
+        $data = \DeepFind\Widget\Suggest::forWidget($lang, $offset, $page);
+        Response::json($data, 200, $cors + ['Cache-Control' => 'private, max-age=60']);
+        // bannière du champ vide : un affichage (le widget ne demande les propositions qu'une fois par page)
+        if (!empty($data['banner']['id'])) {
+            Response::finish();
+            try {
+                \DeepFind\Rules\Banners::countFocusView($lang, (int) $data['banner']['id']);
+            } catch (\Throwable $e) {
+                error_log('[deepfind] bannière du champ vide : ' . $e->getMessage());
+            }
+        }
     }
 
     /** Événement d'un carrousel (vu à l'écran, clic sur un produit) : réponse immédiate, comptage après l'envoi. */
@@ -503,7 +513,7 @@ final class ApiController
             // deuxième photo du produit au survol de sa carte
             'hover_image' => Settings::int('widget_hover_image') === 1,
             // clic dans le champ vide : recherches populaires et/ou produits à demander (/api/v1/suggest), ou false
-            'focus' => \DeepFind\Features::on('search') ? \DeepFind\Widget\Suggest::widgetConfig() : false,
+            'focus' => \DeepFind\Features::on('search') ? \DeepFind\Widget\Suggest::widgetConfig($lang) : false,
         ] + \DeepFind\Widget\WidgetTexts::forWidget($lang) + [
             // mesure d'audience : pages qui signalent une page vue (sans cookie, sans donnée personnelle), ou false
             'audience' => Audience::widgetConfig(),

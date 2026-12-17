@@ -19,6 +19,7 @@ final class Migrations
         'synonyms' => ['project_id' => 'INT UNSIGNED NOT NULL DEFAULT 1 AFTER id',],
         'query_rules' => ['project_id' => 'INT UNSIGNED NOT NULL DEFAULT 1 AFTER id',],
         'redirects' => ['project_id' => 'INT UNSIGNED NOT NULL DEFAULT 1 AFTER id',],
+        'banners' => ['on_focus' => 'TINYINT(1) NOT NULL DEFAULT 0 AFTER is_default'],
         'redirections' => ['new_tab' => 'TINYINT(1) NOT NULL DEFAULT 0 AFTER auto'],
         'boost_rules' => ['pages' => 'TEXT NULL AFTER terms'],
         'product_labels' => ['starts_at' => 'DATE NULL AFTER active', 'ends_at' => 'DATE NULL AFTER starts_at'],

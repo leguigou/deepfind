@@ -215,6 +215,7 @@ CREATE TABLE IF NOT EXISTS banners (
   name VARCHAR(190) NOT NULL,
   active TINYINT(1) NOT NULL DEFAULT 1,
   is_default TINYINT(1) NOT NULL DEFAULT 0,
+  on_focus TINYINT(1) NOT NULL DEFAULT 0,
   starts_at DATE NULL,
   ends_at DATE NULL,
   terms TEXT NOT NULL,
@@ -228,6 +229,16 @@ CREATE TABLE IF NOT EXISTS banners (
   created_at DATETIME NOT NULL,
   updated_at DATETIME NOT NULL,
   KEY idx_project_lang (project_id, lang)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Bannières affichées au clic dans le champ vide (avant la saisie) : affichages par jour (une fenêtre ouverte par page au plus)
+CREATE TABLE IF NOT EXISTS banner_focus_views (
+  project_id INT UNSIGNED NOT NULL DEFAULT 1,
+  lang CHAR(2) NOT NULL,
+  banner_id INT UNSIGNED NOT NULL,
+  day DATE NOT NULL,
+  views INT UNSIGNED NOT NULL DEFAULT 0,
+  PRIMARY KEY (project_id, lang, banner_id, day)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Redirections : pour certains termes (exacts ou larges), en continu ou sur une période, un lien vers une page est proposé

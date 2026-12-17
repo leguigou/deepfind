@@ -38,6 +38,7 @@ final class Banners
     {
         return [
             'id' => (int) $r['id'], 'name' => (string) $r['name'], 'active' => (int) $r['active'] === 1, 'is_default' => (int) $r['is_default'] === 1,
+            'on_focus' => (int) ($r['on_focus'] ?? 0) === 1,
             'starts_at' => $r['starts_at'] ?: null, 'ends_at' => $r['ends_at'] ?: null, 'terms' => json_decode((string) $r['terms'], true) ?: [],
             'mode' => $r['mode'] === 'code' ? 'code' : 'visual', 'image_desktop' => (string) $r['image_desktop'], 'image_mobile' => (string) $r['image_mobile'],
             'alt' => (string) $r['alt'], 'link_url' => (string) $r['link_url'], 'new_window' => (int) $r['new_window'] === 1, 'html' => (string) $r['html'],
@@ -51,15 +52,7 @@ final class Banners
         if ($qNorm === '') {
             return null;
         }
-        $today = date('Y-m-d');
-        $store = Store::get();
-        $key = 'banners:' . \DeepFind\Project::id() . ':' . $lang . ':' . $today . ':' . \DeepFind\CacheVersion::get();
-        $list = $store->get($key);
-        if (!is_array($list)) {
-            $list = array_values(array_filter(self::all($lang), static fn ($b) => $b['active'] && CustomResults::period($b, $today) === 'current'));
-            usort($list, static fn ($a, $b) => $b['id'] <=> $a['id']);
-            $store->set($key, $list, 300);
-        }
+        $list = self::current($lang);
         $qWords = Relevance::words($q, $lang);
         foreach ($list as $b) {
             if ($b['terms'] !== [] && BoostRules::termsMatch($b['terms'], $qNorm, $qWords, $lang)) {
@@ -72,6 +65,39 @@ final class Banners
             }
         }
         return null;
+    }
+
+    /** Bannières actives et en cours de diffusion aujourd'hui, la plus récente d'abord (cache 5 min). @return list<array> */
+    private static function current(string $lang): array
+    {
+        $today = date('Y-m-d');
+        $store = Store::get();
+        $key = 'banners:' . \DeepFind\Project::id() . ':' . $lang . ':' . $today . ':' . \DeepFind\CacheVersion::get();
+        $list = $store->get($key);
+        if (!is_array($list)) {
+            $list = array_values(array_filter(self::all($lang), static fn ($b) => $b['active'] && CustomResults::period($b, $today) === 'current'));
+            usort($list, static fn ($a, $b) => $b['id'] <=> $a['id']);
+            $store->set($key, $list, 300);
+        }
+        return $list;
+    }
+
+    /** Bannière du clic dans le champ vide (avant la saisie) : la plus récente cochée « Au clic dans le champ vide ». */
+    public static function forFocus(string $lang): ?array
+    {
+        foreach (self::current($lang) as $b) {
+            if (!empty($b['on_focus'])) {
+                return $b;
+            }
+        }
+        return null;
+    }
+
+    /** Un affichage de plus pour la bannière du champ vide (compteur du jour). */
+    public static function countFocusView(string $lang, int $id): void
+    {
+        Db::exec('INSERT INTO banner_focus_views (project_id, lang, banner_id, day, views) VALUES (?, ?, ?, ?, 1) ON DUPLICATE KEY UPDATE views = views + 1',
+            [\DeepFind\Project::id(), $lang, $id, date('Y-m-d')]);
     }
 
     /** Ce que reçoit le widget (aucun champ interne). */
@@ -110,8 +136,9 @@ final class Banners
             }
         }
         $isDefault = !empty($in['is_default']);
-        if ($terms === [] && !$isDefault) {
-            $errors[] = 'Ajoutez au moins un terme de recherche (ou faites-en la bannière par défaut).';
+        $onFocus = !empty($in['on_focus']);
+        if ($terms === [] && !$isDefault && !$onFocus) {
+            $errors[] = 'Ajoutez au moins un terme de recherche (ou faites-en la bannière par défaut, ou affichez-la au clic dans le champ vide).';
         }
         $mode = ($in['mode'] ?? '') === 'code' ? 'code' : 'visual';
         $url = static fn ($v) => mb_substr(trim((string) $v), 0, 500, 'UTF-8');
@@ -138,7 +165,7 @@ final class Banners
             return [null, $errors];
         }
         return [[
-            'name' => $name, 'active' => !empty($in['active']), 'is_default' => $isDefault, 'starts_at' => $start, 'ends_at' => $end,
+            'name' => $name, 'active' => !empty($in['active']), 'is_default' => $isDefault, 'on_focus' => $onFocus, 'starts_at' => $start, 'ends_at' => $end,
             'terms' => array_values($terms), 'mode' => $mode, 'image_desktop' => $mode === 'visual' ? $desktop : '', 'image_mobile' => $mode === 'visual' ? $mobile : '',
             'alt' => mb_substr(trim((string) ($in['alt'] ?? '')), 0, 190, 'UTF-8'), 'link_url' => $mode === 'visual' ? $link : '',
             'new_window' => !empty($in['new_window']), 'html' => $html,
@@ -154,7 +181,7 @@ final class Banners
     public static function save(string $lang, array $b, ?int $id): int
     {
         $row = [
-            'name' => $b['name'], 'active' => $b['active'] ? 1 : 0, 'is_default' => $b['is_default'] ? 1 : 0, 'starts_at' => $b['starts_at'], 'ends_at' => $b['ends_at'],
+            'name' => $b['name'], 'active' => $b['active'] ? 1 : 0, 'is_default' => $b['is_default'] ? 1 : 0, 'on_focus' => !empty($b['on_focus']) ? 1 : 0, 'starts_at' => $b['starts_at'], 'ends_at' => $b['ends_at'],
             'terms' => Text::json($b['terms']), 'mode' => $b['mode'], 'image_desktop' => $b['image_desktop'], 'image_mobile' => $b['image_mobile'],
             'alt' => $b['alt'], 'link_url' => $b['link_url'], 'new_window' => $b['new_window'] ? 1 : 0, 'html' => $b['html'], 'updated_at' => date('Y-m-d H:i:s'),
         ];
@@ -170,6 +197,7 @@ final class Banners
     public static function delete(int $id, string $lang): void
     {
         Db::exec('DELETE FROM banners WHERE id = ? AND project_id = ? AND lang = ?', [$id, \DeepFind\Project::id(), $lang]);
+        Db::exec('DELETE FROM banner_focus_views WHERE banner_id = ? AND project_id = ? AND lang = ?', [$id, \DeepFind\Project::id(), $lang]);
         \DeepFind\CacheVersion::bump();
     }
 
@@ -219,6 +247,11 @@ final class Banners
         foreach (Db::all("SELECT banner_id AS id, COUNT(*) AS n FROM search_logs WHERE project_id = ? AND lang = ? AND created_at >= ? AND is_final = 1 AND banner_id IN ($in) GROUP BY banner_id",
             [\DeepFind\Project::id(), $lang, $since, ...$ids]) as $r) {
             $out[(int) $r['id']]['impressions'] = (int) $r['n'];
+        }
+        // affichages au clic dans le champ vide (avant la saisie)
+        foreach (Db::all("SELECT banner_id AS id, SUM(views) AS n FROM banner_focus_views WHERE project_id = ? AND lang = ? AND day >= ? AND banner_id IN ($in) GROUP BY banner_id",
+            [\DeepFind\Project::id(), $lang, substr($since, 0, 10), ...$ids]) as $r) {
+            $out[(int) $r['id']]['impressions'] += (int) $r['n'];
         }
         foreach (Db::all("SELECT doc_id AS id, COUNT(*) AS n FROM click_logs WHERE project_id = ? AND lang = ? AND created_at >= ? AND doc_type = 'banner' AND doc_id IN ($in) GROUP BY doc_id",
             [\DeepFind\Project::id(), $lang, $since, ...array_map('strval', $ids)]) as $r) {
