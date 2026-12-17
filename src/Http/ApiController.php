@@ -53,6 +53,7 @@ final class ApiController
                 $path === '/api/v1/carousels' && in_array($method, ['GET', 'HEAD'], true) => $this->carousels(),
                 $path === '/api/v1/carousel' && $method === 'POST' => $this->carouselEvent(),
                 $path === '/api/v1/suggest' && in_array($method, ['GET', 'HEAD'], true) => $this->suggest(),
+                $path === '/api/v1/recent' && $method === 'POST' => $this->recent(),
                 $path === '/api/v1/config' && in_array($method, ['GET', 'HEAD'], true) => $this->config(),
                 $path === '/api/v1/health' => $this->health(),
                 $method === 'OPTIONS' => $this->preflight(),
@@ -142,6 +143,15 @@ final class ApiController
                         Tracker::zeroFirst($sid, $isNew, $req->filtersSummary() === '' ? $total : max(1, $total)), $sid, $approx);
             } catch (\Throwable $e) {
                 error_log('[deepfind] audience : ' . $e->getMessage());
+            }
+        }
+        // dernières recherches du visiteur gardées côté serveur (empreinte du jour) : recherches avec des résultats exacts
+        if ($req->offset === 0 && $req->qNorm !== '' && ($_GET['na'] ?? '') !== '1' && (int) ($data['total'] ?? 0) > 0 && empty($data['approximate'])
+            && \DeepFind\Widget\RecentSearches::serverOn()) {
+            try {
+                \DeepFind\Widget\RecentSearches::add($store, $ip, $ua, $req->q);
+            } catch (\Throwable $e) {
+                error_log('[deepfind] dernières recherches : ' . $e->getMessage());
             }
         }
         if ($req->offset === 0 && $req->qNorm !== '') {
@@ -417,7 +427,13 @@ final class ApiController
         $offset = max(0, min(\DeepFind\Widget\Suggest::MAX_TOTAL, (int) ($_GET['offset'] ?? 0)));
         $page = mb_substr((string) ($_GET['page'] ?? ''), 0, 500);
         $data = \DeepFind\Widget\Suggest::forWidget($lang, $offset, $page);
-        Response::json($data, 200, $cors + ['Cache-Control' => 'private, max-age=60']);
+        // dernières recherches gardées côté serveur (empreinte du jour) : propres au visiteur, jamais mises en cache
+        $cache = 'private, max-age=60';
+        if ($offset === 0 && \DeepFind\Widget\RecentSearches::serverOn()) {
+            $data['recent'] = \DeepFind\Widget\RecentSearches::get(Store::get(), ClientIp::resolve($_SERVER), (string) ($_SERVER['HTTP_USER_AGENT'] ?? ''));
+            $cache = 'no-store';
+        }
+        Response::json($data, 200, $cors + ['Cache-Control' => $cache]);
         // bannière du champ vide : un affichage (le widget ne demande les propositions qu'une fois par page)
         if (!empty($data['banner']['id'])) {
             Response::finish();
@@ -426,6 +442,24 @@ final class ApiController
             } catch (\Throwable $e) {
                 error_log('[deepfind] bannière du champ vide : ' . $e->getMessage());
             }
+        }
+    }
+
+    /** Dernières recherches gardées côté serveur : en retirer une (q) ou toutes (all=1). */
+    private function recent(): void
+    {
+        $p = $_POST;
+        $lang = (string) ($p['lang'] ?? 'fr');
+        $lang = preg_match('/^[a-z]{2}$/', $lang) ? $lang : 'fr';
+        [$key, $cors] = $this->authorize((string) ($p['key'] ?? ''), $lang);
+        if ($key === null) {
+            return;
+        }
+        Response::noContent($cors);
+        Response::finish();
+        if (\DeepFind\Widget\RecentSearches::store() === 'server') {
+            \DeepFind\Widget\RecentSearches::remove(Store::get(), ClientIp::resolve($_SERVER), (string) ($_SERVER['HTTP_USER_AGENT'] ?? ''),
+                ($p['all'] ?? '') === '1' ? null : mb_substr((string) ($p['q'] ?? ''), 0, 60, 'UTF-8'));
         }
     }
 

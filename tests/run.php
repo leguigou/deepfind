@@ -2499,6 +2499,54 @@ if ($base) {
     [$sgC, $sgD] = $get("/api/v1/suggest?key=$key&lang=fr");
     check('champ vide : configuration du widget, recherches de la liste (sans doublon ni texte trop long)', ($cfSg['focus'] ?? null) === ['queries' => true, 'products' => true, 'side' => false, 'recent' => false, 'recent_top' => 0, 'banner' => false]
         && $sgC === 200 && ($sgD['queries'] ?? null) === ['palmes', 'masque'], json_encode([$cfSg['focus'] ?? null, $sgD['queries'] ?? null]));
+    // Dernières recherches gardées côté serveur (empreinte du jour) : rien dans le navigateur, reproposées le jour même
+    $RS = DeepFind\Widget\RecentSearches::class;
+    $rsStore = new class () implements DeepFind\Store\KvStore {
+        public array $d = [];
+        public function get(string $key): mixed { return $this->d[$key] ?? null; }
+        public function set(string $key, mixed $value, int $ttl): void { $this->d[$key] = $value; }
+        public function incr(string $key, int $ttl): int { return $this->d[$key] = ($this->d[$key] ?? 0) + 1; }
+        public function incrBy(string $key, int $by, int $ttl): int { return $this->d[$key] = ($this->d[$key] ?? 0) + $by; }
+        public function delete(string $key): void { unset($this->d[$key]); }
+        public function name(): string { return 'test'; }
+        public function stats(): array { return []; }
+        public function purge(array $prefixes): int { return 0; }
+    };
+    $rsT = 1_800_000_000;
+    $RS::add($rsStore, '198.51.100.7', 'UA-A', 'pal', $rsT);
+    $RS::add($rsStore, '198.51.100.7', 'UA-A', 'palme', $rsT + 2);
+    $RS::add($rsStore, '198.51.100.7', 'UA-A', 'Masque', $rsT + 40);
+    $RS::add($rsStore, '198.51.100.7', 'UA-A', 'jean@example.com', $rsT + 60);
+    $RS::add($rsStore, '198.51.100.7', 'UA-A', 'commande 1234567', $rsT + 70);
+    $RS::add($rsStore, '198.51.100.7', 'UA-A', 'palme', $rsT + 90);
+    $rsA = $RS::get($rsStore, '198.51.100.7', 'UA-A');
+    $rsB = $RS::get($rsStore, '198.51.100.7', 'UA-B');
+    $RS::remove($rsStore, '198.51.100.7', 'UA-A', 'MASQUE');
+    $rsA2 = $RS::get($rsStore, '198.51.100.7', 'UA-A');
+    $RS::remove($rsStore, '198.51.100.7', 'UA-A', null);
+    check('dernières recherches côté serveur : saisie en cours fusionnée, doublon remonté, e-mail et numéro ignorés, par empreinte, retrait',
+        $rsA === ['palme', 'Masque'] && $rsB === [] && $rsA2 === ['palme'] && $RS::get($rsStore, '198.51.100.7', 'UA-A') === [], json_encode([$rsA, $rsB, $rsA2]));
+    DeepFind\Settings::set('widget_focus_recent_top', '5');
+    DeepFind\Settings::set('widget_focus_recent_store', 'server');
+    DeepFind\CacheVersion::bump();
+    $rsUa = 'User-Agent: Mozilla/5.0 RecentTests';
+    [, $rsCfg] = $get("/api/v1/config?key=$key&lang=fr");
+    $rsSearch = $get("/api/v1/search?key=$key&q=masque&limit=5&sid=sidrecent0000001", [$rsUa]);
+    $get("/api/v1/search?key=$key&q=zzqqxxnothing&limit=5&sid=sidrecent0000001", [$rsUa]);
+    usleep(300000);
+    [, $rsS1] = $get("/api/v1/suggest?key=$key&lang=fr", [$rsUa]);
+    [, $rsOther] = $get("/api/v1/suggest?key=$key&lang=fr");
+    $rsDel = $post('/api/v1/recent', ['key' => $key, 'lang' => 'fr', 'q' => 'masque'], 'Mozilla/5.0 RecentTests');
+    usleep(200000);
+    [, $rsS2] = $get("/api/v1/suggest?key=$key&lang=fr", [$rsUa]);
+    DeepFind\Settings::set('widget_focus_recent_store', 'browser');
+    DeepFind\CacheVersion::bump();
+    [, $rsS3] = $get("/api/v1/suggest?key=$key&lang=fr", [$rsUa]);
+    check('dernières recherches côté serveur : réglage envoyé au widget, recherche avec résultats reproposée au même visiteur seulement, croix, mode navigateur = rien',
+        ($rsCfg['focus']['recent_srv'] ?? false) === true && ($rsS1['recent'] ?? null) === ['masque'] && ($rsOther['recent'] ?? null) === []
+        && $rsDel === 204 && ($rsS2['recent'] ?? null) === [] && !array_key_exists('recent', $rsS3), json_encode([$rsSearch[0], $rsSearch[1]['total'] ?? $rsSearch[1], $rsCfg['focus'] ?? null, $rsS1['recent'] ?? null, $rsOther['recent'] ?? null, $rsDel, $rsS2['recent'] ?? null]));
+    DeepFind\Settings::set('widget_focus_recent_top', '0');
+    DeepFind\CacheVersion::bump();
     // mêmes règles qu'une recherche sans mot : même ordre que l'API de recherche (score métier, règles de boost), en stock
     $sgIds = array_column($sgD['products'] ?? [], 'id');
     $sgEngine = (new DeepFind\Search\SearchService(DeepFind\Meili\MeiliClient::search()))->search(DeepFind\Search\SearchRequest::fromArray(['q' => '', 'lang' => 'fr', 'limit' => 8, 'in_stock' => '1', 'posts' => '0']));

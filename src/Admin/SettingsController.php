@@ -111,6 +111,11 @@ final class SettingsController
             $rt = ($_POST['widget_focus_recent_top_on'] ?? '0') === '1' ? max(1, (int) ($_POST['widget_focus_recent_top'] ?? 5)) : 0;
             Settings::set('widget_focus_recent_top', (string) min(\DeepFind\Widget\Suggest::SIDE_MAX_RECENT, $rt));
         }
+        // dernières recherches : navigateur du visiteur, ou empreinte du jour côté serveur
+        if (isset($_POST['widget_focus_recent_store'])) {
+            $rs = (string) $_POST['widget_focus_recent_store'];
+            Settings::set('widget_focus_recent_store', isset(\DeepFind\Widget\RecentSearches::STORES[$rs]) ? $rs : 'browser');
+        }
         // colonne de gauche : blocs dans l'ordre de la page (flèches ↑ ↓)
         if (isset($_POST['side_type']) && is_array($_POST['side_type'])) {
             $blocks = [];

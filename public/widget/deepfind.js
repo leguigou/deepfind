@@ -1240,7 +1240,7 @@
     var p = new URLSearchParams({ key: cfg.key, vt: cfg.vt || '', lang: cfg.lang, page: location.pathname || '/' });
     zeroLoading = fetch(cfg.api + '/suggest?' + p.toString(), { credentials: 'omit', headers: { Accept: 'application/json' } })
       .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)); })
-      .then(function (d) { zeroData = d; return d; })
+      .then(function (d) { zeroData = d; if (d && Array.isArray(d.recent)) { recentSrv = d.recent.filter(function (q) { return typeof q === 'string' && q !== ''; }); } return d; })
       .catch(function () { zeroLoading = null; return null; });
     return zeroLoading;
   }
@@ -1352,13 +1352,34 @@
   var RECENT_KEY = 'df_recent_' + cfg.key;
   var RECENT_MAX = 10;
   var recentLast = { q: '', t: 0 };
+  // Réglage « Empreinte du jour, côté serveur » : liste renvoyée par /suggest, gardée en mémoire dans la page seulement
+  // (rien dans le navigateur) ; une croix ou « Tout effacer » est envoyé au serveur
+  var recentSrv = [];
+  function recentSrvOn() { return !!(zeroCfg && zeroCfg.recent_srv); }
+  function recentPost(data) {
+    try {
+      var body = new URLSearchParams({ key: cfg.key, vt: cfg.vt || '', lang: cfg.lang });
+      Object.keys(data).forEach(function (k) { body.set(k, data[k]); });
+      if (navigator.sendBeacon) { navigator.sendBeacon(cfg.api + '/recent', body); }
+      else { fetch(cfg.api + '/recent', { method: 'POST', body: body, keepalive: true, credentials: 'omit' }); }
+    } catch (e) { /* sans importance */ }
+  }
   function recentGet() {
+    if (recentSrvOn()) { return recentSrv.slice(0, RECENT_MAX); }
     try {
       var l = JSON.parse(window.localStorage.getItem(RECENT_KEY) || '[]');
       return Array.isArray(l) ? l.filter(function (q) { return typeof q === 'string' && q !== ''; }).slice(0, RECENT_MAX) : [];
     } catch (e) { return []; }
   }
-  function recentSave(l) {
+  function recentSave(l, local) {
+    if (recentSrvOn()) {
+      var before = recentSrv;
+      recentSrv = l.slice(0, RECENT_MAX);
+      if (local) { return; } // ajout : déjà gardé par le serveur lors de la recherche
+      if (!l.length) { recentPost({ all: '1' }); return; }
+      before.forEach(function (q) { if (l.indexOf(q) < 0) { recentPost({ q: q }); } });
+      return;
+    }
     try {
       if (l.length) { window.localStorage.setItem(RECENT_KEY, JSON.stringify(l.slice(0, RECENT_MAX))); } else { window.localStorage.removeItem(RECENT_KEY); }
     } catch (e) { /* stockage indisponible */ }
@@ -1378,7 +1399,7 @@
     l = l.filter(function (x) { return x.toLowerCase() !== low; });
     l.unshift(q);
     recentLast = { q: q, t: Date.now() };
-    recentSave(l);
+    recentSave(l, true);
   }
   function syncZeroCol() {
     var on = zeroCol.childNodes.length > 0;

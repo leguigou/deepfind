@@ -21,6 +21,7 @@ $fqDays = Suggest::queryDays();
 $fqMin = Suggest::queryMinVisitors();
 $fqExclude = Settings::get('widget_focus_queries_exclude');
 $fqRecentTop = Suggest::recentTop();
+$fqRecentStore = \DeepFind\Widget\RecentSearches::store();
 $fpRule = Suggest::rule() ?? ['match_all' => true, 'conditions' => []];
 // colonne de gauche : blocs, attributs filtrables, catégories du blog
 $fsLang = \DeepFind\Admin\Auth::lang();
@@ -35,7 +36,7 @@ try {
     // pas d'index du blog
 }
 $fsHelp = [
-    'recent' => 'Gardées dans le navigateur du visiteur (jamais envoyées à DeepFind), avec une croix pour en retirer une et « Tout effacer ».',
+    'recent' => ($fqRecentStore === 'server' ? 'Gardées par DeepFind pour la journée (empreinte du jour, rien dans le navigateur)' : 'Gardées dans le navigateur du visiteur (jamais envoyées à DeepFind)') . ', avec une croix pour en retirer une et « Tout effacer ». Voir « Où garder les dernières recherches ».',
     'popular' => 'Celles réglées dans « Recherches populaires » ci-dessous, en liste à gauche au lieu des boutons au-dessus des produits.',
     'category' => 'Clic : les produits de la catégorie, filtre coché (le visiteur peut le retirer). Sans liste : les catégories qui ont le plus de produits.',
     'attr' => 'Ex. Univers. Clic : les produits de cette valeur, filtre coché. Sans liste : les valeurs qui ont le plus de produits. Attributs proposés : ceux du mapping, même s\'ils ne sont pas affichés en filtres.',
@@ -131,13 +132,22 @@ foreach (\DeepFind\Rules\CustomResults::fields(\DeepFind\Admin\Auth::lang()) as 
     </div>
     <div class="st-fq-recent">
       <label class="radio-line"><input type="hidden" name="widget_focus_recent_top_on" value="0"><input type="checkbox" name="widget_focus_recent_top_on" value="1" <?= $fqRecentTop > 0 ? 'checked' : '' ?>>
-        <span><strong>Dernières recherches du visiteur</strong> <small class="muted">— en pastilles au-dessus des produits, avec une croix pour en retirer une et « Tout effacer ».
-          Gardées dans son navigateur seulement (jamais envoyées à DeepFind).</small></span></label>
+        <span><strong>Dernières recherches du visiteur</strong> <small class="muted">— en pastilles au-dessus des produits, avec une croix pour en retirer une et « Tout effacer ».</small></span></label>
       <div class="st-fp-row st-fq-recent-n">
         <label for="st-fq-recent">Nombre affiché</label>
         <input id="st-fq-recent" name="widget_focus_recent_top" value="<?= $fqRecentTop ?: 5 ?>" inputmode="numeric" class="st-num"> <span class="st-unit">max. <?= Suggest::SIDE_MAX_RECENT ?></span>
       </div>
     </div>
+    <fieldset class="st-fq-store">
+      <legend>Où garder les dernières recherches <small class="muted">(pastilles ci-dessus et bloc « Dernières recherches » de la colonne de gauche)</small></legend>
+      <label class="radio-line"><input type="radio" name="widget_focus_recent_store" value="browser" <?= $fqRecentStore === 'browser' ? 'checked' : '' ?>>
+        <span><strong>Navigateur du visiteur</strong> <small class="muted">— jamais envoyées à DeepFind ; reproposées pendant 30 jours, sur ce navigateur.</small></span></label>
+      <label class="radio-line"><input type="radio" name="widget_focus_recent_store" value="server" <?= $fqRecentStore === 'server' ? 'checked' : '' ?>>
+        <span><strong>Empreinte du jour, côté serveur</strong> <small class="muted">— rien n'est écrit dans le navigateur. Le visiteur est reconnu par son adresse IP et son navigateur
+          (clé qui change chaque jour) : ses recherches lui sont reproposées <strong>le jour même seulement</strong>, même s'il ferme la page.
+          Approximatif : deux personnes derrière la même adresse avec le même navigateur (bureau, famille) voient la même liste.
+          Utilisation des recherches pour personnaliser l'affichage : à valider avec votre DPO (consentement).</small></span></label>
+    </fieldset>
   </div>
   <div class="st-focus-block st-fs" data-st-side>
     <strong class="st-focus-label">Colonne de gauche <small class="muted">(facultatif : cochez les blocs à afficher, ordre avec les flèches)</small></strong>

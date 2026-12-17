@@ -1953,6 +1953,8 @@ dialog.ci-modal { width: min(1040px, calc(100vw - 32px)); height: calc(100vh - 4
 /* dernières recherches du visiteur en pastilles (Moteur de recherche) */
 .st-fq-recent { display: grid; gap: 8px; padding-top: 10px; border-top: 1px solid var(--border); }
 .st-focus:not(:has(input[name=widget_focus_recent_top_on][type=checkbox]:checked)) .st-fq-recent-n { display: none; }
+.st-fq-store { display: grid; gap: 6px; margin: 0; padding: 10px 0 0; border: 0; border-top: 1px solid var(--border); min-width: 0; }
+.st-fq-store legend { padding: 0 0 4px; font-weight: 600; }
 
 /* Sécurité › Alertes e-mail */
 .al-table .actions form { display: inline; }

@@ -350,7 +350,12 @@ final class Suggest
         $recent = in_array('recent', array_column($on, 'type'), true) || $top > 0;
         // bannière cochée « Au clic dans le champ vide » (Recommandations › Bannières de recherche) : la fenêtre s'ouvre aussi pour elle seule
         $b = $lang !== null && \DeepFind\Features::on('search_banners') && \DeepFind\Rules\Banners::forFocus($lang) !== null;
-        return $q || $p || $s || $top > 0 || $b ? ['queries' => $q, 'products' => $p, 'side' => $s, 'recent' => $recent, 'recent_top' => $top, 'banner' => $b] : false;
+        // dernières recherches gardées côté serveur (empreinte du jour) : le widget ne les écrit pas dans le navigateur
+        $cfg = ['queries' => $q, 'products' => $p, 'side' => $s, 'recent' => $recent, 'recent_top' => $top, 'banner' => $b];
+        if ($recent && RecentSearches::store() === 'server') {
+            $cfg['recent_srv'] = true;
+        }
+        return $q || $p || $s || $top > 0 || $b ? $cfg : false;
     }
 
     /** Liste choisie : une recherche par ligne ou séparées par des virgules. @return list<string> */
