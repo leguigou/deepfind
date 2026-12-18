@@ -267,7 +267,7 @@ $funnel = [
     <?= $toggle('journeys', $journeys, 'Parcours (Analyse › Parcours)', 'Chronologie datée des visiteurs qui cherchent ou cliquent sur un carrousel, pour la journée seulement, conservée ' . \DeepFind\Logging\Journeys::RETENTION_HOURS . ' h. À faire valider par le DPO avant d\'activer.') ?>
   </div>
   <div class="aud-kinds">
-    <?= $toggle('fp_extra', $fpExtra, 'Empreinte enrichie : langue et résolution d\'écran', 'Ajoute à l\'empreinte la langue du navigateur et la résolution de l\'écran (lues par le widget) : moins de visiteurs confondus derrière une même adresse (bureau, famille). Toujours pour la journée seulement, rien n\'est stocké sur l\'appareil ni enregistré tel quel. Lire ces informations sur l\'appareil demande en principe le consentement du visiteur (règle des cookies) : à faire valider par le DPO avant d\'activer. Les visiteurs déjà comptés aujourd\'hui peuvent l\'être une deuxième fois le jour de l\'activation.') ?>
+    <?= $toggle('fp_extra', $fpExtra, 'Empreinte enrichie : langue et résolution d\'écran', 'Ajoute à l\'empreinte la langue du navigateur et la résolution de l\'écran (lues par le widget) : moins de visiteurs confondus derrière une même adresse (bureau, famille). Toujours pour la journée seulement, rien n\'est stocké sur l\'appareil ni enregistré tel quel. Les visiteurs déjà comptés aujourd\'hui peuvent l\'être une deuxième fois le jour de l\'activation.') ?>
   </div>
   <label class="aud-hour">Heure de changement de la clé du jour (heure de Paris)
     <select name="day_hour">
