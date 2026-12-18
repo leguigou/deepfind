@@ -194,7 +194,35 @@ final class Audience
     public static function visitorHash(string $ip, string $ua, ?string $day = null): string
     {
         $day ??= self::measureDay();
-        return substr(hash_hmac('sha256', $ip . "\n" . $ua . "\n" . \DeepFind\Project::id(), self::salt($day)), 0, 32);
+        $extra = self::fingerprintExtra();
+        return substr(hash_hmac('sha256', $ip . "\n" . $ua . "\n" . \DeepFind\Project::id() . ($extra !== '' ? "\n" . $extra : ''), self::salt($day)), 0, 32);
+    }
+
+    /** Valeur « fp » imposée (tests) ; null = celle de la requête en cours. */
+    private static ?string $fpOverride = null;
+
+    public static function setFingerprint(?string $fp): void
+    {
+        self::$fpOverride = $fp;
+    }
+
+    /** Empreinte enrichie activée (Analyse › Audience › Réglages) : langue et résolution d'écran du navigateur, envoyées par le widget. */
+    public static function fingerprintExtraOn(): bool
+    {
+        return Settings::int('audience_fp_extra') === 1;
+    }
+
+    /**
+     * Langue et résolution d'écran envoyées par le widget (« fr-FR|390x844 », petit côté en premier : rotation sans effet),
+     * ajoutées à l'empreinte si le réglage est actif ; '' sinon ou si la valeur est invalide. Jamais enregistrées telles quelles.
+     */
+    public static function fingerprintExtra(): string
+    {
+        if (!self::fingerprintExtraOn()) {
+            return '';
+        }
+        $v = self::$fpOverride ?? (string) ($_GET['fp'] ?? $_POST['fp'] ?? '');
+        return preg_match('/^[a-z]{2,3}(-[a-z0-9]{2,8})?\|\d{2,5}x\d{2,5}$/', strtolower($v)) === 1 ? strtolower($v) : '';
     }
 
     /**

@@ -1,6 +1,6 @@
 <?php
 /** @var int $days @var string $from @var string $to @var bool $custom @var array $periodQuery @var array $data @var bool $enabled @var array $tracks @var string $pages @var string $paths @var bool $pathsHome
- *  @var string $today @var int $dayHour @var ?array $dayHourNext @var bool $datalayer @var bool $journeys @var array $terms @var array $notCarted @var array $topCarted @var bool $hasCommerce @var ?array $proxy */
+ *  @var string $today @var int $dayHour @var ?array $dayHourNext @var bool $datalayer @var bool $fpExtra @var bool $journeys @var array $terms @var array $notCarted @var array $topCarted @var bool $hasCommerce @var ?array $proxy */
 use DeepFind\Admin\AudienceController;
 use DeepFind\Logging\Audience;
 
@@ -265,6 +265,9 @@ $funnel = [
     <?= $toggle('commerce', $tracks['commerce'], 'Panier et commandes', 'Ajouts au panier et commandes envoyés par le site : DeepFind.track(), ou événements GA4 du dataLayer ci-dessous. Montants en totaux uniquement.') ?>
     <?= $toggle('datalayer', $datalayer, 'Lire les événements GA4 du dataLayer', 'Le widget lit « add_to_cart » et « purchase » s\'ils sont déjà envoyés au dataLayer (Google Tag Manager, gtag). Rien à ajouter au site dans ce cas.') ?>
     <?= $toggle('journeys', $journeys, 'Parcours (Analyse › Parcours)', 'Chronologie datée des visiteurs qui cherchent ou cliquent sur un carrousel, pour la journée seulement, conservée ' . \DeepFind\Logging\Journeys::RETENTION_HOURS . ' h. À faire valider par le DPO avant d\'activer.') ?>
+  </div>
+  <div class="aud-kinds">
+    <?= $toggle('fp_extra', $fpExtra, 'Empreinte enrichie : langue et résolution d\'écran', 'Ajoute à l\'empreinte la langue du navigateur et la résolution de l\'écran (lues par le widget) : moins de visiteurs confondus derrière une même adresse (bureau, famille). Toujours pour la journée seulement, rien n\'est stocké sur l\'appareil ni enregistré tel quel. Lire ces informations sur l\'appareil demande en principe le consentement du visiteur (règle des cookies) : à faire valider par le DPO avant d\'activer. Les visiteurs déjà comptés aujourd\'hui peuvent l\'être une deuxième fois le jour de l\'activation.') ?>
   </div>
   <label class="aud-hour">Heure de changement de la clé du jour (heure de Paris)
     <select name="day_hour">

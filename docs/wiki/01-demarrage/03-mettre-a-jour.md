@@ -66,6 +66,7 @@ Le serveur renvoie **toujours le dernier fichier** du widget, quel que soit le n
 | 66 | **Recherche** : classe `df-input` posée sur le champ de recherche du site pris en charge par DeepFind (retirée si le widget se retire) : style possible dans *Paramètres › Intégration › CSS*, ex. `.df-input { border: solid 2px #22114c; }` |
 | 67 | **Bannières de recherche** : bannière affichée **au clic dans le champ vide**, avant la saisie (case « Au clic dans le champ vide » de la bannière) ; feuille de style `?v=59` ; nouvelle colonne et table (`php bin/console install`) |
 | 68 | **Clic dans le champ vide** : dernières recherches gardées au choix dans le navigateur du visiteur ou par **empreinte du jour, côté serveur** (rien dans le navigateur, reproposées le jour même) ([Moteur de recherche](../exploitation/moteur-de-recherche)) |
+| 69 | **Audience** : empreinte enrichie facultative (langue du navigateur et résolution d'écran jointes aux appels si le réglage est actif) ([Audience](../analyse/audience)) |
 
 ## Nouveautés récentes (extranet)
 

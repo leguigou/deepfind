@@ -2500,6 +2500,22 @@ if ($base) {
     check('champ vide : configuration du widget, recherches de la liste (sans doublon ni texte trop long)', ($cfSg['focus'] ?? null) === ['queries' => true, 'products' => true, 'side' => false, 'recent' => false, 'recent_top' => 0, 'banner' => false]
         && $sgC === 200 && ($sgD['queries'] ?? null) === ['palmes', 'masque'], json_encode([$cfSg['focus'] ?? null, $sgD['queries'] ?? null]));
     // Dernières recherches gardées côté serveur (empreinte du jour) : rien dans le navigateur, reproposées le jour même
+    // Empreinte enrichie (langue + résolution d'écran) : seulement si le réglage est actif, valeur validée
+    $AUf = DeepFind\Logging\Audience::class;
+    $fpBase = $AUf::visitorHash('198.51.100.9', 'UA-F');
+    $AUf::setFingerprint('fr-FR|390x844');
+    $fpOff = $AUf::visitorHash('198.51.100.9', 'UA-F');
+    DeepFind\Settings::set('audience_fp_extra', '1');
+    $fpA = $AUf::visitorHash('198.51.100.9', 'UA-F');
+    $AUf::setFingerprint('en-GB|390x844');
+    $fpB = $AUf::visitorHash('198.51.100.9', 'UA-F');
+    $AUf::setFingerprint('<script>|1x1');
+    $fpBad = $AUf::visitorHash('198.51.100.9', 'UA-F');
+    [, $fpCfg] = $get("/api/v1/config?key=$key&lang=fr");
+    DeepFind\Settings::set('audience_fp_extra', '0');
+    $AUf::setFingerprint(null);
+    check('empreinte enrichie : langue et écran pris en compte seulement si activée, valeur invalide ignorée, réglage envoyé au widget',
+        $fpOff === $fpBase && $fpA !== $fpBase && $fpB !== $fpA && $fpBad === $fpBase && ($fpCfg['fp'] ?? null) === true, json_encode([$fpCfg['fp'] ?? null]));
     $RS = DeepFind\Widget\RecentSearches::class;
     $rsStore = new class () implements DeepFind\Store\KvStore {
         public array $d = [];

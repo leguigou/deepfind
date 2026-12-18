@@ -553,6 +553,8 @@ final class ApiController
             'audience' => Audience::widgetConfig(),
             // parcours : page vue envoyée sur toutes les pages (le serveur ne garde que les visiteurs qui cherchent ou cliquent un carrousel)
             'journey' => \DeepFind\Project::isActive() && Journeys::enabled(),
+            // empreinte enrichie : le widget joint la langue et la résolution d'écran du navigateur à ses appels (« fp »)
+            'fp' => Audience::fingerprintExtraOn(),
             // barre de recherche ouverte, fenêtre fermée sans clic (audience et parcours)
             'events' => Audience::tracks('searches') || Journeys::enabled(),
             // ajouts au panier et commandes : DeepFind.track(), et lecture du dataLayer (GA4) si activée

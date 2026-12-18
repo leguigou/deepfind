@@ -32,6 +32,7 @@ final class AudienceController
             'dayHour' => Audience::dayHour(),
             'dayHourNext' => Settings::get('audience_day_hour_next') !== '' ? ['hour' => Settings::int('audience_day_hour_next'), 'at' => Settings::int('audience_day_hour_at')] : null,
             'datalayer' => Settings::int('audience_datalayer') === 1,
+            'fpExtra' => Audience::fingerprintExtraOn(),
             'journeys' => Settings::int('journeys_enabled') === 1,
             'terms' => Audience::topTerms($from, $to),
             'notCarted' => Audience::clickedNotCarted($from, $to),
@@ -59,6 +60,7 @@ final class AudienceController
         Settings::set('audience_paths', implode("\n", $paths));
         Settings::set('audience_paths_home', isset($_POST['paths_home']) ? '1' : '0');
         Settings::set('audience_datalayer', isset($_POST['datalayer']) ? '1' : '0');
+        Settings::set('audience_fp_extra', isset($_POST['fp_extra']) ? '1' : '0');
         Settings::set('journeys_enabled', isset($_POST['journeys']) ? '1' : '0');
         $msg = 'Réglages de la mesure d\'audience enregistrés (pris en compte sur le site sous 5 minutes).';
         if (isset($_POST['day_hour']) && is_numeric($_POST['day_hour'])) {

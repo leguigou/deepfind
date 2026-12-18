@@ -4,7 +4,7 @@
 |---|---|---|---|
 | Journal des recherches | recherche, empreinte IP, IP tronquée, navigateur | base DeepFind | réglable (Paramètres) |
 | Alertes e-mail | adresse e-mail et nom des destinataires (salariés) ; journal des envois (sans adresse) | base DeepFind | jusqu'à suppression ; journal 90 jours |
-| Mesure d'audience | empreinte du jour (sans IP), puis totaux | base DeepFind | 1 jour, puis totaux anonymes |
+| Mesure d'audience | empreinte du jour (sans IP ; avec l'empreinte enrichie : langue et résolution d'écran mélangées à l'empreinte, jamais enregistrées telles quelles), puis totaux | base DeepFind | 1 jour, puis totaux anonymes |
 | Parcours d'achat | paniers et commandes (montants) par empreinte du jour, puis totaux ; termes masqués | base DeepFind | 1 jour, puis totaux (termes et produits : durée des journaux) |
 | Provenance (ciblage) | canal et UTM de la page d'arrivée, sous l'empreinte du jour | mémoire du serveur (jamais en base) | 30 h au plus |
 | Recommandations, CA par emplacement | paires de produits achetés / regardés ensemble, emplacement du dernier clic (mémoire), totaux par jour | base DeepFind (totaux), mémoire (par visiteur) | 90 jours (paires), journaux (emplacements), 30 h (mémoire) |
