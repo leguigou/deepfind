@@ -28,7 +28,8 @@ final class Audience
     /** Colonnes cumulables de audience_daily. */
     public const METRICS = ['visitors', 'pageviews', 'searchers', 'searches', 'clickers', 'clicks', 'searchers_1', 'searchers_2_3', 'searchers_4p',
         'bar_openers', 'closers', 'zero_searchers', 'zero_leavers', 'carousel_clickers', 'carters', 'buyers', 'orders', 'revenue', 'abandoners',
-        'searcher_carters', 'searcher_buyers', 'searcher_orders', 'searcher_revenue', 'searcher_abandoners'];
+        'searcher_carters', 'searcher_buyers', 'searcher_orders', 'searcher_revenue', 'searcher_abandoners',
+        'consent_a', 'consent_p', 'consent_r', 'consent_u'];
 
     /** Compteurs d'un visiteur pour la journée (audience_visitors). */
     public const COUNTERS = ['pageviews', 'searches', 'clicks', 'bar_opens', 'closes', 'zero_searches', 'carousel_clicks', 'carts', 'cart_value', 'orders', 'revenue'];
@@ -194,7 +195,35 @@ final class Audience
     public static function visitorHash(string $ip, string $ua, ?string $day = null): string
     {
         $day ??= self::measureDay();
-        return substr(hash_hmac('sha256', $ip . "\n" . $ua . "\n" . \DeepFind\Project::id(), self::salt($day)), 0, 32);
+        $extra = self::fingerprintExtra();
+        return substr(hash_hmac('sha256', $ip . "\n" . $ua . "\n" . \DeepFind\Project::id() . ($extra !== '' ? "\n" . $extra : ''), self::salt($day)), 0, 32);
+    }
+
+    /** Valeur « fp » imposée (tests) ; null = celle de la requête en cours. */
+    private static ?string $fpOverride = null;
+
+    public static function setFingerprint(?string $fp): void
+    {
+        self::$fpOverride = $fp;
+    }
+
+    /** Empreinte enrichie activée (Analyse › Audience › Réglages) : langue et résolution d'écran du navigateur, envoyées par le widget. */
+    public static function fingerprintExtraOn(): bool
+    {
+        return Settings::int('audience_fp_extra') === 1;
+    }
+
+    /**
+     * Langue et résolution d'écran envoyées par le widget (« fr-FR|390x844 », petit côté en premier : rotation sans effet),
+     * ajoutées à l'empreinte si le réglage est actif ; '' sinon ou si la valeur est invalide. Jamais enregistrées telles quelles.
+     */
+    public static function fingerprintExtra(): string
+    {
+        if (!self::fingerprintExtraOn()) {
+            return '';
+        }
+        $v = self::$fpOverride ?? (string) ($_GET['fp'] ?? $_POST['fp'] ?? '');
+        return preg_match('/^[a-z]{2,3}(-[a-z0-9]{2,8})?\|\d{2,5}x\d{2,5}$/', strtolower($v)) === 1 ? strtolower($v) : '';
     }
 
     /**
@@ -438,7 +467,8 @@ final class Audience
                 SUM(carousel_clicks > 0) AS carousel_clickers, SUM(carts > 0) AS carters, SUM(orders > 0) AS buyers, SUM(orders) AS orders,
                 SUM(revenue) AS revenue, SUM(carts > 0 AND orders = 0) AS abandoners, SUM(searches > 0 AND carts > 0) AS searcher_carters,
                 SUM(searches > 0 AND orders > 0) AS searcher_buyers, SUM(IF(searches > 0, orders, 0)) AS searcher_orders,
-                SUM(IF(searches > 0, revenue, 0)) AS searcher_revenue, SUM(searches > 0 AND carts > 0 AND orders = 0) AS searcher_abandoners';
+                SUM(IF(searches > 0, revenue, 0)) AS searcher_revenue, SUM(searches > 0 AND carts > 0 AND orders = 0) AS searcher_abandoners,
+                SUM(consent = \'a\') AS consent_a, SUM(consent = \'p\') AS consent_p, SUM(consent = \'r\') AS consent_r, SUM(consent = \'u\') AS consent_u';
     }
 
     /**

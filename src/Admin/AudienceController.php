@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace DeepFind\Admin;
 
 use DeepFind\Logging\Audience;
+use DeepFind\Logging\Consent;
 use DeepFind\Settings;
 
 /** Analyse › Audience : statistiques globales quotidiennes (anonymes) et réglages de la mesure. */
@@ -32,12 +33,16 @@ final class AudienceController
             'dayHour' => Audience::dayHour(),
             'dayHourNext' => Settings::get('audience_day_hour_next') !== '' ? ['hour' => Settings::int('audience_day_hour_next'), 'at' => Settings::int('audience_day_hour_at')] : null,
             'datalayer' => Settings::int('audience_datalayer') === 1,
+            'fpExtra' => Audience::fingerprintExtraOn(),
             'journeys' => Settings::int('journeys_enabled') === 1,
             'terms' => Audience::topTerms($from, $to),
             'notCarted' => Audience::clickedNotCarted($from, $to),
             'topCarted' => Audience::topCarted($from, $to),
             'hasCommerce' => Audience::hasCommerce($from, $to),
             'proxy' => \DeepFind\Security\ClientIp::proxyWarning(\DeepFind\Store\Store::get()),
+            'consentCfg' => Consent::widgetConfig(),
+            'consentSet' => ['cookie' => (string) Settings::get('consent_cookie'), 'type' => Consent::type(), 'value' => (string) Settings::get('consent_value'),
+                'key' => (string) Settings::get('consent_key'), 'ignore' => (string) Settings::get('consent_ignore')],
         ], 'Audience');
     }
 
@@ -59,7 +64,22 @@ final class AudienceController
         Settings::set('audience_paths', implode("\n", $paths));
         Settings::set('audience_paths_home', isset($_POST['paths_home']) ? '1' : '0');
         Settings::set('audience_datalayer', isset($_POST['datalayer']) ? '1' : '0');
+        Settings::set('audience_fp_extra', isset($_POST['fp_extra']) ? '1' : '0');
         Settings::set('journeys_enabled', isset($_POST['journeys']) ? '1' : '0');
+        if (isset($_POST['consent_cookie'])) {
+            $cookie = trim((string) $_POST['consent_cookie']);
+            if ($cookie !== '' && !Consent::validCookieName($cookie)) {
+                Auth::flash('error', 'Nom du cookie de consentement invalide : lettres, chiffres et - _ . seulement, sans espace (ex. axeptio_cookies).');
+                App::back('/admin/audience', $this->period()['query']);
+                return;
+            }
+            $type = (string) ($_POST['consent_type'] ?? 'json');
+            Settings::set('consent_cookie', $cookie);
+            Settings::set('consent_type', isset(Consent::TYPES[$type]) ? $type : 'json');
+            Settings::set('consent_value', mb_substr(trim((string) ($_POST['consent_value'] ?? '')), 0, 200, 'UTF-8'));
+            Settings::set('consent_key', mb_substr(trim((string) ($_POST['consent_key'] ?? '')), 0, 100, 'UTF-8'));
+            Settings::set('consent_ignore', mb_substr(trim((string) ($_POST['consent_ignore'] ?? '')), 0, 20, 'UTF-8'));
+        }
         $msg = 'Réglages de la mesure d\'audience enregistrés (pris en compte sur le site sous 5 minutes).';
         if (isset($_POST['day_hour']) && is_numeric($_POST['day_hour'])) {
             $at = Audience::scheduleDayHour((int) $_POST['day_hour']);
@@ -83,7 +103,8 @@ final class AudienceController
             'visiteurs_1_recherche', 'visiteurs_2_3_recherches', 'visiteurs_4_recherches_et_plus', 'visiteurs_barre_ouverte', 'visiteurs_fermeture_sans_clic',
             'visiteurs_recherche_sans_resultat', 'visiteurs_partis_apres_sans_resultat', 'visiteurs_clic_carrousel', 'visiteurs_ajout_panier', 'acheteurs',
             'commandes', 'chiffre_affaires_centimes', 'paniers_sans_commande', 'chercheurs_ajout_panier', 'chercheurs_acheteurs', 'chercheurs_commandes',
-            'chercheurs_chiffre_affaires_centimes', 'chercheurs_paniers_sans_commande'], ';', '"', '');
+            'chercheurs_chiffre_affaires_centimes', 'chercheurs_paniers_sans_commande', 'cookies_acceptes', 'cookies_partiels', 'cookies_refuses',
+            'cookies_sans_reponse'], ';', '"', '');
         foreach (Audience::series($from, $to) as $day => $byDevice) {
             foreach (Audience::DEVICES as $dev => $label) {
                 if (!isset($byDevice[$dev])) {

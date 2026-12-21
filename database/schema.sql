@@ -215,6 +215,7 @@ CREATE TABLE IF NOT EXISTS banners (
   name VARCHAR(190) NOT NULL,
   active TINYINT(1) NOT NULL DEFAULT 1,
   is_default TINYINT(1) NOT NULL DEFAULT 0,
+  on_focus TINYINT(1) NOT NULL DEFAULT 0,
   starts_at DATE NULL,
   ends_at DATE NULL,
   terms TEXT NOT NULL,
@@ -228,6 +229,16 @@ CREATE TABLE IF NOT EXISTS banners (
   created_at DATETIME NOT NULL,
   updated_at DATETIME NOT NULL,
   KEY idx_project_lang (project_id, lang)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Bannières affichées au clic dans le champ vide (avant la saisie) : affichages par jour (une fenêtre ouverte par page au plus)
+CREATE TABLE IF NOT EXISTS banner_focus_views (
+  project_id INT UNSIGNED NOT NULL DEFAULT 1,
+  lang CHAR(2) NOT NULL,
+  banner_id INT UNSIGNED NOT NULL,
+  day DATE NOT NULL,
+  views INT UNSIGNED NOT NULL DEFAULT 0,
+  PRIMARY KEY (project_id, lang, banner_id, day)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Redirections : pour certains termes (exacts ou larges), en continu ou sur une période, un lien vers une page est proposé
@@ -361,6 +372,8 @@ CREATE TABLE IF NOT EXISTS audience_visitors (
   day DATE NOT NULL,
   vhash CHAR(32) NOT NULL,
   device ENUM('mobile','tablet','desktop') NOT NULL,
+  -- consentement (bandeau cookies du site) : a accepté, p partiel, r refusé, u sans réponse, '' non mesuré
+  consent CHAR(1) CHARACTER SET ascii NOT NULL DEFAULT '',
   pageviews INT UNSIGNED NOT NULL DEFAULT 0,
   searches INT UNSIGNED NOT NULL DEFAULT 0,
   clicks INT UNSIGNED NOT NULL DEFAULT 0,
@@ -407,6 +420,11 @@ CREATE TABLE IF NOT EXISTS audience_daily (
   searcher_orders INT UNSIGNED NOT NULL DEFAULT 0,
   searcher_revenue BIGINT UNSIGNED NOT NULL DEFAULT 0,
   searcher_abandoners INT UNSIGNED NOT NULL DEFAULT 0,
+  -- visiteurs par réponse au bandeau cookies (accepté, partiel, refusé, sans réponse)
+  consent_a INT UNSIGNED NOT NULL DEFAULT 0,
+  consent_p INT UNSIGNED NOT NULL DEFAULT 0,
+  consent_r INT UNSIGNED NOT NULL DEFAULT 0,
+  consent_u INT UNSIGNED NOT NULL DEFAULT 0,
   PRIMARY KEY (project_id, day, device)
 ) ENGINE=InnoDB DEFAULT CHARSET=ascii;
 
@@ -504,6 +522,7 @@ CREATE TABLE IF NOT EXISTS journeys (
   last_at DATETIME NOT NULL,
   entry_path VARCHAR(300) NOT NULL DEFAULT '',
   trigger_type VARCHAR(12) NOT NULL DEFAULT 'search',
+  consent CHAR(1) CHARACTER SET ascii NOT NULL DEFAULT '',
   pageviews INT UNSIGNED NOT NULL DEFAULT 0,
   searches INT UNSIGNED NOT NULL DEFAULT 0,
   zero_searches INT UNSIGNED NOT NULL DEFAULT 0,

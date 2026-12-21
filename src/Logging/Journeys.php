@@ -100,8 +100,9 @@ final class Journeys
                 }
             }
             $device = isset(Audience::DEVICES[$device]) ? $device : 'desktop';
-            Db::exec('INSERT IGNORE INTO journeys (project_id, day, vhash, device, started_at, last_at, entry_path, trigger_type) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-                [$pid, $day, $vhash, $device, self::dt((int) $first['at']), self::dt($atMs), mb_substr($entry, 0, 300, 'UTF-8'), $type === 'carousel_click' ? 'carousel' : 'search']);
+            Db::exec('INSERT IGNORE INTO journeys (project_id, day, vhash, device, started_at, last_at, entry_path, trigger_type, consent) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                [$pid, $day, $vhash, $device, self::dt((int) $first['at']), self::dt($atMs), mb_substr($entry, 0, 300, 'UTF-8'), $type === 'carousel_click' ? 'carousel' : 'search',
+                 Consent::current($vhash, $day)]);
             $jid = self::journeyId($vhash, $day, true);
             if ($jid === null) {
                 return null;
@@ -218,10 +219,15 @@ final class Journeys
      * Parcours du projet courant, du plus récent au plus ancien.
      * @return array{rows: list<array>, total: int}
      */
-    public static function list(string $filter = 'all', string $q = '', string $day = '', int $page = 1, int $perPage = 50): array
+    public static function list(string $filter = 'all', string $q = '', string $day = '', int $page = 1, int $perPage = 50, string $consent = ''): array
     {
         $where = ['j.project_id = ?'];
         $params = [\DeepFind\Project::id()];
+        // réponse au bandeau cookies (a, p, r, u) ; « - » : non mesurée
+        if (Consent::valid($consent) || $consent === '-') {
+            $where[] = 'j.consent = ?';
+            $params[] = $consent === '-' ? '' : $consent;
+        }
         if ($day !== '') {
             $where[] = 'j.day = ?';
             $params[] = $day;

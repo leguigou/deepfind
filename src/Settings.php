@@ -72,6 +72,12 @@ final class Settings
         'audience_day_hour_at' => '0',
         // Analyse › Parcours : chronologie des visiteurs qui cherchent (désactivé tant que le DPO n'a pas validé)
         'journeys_enabled' => '0',
+        // consentement lu par le widget dans le cookie du bandeau du site (Analyse › Audience › Réglages) : vide = non mesuré
+        'consent_cookie' => '',
+        'consent_type' => 'json',
+        'consent_value' => '',
+        'consent_key' => '',
+        'consent_ignore' => '$$',
         'widget_enter_submit' => '1',
         // touche Entrée : results (page de résultats du site), stay (fenêtre DeepFind), layer (autre layer, ici ou sur la page de résultats)
         // vide = d'après widget_enter_submit (réglage antérieur)
@@ -134,8 +140,11 @@ final class Settings
         'push_vapid_private' => '',
         // seuil de livraison offerte (€, 0 = aucun) : carrousels « page panier » (le site peut aussi l'indiquer)
         'free_shipping_threshold' => '0',
-        // carrousels personnalisés : off | consent (après consentement du visiteur, transmis par le site) | always
+        // carrousels personnalisés : off | consent (après consentement du visiteur, transmis par le site) | day (à la journée sans
+        // consentement, côté serveur ; prolongé dans le navigateur avec consentement) | always
         'carousel_personal' => 'consent',
+        // durée de l'historique des carrousels personnalisés dans le navigateur du visiteur (jours, 1 à 90)
+        'carousel_history_days' => '30',
         'log_retention_days' => '90',
         // Import
         'max_drop_percent' => '20',

@@ -64,6 +64,11 @@ Le serveur renvoie **toujours le dernier fichier** du widget, quel que soit le n
 | 64 | **Popins** : zoom photo des gabarits « Produit » (130 % ou 160 %, pour les photos avec beaucoup de marge blanche) ; feuille de style `?v=57` |
 | 65 | **Recherche** : cases « En stock » / « En promotion » stylisées (plus grandes, coins arrondis, coche blanche sur la couleur d'accent `--df-accent`) ; feuille de style `?v=58` |
 | 66 | **Recherche** : classe `df-input` posée sur le champ de recherche du site pris en charge par DeepFind (retirée si le widget se retire) : style possible dans *Paramètres › Intégration › CSS*, ex. `.df-input { border: solid 2px #22114c; }` |
+| 67 | **Bannières de recherche** : bannière affichée **au clic dans le champ vide**, avant la saisie (case « Au clic dans le champ vide » de la bannière) ; feuille de style `?v=59` ; nouvelle colonne et table (`php bin/console install`) |
+| 68 | **Clic dans le champ vide** : dernières recherches gardées au choix dans le navigateur du visiteur ou par **empreinte du jour, côté serveur** (rien dans le navigateur, reproposées le jour même) ([Moteur de recherche](../exploitation/moteur-de-recherche)) |
+| 69 | **Audience** : empreinte enrichie facultative (langue du navigateur et résolution d'écran jointes aux appels si le réglage est actif) ([Audience](../analyse/audience)) |
+| 70 | *Numéro non utilisé* : déjà présent dans la balise du site Cabesto alors qu'elle chargeait le widget v66 (un navigateur pourrait garder l'ancien fichier en cache) |
+| 71 | **Consentement** : lecture du cookie du bandeau du site (Axeptio…), réponse globale du visiteur (accepté, partiel, refusé, sans réponse) comptée dans l'Audience et affichée dans les Parcours ; carrousels personnalisés **à la journée** sans consentement, prolongés dans le navigateur avec consentement ; **durée de l'historique** dans le navigateur réglable de 1 à 90 jours (`php bin/console install`) ([Audience](../analyse/audience), [Personnalisation et consentement](../recommandations/carrousels/personnalisation-et-consentement)) |
 
 ## Nouveautés récentes (extranet)
 

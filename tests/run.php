@@ -791,6 +791,18 @@ if ($base) {
     check('bannière : période terminée → bannière par défaut', ($d['banner']['id'] ?? 0) === $idDef);
     [, $errB] = $BN::sanitize(['name' => 'x', 'mode' => 'visual', 'terms' => [], 'image_desktop' => 'javascript:alert(1)'], 'fr');
     check('bannière : sans terme ni défaut, ou image non http(s), refusée', count($errB) === 2, json_encode($errB));
+    // Bannière au clic dans le champ vide : sans terme, jamais sur une recherche, renvoyée par /suggest (affichage compté)
+    [$bFoc, $errFoc] = $BN::sanitize(['name' => 'Champ vide', 'active' => true, 'on_focus' => true, 'mode' => 'visual', 'image_desktop' => 'https://cdn.example/f.jpg'], 'fr');
+    $idFoc = $bFoc !== null ? $BN::save('fr', $bFoc, null) : 0;
+    [, $dFocS] = $get("/api/v1/search?key=$key&q=tuba&limit=5");
+    [, $dFoc] = $get("/api/v1/suggest?key=$key&lang=fr");
+    [, $dCfgF] = $get("/api/v1/config?key=$key&lang=fr");
+    usleep(300000);
+    check('bannière au clic dans le champ vide : sans terme, /suggest, ouverture du champ vide, pas sur une recherche, affichage compté',
+        $errFoc === [] && $BN::find($idFoc, 'fr')['on_focus'] === true && ($dFoc['banner']['id'] ?? 0) === $idFoc && ($dFoc['banner']['desktop'] ?? '') === 'https://cdn.example/f.jpg'
+        && ($dFocS['banner']['id'] ?? 0) === $idDef && ($dCfgF['focus']['banner'] ?? false) === true
+        && $BN::stats('fr', [$idFoc], 30)[$idFoc]['impressions'] === 1, json_encode([$errFoc, $dFoc['banner'] ?? null, $dFocS['banner'] ?? null, $dCfgF['focus'] ?? null]));
+    DeepFind\Db::exec('DELETE FROM banner_focus_views');
     DeepFind\Db::exec('DELETE FROM banners');
     DeepFind\Db::exec("DELETE FROM search_logs WHERE sid = 'sidbanner00000001'");
     DeepFind\Db::exec("DELETE FROM click_logs WHERE doc_type = 'banner'");
@@ -2476,6 +2488,69 @@ if ($base) {
         array_unique($evCodes) === [204] && $caSt === ['views' => 3, 'clicks' => 3, 'ctr' => 100.0] && ($ps[$lastId] ?? null) === ['views' => 3, 'clicks' => 3]
         && ($ps[$learnIds[0]]['clicks'] ?? -1) === 0, json_encode([$evCodes, $caSt, $ps]));
     check('carrousels : apprentissage (le produit le plus cliqué remonte en tête)', count($learnIds) > 1 && ($learned[0] ?? '') === $lastId, json_encode([$learnIds, $learned]));
+    // ------------------------------------------------ Consentement (cookie du bandeau) et carrousel personnalisé « à la journée »
+    $CS = DeepFind\Logging\Consent::class;
+    [, $csCfg0] = $get("/api/v1/config?key=$key&lang=fr");
+    DeepFind\Settings::set('consent_cookie', 'axeptio_cookies');
+    DeepFind\Settings::set('consent_type', 'json');
+    DeepFind\Settings::set('consent_key', 'DeepFind');
+    DeepFind\CacheVersion::bump();
+    [, $csCfg1] = $get("/api/v1/config?key=$key&lang=fr");
+    check('consentement : rien envoyé au widget sans cookie configuré ; réglage transmis (nom, lecture, service DeepFind, clés ignorées $$)',
+        array_key_exists('consent', $csCfg0) && $csCfg0['consent'] === null && ($csCfg1['consent'] ?? null) === ['cookie' => 'axeptio_cookies', 'type' => 'json', 'value' => '', 'key' => 'DeepFind', 'ignore' => '$$']
+        && !$CS::validCookieName('a b') && !$CS::validCookieName('x;y') && $CS::validCookieName('axeptio_cookies'), json_encode([$csCfg0['consent'] ?? 'x', $csCfg1['consent'] ?? null]));
+    $csDay = DeepFind\Logging\Audience::measureDay();
+    $csVis = static fn (string $ua) => DeepFind\Db::value('SELECT consent FROM audience_visitors WHERE project_id = ? AND day = ? AND vhash = ?',
+        [DeepFind\Project::id(), $csDay, DeepFind\Logging\Audience::visitorHash('127.0.0.1', $ua, $csDay)]);
+    $csCodes = [
+        $post('/api/v1/visit', ['key' => $key, 'lang' => 'fr', 'd' => 'd', 'cs' => 'u'], 'Mozilla/5.0 CS1'),
+        $post('/api/v1/visit', ['key' => $key, 'lang' => 'fr', 'd' => 'd', 'co' => '1', 'cs' => 'a'], 'Mozilla/5.0 CS1'), // accepte ensuite
+        $post('/api/v1/visit', ['key' => $key, 'lang' => 'fr', 'd' => 'm', 'cs' => 'r'], 'Mozilla/5.0 CS2'),
+        $post('/api/v1/visit', ['key' => $key, 'lang' => 'fr', 'd' => 'd', 'co' => '1', 'cs' => 'p'], 'Mozilla/5.0 CS3'),
+        $post('/api/v1/visit', ['key' => $key, 'lang' => 'fr', 'd' => 'd', 'co' => '1', 'cs' => 'z'], 'Mozilla/5.0 CS4'), // statut inconnu
+    ];
+    usleep(400000);
+    $csSum = DeepFind\Logging\Audience::summary($csDay, $csDay)['total'];
+    check('consentement : dernière réponse du visiteur gardée pour la journée (sans réponse puis accepté), refus, partiel ; statut inconnu ignoré ; totaux',
+        array_unique($csCodes) === [204] && $csVis('Mozilla/5.0 CS1') === 'a' && $csVis('Mozilla/5.0 CS2') === 'r' && $csVis('Mozilla/5.0 CS3') === 'p'
+        && in_array($csVis('Mozilla/5.0 CS4'), [null, false, ''], true) && $csSum['consent_a'] >= 1 && $csSum['consent_r'] >= 1 && $csSum['consent_p'] >= 1,
+        json_encode([$csCodes, $csVis('Mozilla/5.0 CS1'), $csVis('Mozilla/5.0 CS4'), array_intersect_key($csSum, array_flip(['consent_a', 'consent_p', 'consent_r', 'consent_u']))]));
+    $csJ = static fn (string $vh, string $c) => DeepFind\Db::exec('INSERT INTO journeys (project_id, day, vhash, device, started_at, last_at, consent) VALUES (?, ?, ?, ?, NOW(), NOW(), ?)',
+        [DeepFind\Project::id(), $csDay, $vh, 'desktop', $c]);
+    $csJ(str_repeat('c', 32), 'r');
+    $csJ(str_repeat('d', 32), 'a');
+    $jr = DeepFind\Logging\Journeys::list('all', '', '', 1, 50, 'r');
+    $jrAll = DeepFind\Logging\Journeys::list('all', '', '', 1, 50, '');
+    DeepFind\Db::exec('DELETE FROM journeys WHERE vhash IN (?, ?)', [str_repeat('c', 32), str_repeat('d', 32)]);
+    check('consentement : parcours filtrés par réponse au bandeau', array_column($jr['rows'], 'vhash') === [str_repeat('c', 32)] && $jrAll['total'] >= 2, json_encode($jr['rows']));
+    // carrousel « à la journée » : produits vus aujourd'hui gardés côté serveur (empreinte du jour), sans rien envoyer depuis le navigateur
+    $caOther = array_values(array_filter($caDocs, static fn ($d) => $d['id'] !== $caRef['id'] && ($d['url_path'] ?? '') !== ''))[0];
+    $dayUa = ['User-Agent: Mozilla/5.0 DayHist'];
+    [, $dhOff] = $get("/api/v1/carousels?key=$key&lang=fr&hs=1&page=" . rawurlencode($caRef['url_path']), $dayUa); // réglage « consentement » : ignoré
+    DeepFind\Settings::set('carousel_personal', 'day');
+    DeepFind\CacheVersion::bump();
+    [, $dhCfg] = $get("/api/v1/config?key=$key&lang=fr");
+    [$dh1c, $dh1] = $get("/api/v1/carousels?key=$key&lang=fr&hs=1&page=" . rawurlencode($caRef['url_path']), $dayUa);
+    [, $dh2] = $get("/api/v1/carousels?key=$key&lang=fr&hs=1&page=" . rawurlencode($caOther['url_path']), $dayUa);
+    [, $dhOtherVisitor] = $get("/api/v1/carousels?key=$key&lang=fr&hs=1&page=/", ['User-Agent: Mozilla/5.0 Autre']);
+    [, $dhNoHs] = $get("/api/v1/carousels?key=$key&lang=fr&page=/", $dayUa);
+    $dhPer = array_column(array_values(array_filter($dh2['carousels'] ?? [], static fn ($c) => $c['id'] === $idCaPer))[0]['products'] ?? [], 'id');
+    DeepFind\Settings::set('carousel_history_days', '7');
+    DeepFind\CacheVersion::bump();
+    [, $hdCfg] = $get("/api/v1/config?key=$key&lang=fr");
+    DeepFind\Settings::set('carousel_history_days', '500');
+    $hdBad = $CA::historyDays();
+    DeepFind\Settings::set('carousel_history_days', '30');
+    check('carrousels : durée de l\'historique dans le navigateur réglable (envoyée au widget), valeur hors limites ramenée à 30 jours',
+        ($hdCfg['history_days'] ?? null) === 7 && $hdBad === 30, json_encode([$hdCfg['history_days'] ?? null, $hdBad]));
+    DeepFind\Settings::set('carousel_personal', 'consent');
+    DeepFind\Settings::set('consent_cookie', '');
+    DeepFind\CacheVersion::bump();
+    check('carrousels « à la journée » : produits vus gardés sous l\'empreinte du jour (le plus récent en tête), utilisés sans consentement ; autre visiteur à part',
+        ($dhCfg['personal'] ?? '') === 'day' && !isset($dhOff['day_history']) && $dh1c === 200 && ($dh1['day_history'] ?? null) === [$caRef['id']]
+        && ($dh2['day_history'] ?? null) === [$caOther['id'], $caRef['id']] && ($dhPer[0] ?? '') === $caRef['id'] && !in_array($caOther['id'], $dhPer, true)
+        && ($dhOtherVisitor['day_history'] ?? null) === [] && !isset($dhNoHs['day_history']),
+        json_encode([$dhCfg['personal'] ?? '', $dh1['day_history'] ?? null, $dh2['day_history'] ?? null, $dhPer, $dhOtherVisitor['day_history'] ?? null]));
     // ------------------------------------------------ Clic dans le champ vide : recherches populaires et produits d'un carrousel
     $SG = DeepFind\Widget\Suggest::class;
     check('champ vide : rien par défaut', ($cfC['focus'] ?? null) === false);
@@ -2485,8 +2560,72 @@ if ($base) {
     DeepFind\CacheVersion::bump();
     [, $cfSg] = $get("/api/v1/config?key=$key&lang=fr");
     [$sgC, $sgD] = $get("/api/v1/suggest?key=$key&lang=fr");
-    check('champ vide : configuration du widget, recherches de la liste (sans doublon ni texte trop long)', ($cfSg['focus'] ?? null) === ['queries' => true, 'products' => true, 'side' => false, 'recent' => false, 'recent_top' => 0]
+    check('champ vide : configuration du widget, recherches de la liste (sans doublon ni texte trop long)', ($cfSg['focus'] ?? null) === ['queries' => true, 'products' => true, 'side' => false, 'recent' => false, 'recent_top' => 0, 'banner' => false]
         && $sgC === 200 && ($sgD['queries'] ?? null) === ['palmes', 'masque'], json_encode([$cfSg['focus'] ?? null, $sgD['queries'] ?? null]));
+    // Dernières recherches gardées côté serveur (empreinte du jour) : rien dans le navigateur, reproposées le jour même
+    // Empreinte enrichie (langue + résolution d'écran) : seulement si le réglage est actif, valeur validée
+    $AUf = DeepFind\Logging\Audience::class;
+    $fpBase = $AUf::visitorHash('198.51.100.9', 'UA-F');
+    $AUf::setFingerprint('fr-FR|390x844');
+    $fpOff = $AUf::visitorHash('198.51.100.9', 'UA-F');
+    DeepFind\Settings::set('audience_fp_extra', '1');
+    $fpA = $AUf::visitorHash('198.51.100.9', 'UA-F');
+    $AUf::setFingerprint('en-GB|390x844');
+    $fpB = $AUf::visitorHash('198.51.100.9', 'UA-F');
+    $AUf::setFingerprint('<script>|1x1');
+    $fpBad = $AUf::visitorHash('198.51.100.9', 'UA-F');
+    [, $fpCfg] = $get("/api/v1/config?key=$key&lang=fr");
+    DeepFind\Settings::set('audience_fp_extra', '0');
+    $AUf::setFingerprint(null);
+    check('empreinte enrichie : langue et écran pris en compte seulement si activée, valeur invalide ignorée, réglage envoyé au widget',
+        $fpOff === $fpBase && $fpA !== $fpBase && $fpB !== $fpA && $fpBad === $fpBase && ($fpCfg['fp'] ?? null) === true, json_encode([$fpCfg['fp'] ?? null]));
+    $RS = DeepFind\Widget\RecentSearches::class;
+    $rsStore = new class () implements DeepFind\Store\KvStore {
+        public array $d = [];
+        public function get(string $key): mixed { return $this->d[$key] ?? null; }
+        public function set(string $key, mixed $value, int $ttl): void { $this->d[$key] = $value; }
+        public function incr(string $key, int $ttl): int { return $this->d[$key] = ($this->d[$key] ?? 0) + 1; }
+        public function incrBy(string $key, int $by, int $ttl): int { return $this->d[$key] = ($this->d[$key] ?? 0) + $by; }
+        public function delete(string $key): void { unset($this->d[$key]); }
+        public function name(): string { return 'test'; }
+        public function stats(): array { return []; }
+        public function purge(array $prefixes): int { return 0; }
+    };
+    $rsT = 1_800_000_000;
+    $RS::add($rsStore, '198.51.100.7', 'UA-A', 'pal', $rsT);
+    $RS::add($rsStore, '198.51.100.7', 'UA-A', 'palme', $rsT + 2);
+    $RS::add($rsStore, '198.51.100.7', 'UA-A', 'Masque', $rsT + 40);
+    $RS::add($rsStore, '198.51.100.7', 'UA-A', 'jean@example.com', $rsT + 60);
+    $RS::add($rsStore, '198.51.100.7', 'UA-A', 'commande 1234567', $rsT + 70);
+    $RS::add($rsStore, '198.51.100.7', 'UA-A', 'palme', $rsT + 90);
+    $rsA = $RS::get($rsStore, '198.51.100.7', 'UA-A');
+    $rsB = $RS::get($rsStore, '198.51.100.7', 'UA-B');
+    $RS::remove($rsStore, '198.51.100.7', 'UA-A', 'MASQUE');
+    $rsA2 = $RS::get($rsStore, '198.51.100.7', 'UA-A');
+    $RS::remove($rsStore, '198.51.100.7', 'UA-A', null);
+    check('dernières recherches côté serveur : saisie en cours fusionnée, doublon remonté, e-mail et numéro ignorés, par empreinte, retrait',
+        $rsA === ['palme', 'Masque'] && $rsB === [] && $rsA2 === ['palme'] && $RS::get($rsStore, '198.51.100.7', 'UA-A') === [], json_encode([$rsA, $rsB, $rsA2]));
+    DeepFind\Settings::set('widget_focus_recent_top', '5');
+    DeepFind\Settings::set('widget_focus_recent_store', 'server');
+    DeepFind\CacheVersion::bump();
+    $rsUa = 'User-Agent: Mozilla/5.0 RecentTests';
+    [, $rsCfg] = $get("/api/v1/config?key=$key&lang=fr");
+    $rsSearch = $get("/api/v1/search?key=$key&q=masque&limit=5&sid=sidrecent0000001", [$rsUa]);
+    $get("/api/v1/search?key=$key&q=zzqqxxnothing&limit=5&sid=sidrecent0000001", [$rsUa]);
+    usleep(300000);
+    [, $rsS1] = $get("/api/v1/suggest?key=$key&lang=fr", [$rsUa]);
+    [, $rsOther] = $get("/api/v1/suggest?key=$key&lang=fr");
+    $rsDel = $post('/api/v1/recent', ['key' => $key, 'lang' => 'fr', 'q' => 'masque'], 'Mozilla/5.0 RecentTests');
+    usleep(200000);
+    [, $rsS2] = $get("/api/v1/suggest?key=$key&lang=fr", [$rsUa]);
+    DeepFind\Settings::set('widget_focus_recent_store', 'browser');
+    DeepFind\CacheVersion::bump();
+    [, $rsS3] = $get("/api/v1/suggest?key=$key&lang=fr", [$rsUa]);
+    check('dernières recherches côté serveur : réglage envoyé au widget, recherche avec résultats reproposée au même visiteur seulement, croix, mode navigateur = rien',
+        ($rsCfg['focus']['recent_srv'] ?? false) === true && ($rsS1['recent'] ?? null) === ['masque'] && ($rsOther['recent'] ?? null) === []
+        && $rsDel === 204 && ($rsS2['recent'] ?? null) === [] && !array_key_exists('recent', $rsS3), json_encode([$rsSearch[0], $rsSearch[1]['total'] ?? $rsSearch[1], $rsCfg['focus'] ?? null, $rsS1['recent'] ?? null, $rsOther['recent'] ?? null, $rsDel, $rsS2['recent'] ?? null]));
+    DeepFind\Settings::set('widget_focus_recent_top', '0');
+    DeepFind\CacheVersion::bump();
     // mêmes règles qu'une recherche sans mot : même ordre que l'API de recherche (score métier, règles de boost), en stock
     $sgIds = array_column($sgD['products'] ?? [], 'id');
     $sgEngine = (new DeepFind\Search\SearchService(DeepFind\Meili\MeiliClient::search()))->search(DeepFind\Search\SearchRequest::fromArray(['q' => '', 'lang' => 'fr', 'limit' => 8, 'in_stock' => '1', 'posts' => '0']));

@@ -67,13 +67,19 @@ $insertShort = ['append' => 'dans (fin)', 'prepend' => 'dans (début)', 'before'
   <?= csrf_field() ?>
   <strong>Carrousels personnalisés : historique des visiteurs</strong>
   <p class="muted small">« Vus récemment » et « Vous aimerez aussi » utilisent les produits consultés ou cliqués par le visiteur. Cet historique reste <strong>dans son navigateur</strong>
-    (30 jours, 20 produits, sans identifiant) et n'est jamais enregistré par DeepFind. Il est envoyé avec la demande de la page uniquement pour choisir les produits.</p>
+    (<?= Carousels::historyDays() ?> jour<?= Carousels::historyDays() > 1 ? 's' : '' ?>, 20 produits, sans identifiant) et n'est jamais enregistré par DeepFind. Il est envoyé avec la demande de la page uniquement pour choisir les produits.</p>
   <?php foreach (Carousels::PERSONAL_MODES as $v => $l): ?>
     <label class="check"><input type="radio" name="carousel_personal" value="<?= e($v) ?>" <?= $personal === $v ? 'checked' : '' ?>><span><?= e($l) ?></span></label>
   <?php endforeach; ?>
+  <label class="ca-history-days">Durée de l'historique dans le navigateur
+    <span class="inline-form"><input type="number" name="carousel_history_days" value="<?= Carousels::historyDays() ?>" min="1" max="<?= Carousels::HISTORY_DAYS_MAX ?>" step="1" required> jours</span>
+    <small class="muted">De 1 à <?= Carousels::HISTORY_DAYS_MAX ?> jours, pour les visiteurs qui ont donné leur accord (ou tous, réglage « Toujours »). Un produit plus ancien n'est plus utilisé ni gardé.
+      Raccourcir la durée s'applique aussi aux historiques déjà gardés ; l'allonger ne fait pas revenir les produits déjà oubliés.</small></label>
   <p class="muted small">Avec le consentement : le bandeau cookies du site appelle <code>DeepFind.consent(true)</code> quand le visiteur accepte (personnalisation),
     <code>DeepFind.consent(false)</code> s'il refuse ou retire son accord (son historique est alors effacé). Avant le chargement du widget, il peut aussi définir
-    <code>window.deepfindConsent = true</code>. <strong>À faire valider par votre DPO</strong> (finalité « personnalisation » dans le bandeau cookies).</p>
+    <code>window.deepfindConsent = true</code>. <strong>À faire valider par votre DPO</strong> (finalité « personnalisation » dans le bandeau cookies).
+    Plus simple : indiquez le cookie du bandeau (ex. Axeptio) dans <a href="<?= e(url('/admin/audience')) ?>#aud-consent-set">Analyse › Audience › Réglages › Consentement</a>, le widget le lit lui-même.
+    « À la journée » : sans accord, les produits vus aujourd'hui sont gardés en mémoire sur le serveur (empreinte du jour, rien sur l'appareil).</p>
   <div><button class="btn btn-sm">Enregistrer ce réglage</button></div>
 </form>
 <p class="muted small">Une modification est visible sur le site d'ici quelques minutes.

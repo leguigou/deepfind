@@ -117,6 +117,9 @@ final class CarouselsController
     {
         $mode = (string) ($_POST['carousel_personal'] ?? 'consent');
         Settings::set('carousel_personal', isset(Carousels::PERSONAL_MODES[$mode]) ? $mode : 'consent');
+        if (isset($_POST['carousel_history_days'])) {
+            Settings::set('carousel_history_days', (string) max(1, min(Carousels::HISTORY_DAYS_MAX, (int) $_POST['carousel_history_days'])));
+        }
         Auth::flash('ok', 'Réglage des carrousels personnalisés enregistré.');
         App::back('/admin/carousels');
     }

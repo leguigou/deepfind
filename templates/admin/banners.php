@@ -28,10 +28,10 @@ use DeepFind\Rules\CustomResults;
       <td class="bn-cell">
         <?php if ($b['mode'] === 'visual' && $b['image_desktop'] !== ''): ?><img class="bn-thumb" src="<?= e($b['image_desktop']) ?>" alt="" loading="lazy"><?php else: ?><span class="bn-code">HTML</span><?php endif; ?>
         <span><a href="<?= e(url('/admin/banners/edit', ['id' => $b['id']])) ?>"><strong><?= e($b['name']) ?></strong></a>
-          <?= $b['is_default'] ? '<br><span class="badge badge-info">par défaut</span>' : '' ?></span>
+          <?= $b['is_default'] ? '<br><span class="badge badge-info">par défaut</span>' : '' ?><?= !empty($b['on_focus']) ? ($b['is_default'] ? ' ' : '<br>') . '<span class="badge badge-info">champ vide</span>' : '' ?></span>
       </td>
       <td><?php if ($b['terms']): ?><div class="chips"><?php foreach ($b['terms'] as $t): ?><span class="chip" title="<?= $t['match'] === 'broad' ? 'Correspondance large' : 'Correspondance exacte' ?>"><span class="chip-ico"><?= $t['match'] === 'broad' ? '≈' : '=' ?></span><?= e($t['term']) ?></span><?php endforeach; ?></div>
-        <?php else: ?><span class="muted">Toutes les recherches sans autre bannière</span><?php endif; ?></td>
+        <?php else: ?><span class="muted"><?= $b['is_default'] ? 'Toutes les recherches sans autre bannière' : 'Champ vide seulement' ?></span><?php endif; ?></td>
       <td class="nowrap"><?= $b['starts_at'] ? e(date('d/m/Y', (int) strtotime($b['starts_at'])) . ' → ' . date('d/m/Y', (int) strtotime((string) $b['ends_at']))) : 'En continu' ?>
         <?= $per === 'scheduled' ? '<br><span class="badge badge-info">programmée</span>' : ($per === 'expired' ? '<br><span class="badge badge-warn">terminée</span>' : '') ?></td>
       <td class="num"><?= fmt_n($s['impressions']) ?></td>

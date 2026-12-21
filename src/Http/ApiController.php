@@ -53,6 +53,7 @@ final class ApiController
                 $path === '/api/v1/carousels' && in_array($method, ['GET', 'HEAD'], true) => $this->carousels(),
                 $path === '/api/v1/carousel' && $method === 'POST' => $this->carouselEvent(),
                 $path === '/api/v1/suggest' && in_array($method, ['GET', 'HEAD'], true) => $this->suggest(),
+                $path === '/api/v1/recent' && $method === 'POST' => $this->recent(),
                 $path === '/api/v1/config' && in_array($method, ['GET', 'HEAD'], true) => $this->config(),
                 $path === '/api/v1/health' => $this->health(),
                 $method === 'OPTIONS' => $this->preflight(),
@@ -144,6 +145,15 @@ final class ApiController
                 error_log('[deepfind] audience : ' . $e->getMessage());
             }
         }
+        // dernières recherches du visiteur gardées côté serveur (empreinte du jour) : recherches avec des résultats exacts
+        if ($req->offset === 0 && $req->qNorm !== '' && ($_GET['na'] ?? '') !== '1' && (int) ($data['total'] ?? 0) > 0 && empty($data['approximate'])
+            && \DeepFind\Widget\RecentSearches::serverOn()) {
+            try {
+                \DeepFind\Widget\RecentSearches::add($store, $ip, $ua, $req->q);
+            } catch (\Throwable $e) {
+                error_log('[deepfind] dernières recherches : ' . $e->getMessage());
+            }
+        }
         if ($req->offset === 0 && $req->qNorm !== '') {
             (new SearchLogger($store))->log([
                 'api_key_id' => (int) $key['id'], 'lang' => $req->lang, 'query' => $req->q, 'query_norm' => $req->qNorm,
@@ -211,7 +221,15 @@ final class ApiController
         // a = 0 : page hors des pages mesurées par l'audience, envoyée seulement pour les parcours ou la provenance (ciblage)
         $counted = ($p['a'] ?? '1') !== '0';
         $source = \DeepFind\Rules\Segments::fromInput($p);
-        if (!\DeepFind\Project::isActive() || (!($counted && Audience::tracks('pageviews')) && !Journeys::enabled() && $source === [])) {
+        // réponse au bandeau cookies (lue par le widget) ; co = 1 : signal de changement de réponse seulement (pas une page vue)
+        $cs = (string) ($p['cs'] ?? '');
+        $cs = \DeepFind\Logging\Consent::valid($cs) && \DeepFind\Logging\Consent::on() ? $cs : '';
+        $consentOnly = ($p['co'] ?? '') === '1';
+        if ($consentOnly && $cs === '') {
+            Response::noContent($cors);
+            return;
+        }
+        if (!\DeepFind\Project::isActive() || (!($counted && Audience::tracks('pageviews')) && !Journeys::enabled() && $source === [] && $cs === '')) {
             Response::noContent($cors);
             return;
         }
@@ -228,8 +246,14 @@ final class ApiController
         Response::finish();
         // chemin de la page : envoyé par le widget (anciennes versions : page d'origine de la requête)
         $path = (string) ($p['p'] ?? parse_url((string) ($_SERVER['HTTP_REFERER'] ?? ''), PHP_URL_PATH) ?? '/');
-        (new Tracker($ip, $ua, (string) ($p['d'] ?? ''), $lang))->page($path, mb_substr((string) ($p['t'] ?? ''), 0, 200, 'UTF-8'), $counted,
-            mb_substr(trim((string) ($p['s'] ?? '')), 0, 64, 'UTF-8'), $source);
+        $tracker = new Tracker($ip, $ua, (string) ($p['d'] ?? ''), $lang);
+        if ($cs !== '') {
+            $tracker->consent($cs);
+        }
+        if (!$consentOnly) {
+            $tracker->page($path, mb_substr((string) ($p['t'] ?? ''), 0, 200, 'UTF-8'), $counted,
+                mb_substr(trim((string) ($p['s'] ?? '')), 0, 64, 'UTF-8'), $source);
+        }
     }
 
     /** Notifications : abonnement, désabonnement, événements (invitation, navigateur, notification affichée / cliquée). */
@@ -383,6 +407,13 @@ final class ApiController
             return;
         }
         $history = isset($_GET['h']) ? array_filter(explode(',', substr((string) $_GET['h'], 0, 1500)), 'strlen') : null;
+        // sans consentement, réglage « à la journée » (hs = 1) : produits regardés aujourd'hui, gardés en mémoire sous l'empreinte du jour
+        $dayHash = '';
+        if ($history === null && ($_GET['hs'] ?? '') === '1' && \DeepFind\Rules\Carousels::personalMode() === 'day') {
+            $ip = ClientIp::resolve($_SERVER);
+            $dayHash = $ip === '' ? '' : Audience::visitorHash($ip, (string) ($_SERVER['HTTP_USER_AGENT'] ?? ''));
+            $history = $dayHash === '' ? null : \DeepFind\Rules\Recos::seen($dayHash);
+        }
         $cart = \DeepFind\Rules\Carousels::cartContext($lang, $_GET);
         $data = \DeepFind\Rules\Carousels::forPage($lang, [
             'page' => substr((string) ($_GET['page'] ?? '/'), 0, 500), 'sku' => substr((string) ($_GET['sku'] ?? ''), 0, 64), 'history' => $history,
@@ -390,6 +421,13 @@ final class ApiController
             'segment' => \DeepFind\Rules\Segments::forRequest($_GET, ClientIp::resolve($_SERVER), (string) ($_SERVER['HTTP_USER_AGENT'] ?? '')),
             'cart' => $cart,
         ]);
+        if ($dayHash !== '') {
+            // produit de la page ajouté à la liste du jour ; liste renvoyée (recopiée dans le navigateur si le visiteur consent plus tard)
+            if ($data['page_product'] !== null) {
+                \DeepFind\Rules\Recos::viewed($dayHash, (string) $data['page_product']);
+            }
+            $data['day_history'] = array_slice(\DeepFind\Rules\Recos::seen($dayHash), 0, 20);
+        }
         // dépend du visiteur (provenance, panier, historique) : pas de cache partagé
         Response::json($data, 200, $cors + ['Cache-Control' => 'private, no-store']);
     }
@@ -403,7 +441,7 @@ final class ApiController
         if ($key === null) {
             return;
         }
-        $none = ['queries' => [], 'products' => [], 'more' => false, 'display' => 'grid', 'side' => []];
+        $none = ['queries' => [], 'products' => [], 'more' => false, 'display' => 'grid', 'side' => [], 'banner' => null];
         if (!\DeepFind\Features::on('search')) {
             Response::json($none, 200, $cors);
             return;
@@ -416,7 +454,41 @@ final class ApiController
         // même réponse pour tous les visiteurs du projet (cache serveur, réglages pris en compte en 5 min au plus)
         $offset = max(0, min(\DeepFind\Widget\Suggest::MAX_TOTAL, (int) ($_GET['offset'] ?? 0)));
         $page = mb_substr((string) ($_GET['page'] ?? ''), 0, 500);
-        Response::json(\DeepFind\Widget\Suggest::forWidget($lang, $offset, $page), 200, $cors + ['Cache-Control' => 'private, max-age=60']);
+        $data = \DeepFind\Widget\Suggest::forWidget($lang, $offset, $page);
+        // dernières recherches gardées côté serveur (empreinte du jour) : propres au visiteur, jamais mises en cache
+        $cache = 'private, max-age=60';
+        if ($offset === 0 && \DeepFind\Widget\RecentSearches::serverOn()) {
+            $data['recent'] = \DeepFind\Widget\RecentSearches::get(Store::get(), ClientIp::resolve($_SERVER), (string) ($_SERVER['HTTP_USER_AGENT'] ?? ''));
+            $cache = 'no-store';
+        }
+        Response::json($data, 200, $cors + ['Cache-Control' => $cache]);
+        // bannière du champ vide : un affichage (le widget ne demande les propositions qu'une fois par page)
+        if (!empty($data['banner']['id'])) {
+            Response::finish();
+            try {
+                \DeepFind\Rules\Banners::countFocusView($lang, (int) $data['banner']['id']);
+            } catch (\Throwable $e) {
+                error_log('[deepfind] bannière du champ vide : ' . $e->getMessage());
+            }
+        }
+    }
+
+    /** Dernières recherches gardées côté serveur : en retirer une (q) ou toutes (all=1). */
+    private function recent(): void
+    {
+        $p = $_POST;
+        $lang = (string) ($p['lang'] ?? 'fr');
+        $lang = preg_match('/^[a-z]{2}$/', $lang) ? $lang : 'fr';
+        [$key, $cors] = $this->authorize((string) ($p['key'] ?? ''), $lang);
+        if ($key === null) {
+            return;
+        }
+        Response::noContent($cors);
+        Response::finish();
+        if (\DeepFind\Widget\RecentSearches::store() === 'server') {
+            \DeepFind\Widget\RecentSearches::remove(Store::get(), ClientIp::resolve($_SERVER), (string) ($_SERVER['HTTP_USER_AGENT'] ?? ''),
+                ($p['all'] ?? '') === '1' ? null : mb_substr((string) ($p['q'] ?? ''), 0, 60, 'UTF-8'));
+        }
     }
 
     /** Événement d'un carrousel (vu à l'écran, clic sur un produit) : réponse immédiate, comptage après l'envoi. */
@@ -503,12 +575,16 @@ final class ApiController
             // deuxième photo du produit au survol de sa carte
             'hover_image' => Settings::int('widget_hover_image') === 1,
             // clic dans le champ vide : recherches populaires et/ou produits à demander (/api/v1/suggest), ou false
-            'focus' => \DeepFind\Features::on('search') ? \DeepFind\Widget\Suggest::widgetConfig() : false,
+            'focus' => \DeepFind\Features::on('search') ? \DeepFind\Widget\Suggest::widgetConfig($lang) : false,
         ] + \DeepFind\Widget\WidgetTexts::forWidget($lang) + [
             // mesure d'audience : pages qui signalent une page vue (sans cookie, sans donnée personnelle), ou false
             'audience' => Audience::widgetConfig(),
             // parcours : page vue envoyée sur toutes les pages (le serveur ne garde que les visiteurs qui cherchent ou cliquent un carrousel)
             'journey' => \DeepFind\Project::isActive() && Journeys::enabled(),
+            // empreinte enrichie : le widget joint la langue et la résolution d'écran du navigateur à ses appels (« fp »)
+            'fp' => Audience::fingerprintExtraOn(),
+            // consentement : cookie du bandeau du site lu par le widget (statut global envoyé avec les pages vues), ou null
+            'consent' => \DeepFind\Logging\Consent::widgetConfig(),
             // barre de recherche ouverte, fenêtre fermée sans clic (audience et parcours)
             'events' => Audience::tracks('searches') || Journeys::enabled(),
             // ajouts au panier et commandes : DeepFind.track(), et lecture du dataLayer (GA4) si activée
@@ -524,6 +600,8 @@ final class ApiController
             // carrousels : le widget demande ceux de la page seulement s'il en existe ; historique du visiteur (off | consent | always)
             'carousels' => \DeepFind\Features::on('carousels') && \DeepFind\Rules\Carousels::active($lang) !== [],
             'personal' => \DeepFind\Rules\Carousels::personalMode(),
+            // durée de l'historique des carrousels personnalisés dans le navigateur (jours)
+            'history_days' => \DeepFind\Rules\Carousels::historyDays(),
             // panier du visiteur demandé avec les carrousels (« achetés ensemble », « aussi regardé », page panier)
             'cart_context' => \DeepFind\Features::on('carousels') && \DeepFind\Rules\Carousels::needsCart($lang),
             // ciblage selon la provenance : le widget envoie la provenance d'arrivée ; segment = provenance du visiteur (canal, UTM)

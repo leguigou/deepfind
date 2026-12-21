@@ -68,6 +68,7 @@ final class Carousels
     ];
     public const PERSONAL_MODES = [
         'consent' => 'Seulement si le visiteur a donné son consentement (transmis par le bandeau cookies du site)',
+        'day' => 'À la journée pour tous les visiteurs (gardé sur le serveur, rien sur leur appareil), et dans le navigateur de ceux qui ont donné leur consentement (durée ci-dessous)',
         'always' => 'Toujours (seulement si votre analyse RGPD le permet)',
         'off' => 'Jamais : les carrousels personnalisés affichent leur sélection automatique',
     ];
@@ -492,6 +493,15 @@ final class Carousels
     {
         $m = Settings::get('carousel_personal');
         return isset(self::PERSONAL_MODES[$m]) ? $m : 'consent';
+    }
+
+    /** Durée de l'historique gardé dans le navigateur du visiteur (jours) : réglage de 1 à 90, 30 par défaut. */
+    public const HISTORY_DAYS_MAX = 90;
+
+    public static function historyDays(): int
+    {
+        $d = Settings::int('carousel_history_days');
+        return $d >= 1 && $d <= self::HISTORY_DAYS_MAX ? $d : 30;
     }
 
     public static function personalAllowed(): bool

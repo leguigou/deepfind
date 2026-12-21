@@ -36,7 +36,7 @@ final class BannersController
             App::back('/admin/banners');
             return;
         }
-        $b ??= ['id' => 0, 'name' => '', 'active' => true, 'is_default' => false, 'starts_at' => null, 'ends_at' => null, 'terms' => [],
+        $b ??= ['id' => 0, 'name' => '', 'active' => true, 'is_default' => false, 'on_focus' => false, 'starts_at' => null, 'ends_at' => null, 'terms' => [],
             'mode' => 'visual', 'image_desktop' => '', 'image_mobile' => '', 'alt' => '', 'link_url' => '', 'new_window' => false, 'html' => ''];
         View::render('banner_edit', [
             'active' => 'banners', 'b' => $b, 'maxKb' => (int) (Banners::MAX_UPLOAD / 1024),

@@ -152,3 +152,16 @@
     }
   });
 })();
+
+// Réglages › Consentement : champs utiles selon la façon de lire le cookie (texte attendu, service DeepFind…)
+(function () {
+  var sel = document.querySelector('[data-cs-type]');
+  if (!sel) { return; }
+  var sync = function () {
+    document.querySelectorAll('[data-cs-for]').forEach(function (n) {
+      n.hidden = n.getAttribute('data-cs-for').split(' ').indexOf(sel.value) === -1;
+    });
+  };
+  sel.addEventListener('change', sync);
+  sync();
+})();

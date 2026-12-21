@@ -1930,6 +1930,29 @@ fs.mkdirSync(OUT, { recursive: true });
     noHist === 0 && recent === picked && hist[0] === 1 && cleared === 0);
   await cp3.screenshot({ path: OUT + '/carrousel-perso.png', fullPage: true });
   await cc3.close();
+  // durée de l'historique dans le navigateur (réglage) : un produit vu il y a plus longtemps n'est plus envoyé
+  await page.goto(BASE + '/admin/carousels');
+  await page.fill('#ca-personal input[name=carousel_history_days]', '2');
+  await Promise.all([page.waitForNavigation(), page.click('#ca-personal button.btn')]);
+  const hdSaved = await page.inputValue('#ca-personal input[name=carousel_history_days]');
+  const [cc4, cp4] = await carCtx();
+  const hSent = [];
+  cp4.on('request', (r) => { if (/\/api\/v1\/carousels/.test(r.url())) { hSent.push(new URL(r.url()).searchParams.get('h')); } });
+  await cp4.goto(BASE + '/boutique/plongee.html');
+  await cp4.waitForFunction(() => window.DeepFind && window.DeepFind.isActive());
+  await cp4.evaluate(() => {
+    window.DeepFind.consent(true);
+    const k = 'df-hist:' + window.DeepFind.config.key + ':' + window.DeepFind.config.lang;
+    localStorage.setItem(k, JSON.stringify([{ id: 'recent-1', t: Date.now() - 3600000 }, { id: 'old-1', t: Date.now() - 5 * 86400000 }]));
+  });
+  await cp4.reload();
+  await cp4.waitForSelector('#reco2 .df-carousel', { timeout: 5000 }).catch(() => null);
+  await cp4.waitForTimeout(500);
+  await cc4.close();
+  await page.fill('#ca-personal input[name=carousel_history_days]', '30');
+  await Promise.all([page.waitForNavigation(), page.click('#ca-personal button.btn')]);
+  check('carrousels : durée de l\'historique réglable (produit vu il y a 5 jours ignoré avec une durée de 2 jours)',
+    hdSaved === '2' && hSent.length >= 2 && hSent[hSent.length - 1] === 'recent-1', JSON.stringify([hdSaved, hSent]));
   for (let k = 0; k < 2; k++) {
     await page.goto(BASE + '/admin/carousels');
     await menuClick('form[action$="/admin/carousels/delete"] button, .cr-delete-btn');
@@ -2367,7 +2390,27 @@ fs.mkdirSync(OUT, { recursive: true });
   check('champ vide : réglages enregistrés (avec la condition sur la marque)', await page.isChecked('input[name=widget_focus_queries][value=list]')
     && await page.inputValue('input[name=widget_focus_count]') === '8' && await page.inputValue('select[name=widget_focus_sort]') === 'relevance'
     && await page.locator('.st-fp-rule .br-cond').count() === 1);
+  // Bannière de recherche affichée au clic dans le champ vide (Recommandations › Bannières de recherche), sans terme
+  await page.goto(BASE + '/admin/banners/edit');
+  await page.fill('[data-f=name]', 'Bannière champ vide');
+  await page.check('[data-f=on_focus]', { force: true });
+  await page.fill('[data-f=image_desktop]', BASE + '/apple-touch-icon.png');
+  await Promise.all([page.waitForNavigation(), page.click('form[data-banner-form] .cr-foot > button.btn:not(.btn-light):not(.btn-danger)')]);
+  const fbId = new URL(page.url()).searchParams.get('id');
+  check('bannière champ vide : enregistrée sans terme, case cochée', !!fbId && await page.isChecked('[data-f=on_focus]'), page.url());
   await enDemo('/admin/demo');
+  await page.click('#search');
+  await page.waitForSelector('.df-overlay:not([hidden]) .df-zero-q');
+  await page.waitForTimeout(300);
+  check('bannière champ vide : affichée en haut de la fenêtre avant la saisie', await page.isVisible('.df-overlay .df-banner.df-banner-zero img'));
+  await page.fill('#search', 'zzqqxx');
+  await page.waitForFunction(() => !document.querySelector('.df-layer').classList.contains('df-zero-on'));
+  await page.waitForTimeout(300);
+  check('bannière champ vide : retirée dès la saisie (aucune bannière pour cette recherche)', !await page.isVisible('.df-overlay .df-banner'));
+  await page.fill('#search', '');
+  await page.keyboard.press('Escape');
+  await page.request.post(BASE + '/admin/banners/delete', { form: { _csrf: lyCsrf, id: fbId } });
+  await enDemo('/admin/demo'); // propositions du champ vide demandées une fois par page : nouvelle page, sans la bannière supprimée
   await page.click('#search');
   await page.waitForSelector('.df-overlay:not([hidden]) .df-zero-q');
   await page.waitForTimeout(300);
@@ -2386,7 +2429,91 @@ fs.mkdirSync(OUT, { recursive: true });
   await page.waitForSelector('.df-overlay:not([hidden]) .df-layer.df-zero-on .df-zero-q');
   check('champ vidé : les propositions reviennent', (await page.locator('.df-zero-q').count()) === 2);
   await page.keyboard.press('Escape');
+  // Dernières recherches gardées par empreinte du jour (côté serveur) : reproposées après rechargement, rien dans le navigateur
   await page.goto(BASE + '/admin/search-engine');
+  await page.check('input[name=widget_focus_recent_top_on][type=checkbox]');
+  await page.check('input[name=widget_focus_recent_store][value=server]');
+  await page.click('form.st .st-foot button.btn');
+  check('dernières recherches : réglage « empreinte du jour » enregistré', await page.isChecked('input[name=widget_focus_recent_store][value=server]'));
+  const [rsc, rsp] = await carCtx({ userAgent: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36 RecentE2E' });
+  await rsp.goto(BASE + '/boutique/plongee.html');
+  await rsp.waitForFunction(() => window.DeepFind && window.DeepFind.isActive());
+  await rsp.click('input[name=q]');
+  await rsp.keyboard.type('palmes', { delay: 40 });
+  await rsp.waitForSelector('.df-overlay .df-card', { timeout: 5000 });
+  await rsp.waitForTimeout(800);
+  await rsp.reload();
+  await rsp.waitForFunction(() => window.DeepFind && window.DeepFind.isActive());
+  await rsp.click('input[name=q]');
+  await rsp.waitForSelector('.df-overlay:not([hidden]) .df-zero-rq-q', { timeout: 5000 });
+  const rsPills = await rsp.locator('.df-zero-rq-q').allTextContents();
+  const rsStored = await rsp.evaluate(() => Object.keys(localStorage).filter((k) => k.indexOf('df_recent_') === 0).length);
+  check('dernières recherches côté serveur : reproposées après rechargement, rien dans le navigateur', rsPills.join('|') === 'palmes' && rsStored === 0, rsPills.join('|') + ' / ' + rsStored);
+  await rsp.click('.df-zero-rq-clear');
+  await rsp.waitForTimeout(500);
+  await rsp.reload();
+  await rsp.waitForFunction(() => window.DeepFind && window.DeepFind.isActive());
+  await rsp.click('input[name=q]');
+  await rsp.waitForTimeout(1200);
+  check('dernières recherches côté serveur : « Tout effacer » les retire aussi du serveur', await rsp.locator('.df-zero-rq-q').count() === 0);
+  await rsc.close();
+  // Empreinte enrichie (Analyse › Audience › Réglages) : langue et résolution d'écran jointes aux appels du widget
+  await page.goto(BASE + '/admin/audience');
+  await page.check('#aud-settings input[name=fp_extra]', { force: true });
+  await Promise.all([page.waitForNavigation(), page.click('#aud-settings .form-foot > button.btn')]);
+  const fpSaved = await page.isChecked('#aud-settings input[name=fp_extra]');
+  const [fpc, fpp] = await carCtx({ locale: 'fr-FR', viewport: { width: 1280, height: 900 }, screen: { width: 1920, height: 1080 } });
+  const fpSeen = [];
+  fpp.on('request', (r) => { if (/\/api\/v1\/(visit|search)/.test(r.url())) { fpSeen.push(new URL(r.url()).searchParams.get('fp') || new URLSearchParams(r.postData() || '').get('fp') || ''); } });
+  await fpp.goto(BASE + '/boutique/plongee.html');
+  await fpp.waitForFunction(() => window.DeepFind && window.DeepFind.isActive());
+  await fpp.click('input[name=q]');
+  await fpp.keyboard.type('palmes', { delay: 40 });
+  await fpp.waitForSelector('.df-overlay .df-card', { timeout: 5000 });
+  await fpp.waitForTimeout(500);
+  await fpc.close();
+  check('empreinte enrichie : réglage enregistré, langue et écran joints aux appels (page vue, recherche)', fpSaved && fpSeen.length >= 2 && fpSeen.every((v) => v === 'fr-fr|1080x1920'), fpSeen.join(' ; '));
+  await page.uncheck('#aud-settings input[name=fp_extra]', { force: true });
+  await Promise.all([page.waitForNavigation(), page.click('#aud-settings .form-foot > button.btn')]);
+  // Consentement : cookie du bandeau (format Axeptio) lu par le widget ; réponse envoyée avec la page vue, puis au changement
+  await page.fill('#aud-settings input[name=consent_cookie]', 'axeptio_cookies');
+  await page.selectOption('#aud-settings select[name=consent_type]', 'json');
+  await page.fill('#aud-settings input[name=consent_key]', 'DeepFind');
+  await Promise.all([page.waitForNavigation(), page.click('#aud-settings .form-foot > button.btn')]);
+  const csSaved = await page.inputValue('#aud-settings input[name=consent_cookie]');
+  const [csc, csp] = await carCtx({});
+  const csSeen = [];
+  csp.on('request', (r) => { if (/\/api\/v1\/visit/.test(r.url())) { const b = new URLSearchParams(r.postData() || ''); csSeen.push((b.get('co') === '1' ? 'co:' : 'page:') + (b.get('cs') || '')); } });
+  await csp.goto(BASE + '/boutique/plongee.html');
+  await csp.waitForFunction(() => window.DeepFind && window.DeepFind.isActive());
+  await csp.waitForTimeout(800);
+  // le visiteur valide le bandeau : DeepFind accepté, un autre service refusé → « partiel », accord DeepFind (historique dans le navigateur)
+  await csp.evaluate(() => {
+    const v = { axeptio: true, DeepFind: true, clarity: false, $$completed: true, $$token: 'x' };
+    document.cookie = 'axeptio_cookies=' + encodeURIComponent(JSON.stringify(v)) + '; path=/';
+  });
+  await csp.waitForTimeout(3800);
+  const csLocal = await csp.evaluate(() => window.localStorage.getItem('df-consent'));
+  // retrait de l'accord DeepFind : historique effacé
+  await csp.evaluate(() => {
+    window.localStorage.setItem('df-hist:x', '[]');
+    document.cookie = 'axeptio_cookies=' + encodeURIComponent(JSON.stringify({ axeptio: false, DeepFind: false, $$completed: true })) + '; path=/';
+  });
+  await csp.reload();
+  await csp.waitForFunction(() => window.DeepFind && window.DeepFind.isActive());
+  await csp.waitForTimeout(800);
+  const csLocal2 = await csp.evaluate(() => window.localStorage.getItem('df-consent'));
+  await csc.close();
+  check('consentement : cookie du bandeau lu (sans réponse → partiel au clic, puis refusé), accord DeepFind gardé puis retiré',
+    csSaved === 'axeptio_cookies' && csSeen[0] === 'page:u' && csSeen.includes('co:p') && csSeen.includes('page:r') && csLocal === '1' && csLocal2 === null, JSON.stringify([csSeen, csLocal, csLocal2]));
+  await page.goto(BASE + '/admin/audience?days=1');
+  const csCard = await page.textContent('#aud-consent').catch(() => '');
+  check('consentement : réponses au bandeau affichées dans l\'Audience', /Partiel/.test(csCard) && /Refusé/.test(csCard), csCard.slice(0, 200));
+  await page.fill('#aud-settings input[name=consent_cookie]', '');
+  await Promise.all([page.waitForNavigation(), page.click('#aud-settings .form-foot > button.btn')]);
+  await page.goto(BASE + '/admin/search-engine');
+  await page.uncheck('input[name=widget_focus_recent_top_on][type=checkbox]');
+  await page.check('input[name=widget_focus_recent_store][value=browser]');
   await page.check('input[name=widget_focus_queries][value=off]');
   await page.fill('input[name=widget_focus_count]', '0');
   await page.click('.st-fp-rule .br-cond .br-rm');

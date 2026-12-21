@@ -130,7 +130,7 @@
   // ------------------------------------------------------------------ Feuille de style
   var css = document.createElement('link');
   css.rel = 'stylesheet';
-  css.href = base + '/widget/deepfind.css?v=58'; // ajoutée seulement si le projet est actif (voir démarrage en bas)
+  css.href = base + '/widget/deepfind.css?v=59'; // ajoutée seulement si le projet est actif (voir démarrage en bas)
 
   // ------------------------------------------------------------------ Utilitaires DOM
   function el(tag, cls, text) {
@@ -292,6 +292,17 @@
   var timer = null;
   var activeInput = null;
   var mobile = window.matchMedia('(max-width: 900px)');
+  // Empreinte enrichie (Analyse › Audience › Réglages, « fp » dans la configuration) : langue du navigateur et résolution
+  // de l'écran (petit côté en premier : une rotation ne change rien), jointes aux appels ; rien n'est stocké sur l'appareil
+  var fpOn = false;
+  function addFp(p) {
+    if (!fpOn) { return p; }
+    try {
+      var w = window.screen.width, h = window.screen.height;
+      p.set('fp', String(navigator.language || '').toLowerCase().slice(0, 12) + '|' + Math.min(w, h) + 'x' + Math.max(w, h));
+    } catch (e) { /* sans importance */ }
+    return p;
+  }
   // Mesure d'audience anonyme : type d'appareil (m = mobile, t = tablette, d = ordinateur), d'après l'écran
   var device = (function () {
     try {
@@ -342,6 +353,7 @@
     p.set('limit', String(mobile.matches && cfg.pageSizeMobile ? cfg.pageSizeMobile : cfg.pageSize));
     p.set('sid', sid);
     if (device) { p.set('d', device); }
+    addFp(p);
     // page où se trouve le visiteur (chemin seul, sans paramètres) : filtres par page
     p.set('page', location.pathname || '/');
     if (state.pageOff) { p.set('pr', '0'); }
@@ -541,8 +553,9 @@
     box.appendChild(wrap);
     return true;
   }
-  function renderBanner(b) {
+  function renderBanner(b, zero) {
     bannerBox.textContent = '';
+    bannerBox.classList.toggle('df-banner-zero', !!zero); // bannière du clic dans le champ vide (Recommandations › Bannières de recherche)
     bannerBox.hidden = !b || !fillMedia(bannerBox, b, 'df-banner');
     bannerBox.__dfBanner = b ? b.id : null;
   }
@@ -1034,7 +1047,7 @@
     if (type === 'product') { historyAdd(id); }
     clickedSinceSearch = true;
     try {
-      var body = new URLSearchParams({ key: cfg.key, vt: cfg.vt || '', lang: cfg.lang, q: state.q, doc_type: type, doc_id: id, position: String(position), sid: sid, d: device });
+      var body = new URLSearchParams({ key: cfg.key, vt: cfg.vt || '', lang: cfg.lang, q: state.q, doc_type: type, doc_id: id, position: String(position), sid: sid, d: device }); addFp(body);
       if (name) { body.set('n', String(name).slice(0, 200)); } // nom du produit (parcours)
       if (noAudience) { body.set('na', '1'); }
       if (cr) { body.set('cr', String(cr)); } // produit mis en avant par un résultat personnalisé
@@ -1237,9 +1250,10 @@
     if (zeroData) { return Promise.resolve(zeroData); }
     if (zeroLoading) { return zeroLoading; }
     var p = new URLSearchParams({ key: cfg.key, vt: cfg.vt || '', lang: cfg.lang, page: location.pathname || '/' });
+    addFp(p);
     zeroLoading = fetch(cfg.api + '/suggest?' + p.toString(), { credentials: 'omit', headers: { Accept: 'application/json' } })
       .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)); })
-      .then(function (d) { zeroData = d; return d; })
+      .then(function (d) { zeroData = d; if (d && Array.isArray(d.recent)) { recentSrv = d.recent.filter(function (q) { return typeof q === 'string' && q !== ''; }); } return d; })
       .catch(function () { zeroLoading = null; return null; });
     return zeroLoading;
   }
@@ -1251,6 +1265,7 @@
     loader.hidden = false;
     var token = zeroMore.token;
     var p = new URLSearchParams({ key: cfg.key, vt: cfg.vt || '', lang: cfg.lang, page: location.pathname || '/', offset: String(zeroMore.offset) });
+    addFp(p);
     fetch(cfg.api + '/suggest?' + p.toString(), { credentials: 'omit', headers: { Accept: 'application/json' } })
       .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)); })
       .then(function (d) {
@@ -1344,20 +1359,42 @@
     if (state.hasMore && !state.loading) { search(true); }
   }
   function zeroHas(d) {
-    return !!d && ((d.queries || []).length > 0 || (d.products || []).length > 0 || (zeroCfg && zeroCfg.recent_top > 0 && recentGet().length > 0)
+    return !!d && (!!d.banner || (d.queries || []).length > 0 || (d.products || []).length > 0 || (zeroCfg && zeroCfg.recent_top > 0 && recentGet().length > 0)
       || (d.side || []).some(function (b) { return b.type === 'recent' ? recentGet().length > 0 : (b.items || []).length > 0; }));
   }
   // Dernières recherches du visiteur : gardées dans son navigateur seulement (jamais envoyées), si le bloc est réglé
   var RECENT_KEY = 'df_recent_' + cfg.key;
   var RECENT_MAX = 10;
   var recentLast = { q: '', t: 0 };
+  // Réglage « Empreinte du jour, côté serveur » : liste renvoyée par /suggest, gardée en mémoire dans la page seulement
+  // (rien dans le navigateur) ; une croix ou « Tout effacer » est envoyé au serveur
+  var recentSrv = [];
+  function recentSrvOn() { return !!(zeroCfg && zeroCfg.recent_srv); }
+  function recentPost(data) {
+    try {
+      var body = new URLSearchParams({ key: cfg.key, vt: cfg.vt || '', lang: cfg.lang });
+      Object.keys(data).forEach(function (k) { body.set(k, data[k]); });
+      addFp(body);
+      if (navigator.sendBeacon) { navigator.sendBeacon(cfg.api + '/recent', body); }
+      else { fetch(cfg.api + '/recent', { method: 'POST', body: body, keepalive: true, credentials: 'omit' }); }
+    } catch (e) { /* sans importance */ }
+  }
   function recentGet() {
+    if (recentSrvOn()) { return recentSrv.slice(0, RECENT_MAX); }
     try {
       var l = JSON.parse(window.localStorage.getItem(RECENT_KEY) || '[]');
       return Array.isArray(l) ? l.filter(function (q) { return typeof q === 'string' && q !== ''; }).slice(0, RECENT_MAX) : [];
     } catch (e) { return []; }
   }
-  function recentSave(l) {
+  function recentSave(l, local) {
+    if (recentSrvOn()) {
+      var before = recentSrv;
+      recentSrv = l.slice(0, RECENT_MAX);
+      if (local) { return; } // ajout : déjà gardé par le serveur lors de la recherche
+      if (!l.length) { recentPost({ all: '1' }); return; }
+      before.forEach(function (q) { if (l.indexOf(q) < 0) { recentPost({ q: q }); } });
+      return;
+    }
     try {
       if (l.length) { window.localStorage.setItem(RECENT_KEY, JSON.stringify(l.slice(0, RECENT_MAX))); } else { window.localStorage.removeItem(RECENT_KEY); }
     } catch (e) { /* stockage indisponible */ }
@@ -1377,7 +1414,7 @@
     l = l.filter(function (x) { return x.toLowerCase() !== low; });
     l.unshift(q);
     recentLast = { q: q, t: Date.now() };
-    recentSave(l);
+    recentSave(l, true);
   }
   function syncZeroCol() {
     var on = zeroCol.childNodes.length > 0;
@@ -1486,6 +1523,7 @@
     state.q = ''; state.browse = ''; state.total = 0; state.hasMore = false; state.loading = false; state.redirect = null; state.ids = {};
     loader.hidden = true;
     layer.classList.add('df-zero-on');
+    renderBanner(d.banner || null, true);
     renderZeroCol(d.side);
     setFiltersOpen(false);
     zeroBox.textContent = '';
@@ -2285,7 +2323,7 @@
   function popinEvent(p, e) {
     if (noAudience) { return; } // page Démo ou aperçu : non compté
     try {
-      var body = new URLSearchParams({ key: cfg.key, vt: cfg.vt || '', lang: cfg.lang, id: String(p.id), e: e, d: device });
+      var body = new URLSearchParams({ key: cfg.key, vt: cfg.vt || '', lang: cfg.lang, id: String(p.id), e: e, d: device }); addFp(body);
       if (!(navigator.sendBeacon && navigator.sendBeacon(cfg.api + '/popin', body))) {
         fetch(cfg.api + '/popin', { method: 'POST', body: body, keepalive: true, credentials: 'omit' }).catch(function () { /* sans importance */ });
       }
@@ -2470,7 +2508,7 @@
   function siteBannerEvent(b, e) {
     if (noAudience) { return; }
     try {
-      var body = new URLSearchParams({ key: cfg.key, vt: cfg.vt || '', lang: cfg.lang, id: String(b.id), e: e, d: device });
+      var body = new URLSearchParams({ key: cfg.key, vt: cfg.vt || '', lang: cfg.lang, id: String(b.id), e: e, d: device }); addFp(body);
       if (!(navigator.sendBeacon && navigator.sendBeacon(cfg.api + '/site-banner', body))) {
         fetch(cfg.api + '/site-banner', { method: 'POST', body: body, keepalive: true, credentials: 'omit' }).catch(function () { /* sans importance */ });
       }
@@ -2604,22 +2642,24 @@
    * Cartes produit identiques à celles de la recherche (modèle et couleurs du layer actif) ; défilement au doigt, à la souris
    * (glisser), par les flèches, ou automatique. Mesure : carrousel vu à l'écran, produits vus, clics (sans identifiant).
    * Historique (« vus récemment », « vous aimerez aussi ») : dans le navigateur du visiteur seulement (localStorage), uniquement
-   * si le réglage du projet l'autorise : « always », ou « consent » après DeepFind.consent(true) appelé par le bandeau cookies du site.
+   * si le réglage du projet l'autorise : « always », ou « consent » / « day » après accord (cookie du bandeau lu par le widget, ou
+   * DeepFind.consent(true) appelé par le site). « day » sans accord : produits vus aujourd'hui gardés côté serveur (hs = 1).
    */
   var carouselsWanted = false;
   var carouselsLoaded = false;
   var personalMode = 'consent';
+  var historyDays = 30; // durée de l'historique dans le navigateur (Recommandations › Carrousels, 1 à 90 jours)
   var CONSENT_KEY = 'df-consent';
   var HISTORY_KEY = 'df-hist:' + cfg.key + ':' + cfg.lang;
   function consentOk() {
     if (personalMode === 'always') { return true; }
-    if (personalMode !== 'consent') { return false; }
+    if (personalMode !== 'consent' && personalMode !== 'day') { return false; }
     try { return window.localStorage.getItem(CONSENT_KEY) === '1'; } catch (e) { return false; }
   }
   function historyGet() {
     try {
       var list = JSON.parse(window.localStorage.getItem(HISTORY_KEY) || '[]');
-      var limit = Date.now() - 30 * 86400000; // 30 jours
+      var limit = Date.now() - historyDays * 86400000;
       return Array.isArray(list) ? list.filter(function (h) { return h && typeof h.id === 'string' && h.t > limit; }) : [];
     } catch (e) { return []; }
   }
@@ -2643,6 +2683,120 @@
       }
     } catch (e) { /* stockage indisponible */ }
   }
+  /*
+   * Consentement lu dans le cookie du bandeau du site (Analyse › Audience › Réglages › Consentement) : statut global
+   * (a accepté, p partiel, r refusé, u sans réponse ; aucun détail service par service) envoyé avec la page vue, puis à chaque
+   * changement. Accord pour DeepFind : historique des carrousels personnalisés gardé dans le navigateur (sinon : à la journée,
+   * côté serveur, si le réglage le prévoit). Cookie relu avant chaque usage, à l'événement d'Axeptio, au changement de cookie
+   * (navigateurs qui le signalent) et toutes les 3 s tant que le visiteur n'a pas répondu (10 min au plus).
+   */
+  var consentCfg = null;
+  var consentSent = '';
+  var consentDf = null;
+  var consentPoll = 0;
+  var consentHooked = false;
+  var dayHist = [];
+  function readCookie(name) {
+    var parts = String(document.cookie || '').split(/;\s*/);
+    for (var i = 0; i < parts.length; i++) {
+      var k = parts[i].indexOf('=');
+      if (k > 0 && parts[i].slice(0, k) === name) { return parts[i].slice(k + 1); }
+    }
+    return null;
+  }
+  function consentRead() {
+    if (!consentCfg) { return null; }
+    var raw = readCookie(consentCfg.cookie);
+    if (raw === null) { return { s: 'u', df: false }; }
+    if (consentCfg.type === 'exists') { return { s: 'a', df: true }; }
+    var val = raw;
+    try { val = decodeURIComponent(raw); } catch (e) { /* valeur non encodée */ }
+    if (consentCfg.type === 'equals' || consentCfg.type === 'contains') {
+      var want = String(consentCfg.value || '');
+      var ok = consentCfg.type === 'equals' ? val === want : (want !== '' && val.indexOf(want) !== -1);
+      return { s: ok ? 'a' : 'r', df: ok };
+    }
+    var o = null;
+    try { o = JSON.parse(val); } catch (e2) { o = null; }
+    if (!o || typeof o !== 'object' || Array.isArray(o)) { return { s: 'u', df: false }; }
+    var ign = String(consentCfg.ignore || '');
+    if (ign && o[ign + 'completed'] === false) { return { s: 'u', df: false }; } // choix pas encore validé
+    var yes = 0, no = 0;
+    Object.keys(o).forEach(function (k) {
+      if (ign && k.indexOf(ign) === 0) { return; }
+      if (o[k] === true) { yes++; } else if (o[k] === false) { no++; }
+    });
+    var st = yes + no === 0 ? 'u' : (no === 0 ? 'a' : (yes === 0 ? 'r' : 'p'));
+    return { s: st, df: consentCfg.key ? o[consentCfg.key] === true : st === 'a' };
+  }
+  // produits vus aujourd'hui (liste du serveur) recopiés dans le navigateur quand le visiteur donne son accord
+  function mergeDayHistory() {
+    if (!dayHist.length || preview || renderMode) { return; }
+    try {
+      var list = historyGet();
+      var have = {};
+      list.forEach(function (h) { have[h.id] = 1; });
+      var now = Date.now();
+      dayHist.forEach(function (id, i) { if (!have[id]) { list.push({ id: id, t: now - (i + 1) * 1000 }); } });
+      list.sort(function (a, b) { return b.t - a.t; });
+      window.localStorage.setItem(HISTORY_KEY, JSON.stringify(list.slice(0, 20)));
+    } catch (e) { /* stockage indisponible */ }
+  }
+  function sendConsent(st) {
+    consentSent = st;
+    if (noAudience) { return; }
+    try {
+      var body = new URLSearchParams({ key: cfg.key, vt: cfg.vt || '', lang: cfg.lang, d: device, co: '1', cs: st }); addFp(body);
+      if (!(navigator.sendBeacon && navigator.sendBeacon(cfg.api + '/visit', body))) {
+        fetch(cfg.api + '/visit', { method: 'POST', body: body, keepalive: true, credentials: 'omit' }).catch(function () { /* sans importance */ });
+      }
+    } catch (e) { /* mesure facultative */ }
+  }
+  // report : signaler au serveur un statut différent du dernier envoyé (sinon : mise à jour de l'accord seulement)
+  function consentSync(report) {
+    var r = consentRead();
+    if (!r) { return; }
+    if (consentDf !== r.df) {
+      consentDf = r.df;
+      if (personalMode === 'consent' || personalMode === 'day') {
+        setConsent(r.df);
+        if (r.df) { mergeDayHistory(); }
+      }
+    }
+    if (report && r.s !== consentSent) { sendConsent(r.s); }
+    if (r.s === 'u' && !consentPoll) {
+      var n = 0;
+      consentPoll = setInterval(function () {
+        n++;
+        consentSync(true);
+        if ((consentSent !== '' && consentSent !== 'u') || n >= 200) { clearInterval(consentPoll); }
+      }, 3000);
+    }
+  }
+  function applyConsentCfg(c) {
+    consentCfg = c && typeof c === 'object' && typeof c.cookie === 'string' && c.cookie !== '' ? c : null;
+    if (!consentCfg) { return; }
+    consentSync(false);
+    if (consentHooked) { return; }
+    consentHooked = true;
+    var later = function () { setTimeout(function () { consentSync(true); }, 100); };
+    // Axeptio : événement envoyé quand le visiteur valide son choix (aussi depuis « Gérer mes cookies »)
+    if (/axeptio/i.test(consentCfg.cookie)) {
+      try {
+        window._axcb = window._axcb || [];
+        window._axcb.push(function (sdk) { try { sdk.on('cookies:complete', later); } catch (e) { /* version différente */ } });
+      } catch (e2) { /* sans importance */ }
+    }
+    // navigateurs qui signalent les changements de cookie (Chrome, Edge)
+    try {
+      if (window.cookieStore && window.cookieStore.addEventListener) {
+        window.cookieStore.addEventListener('change', function (ev) {
+          var all = [].concat(ev.changed || [], ev.deleted || []);
+          if (consentCfg && all.some(function (ck) { return ck && ck.name === consentCfg.cookie; })) { later(); }
+        });
+      }
+    } catch (e3) { /* sans importance */ }
+  }
   // SKU du produit de la page, si le site l'indique (<meta name="deepfind:sku" content="…"> ou data-df-sku) : sinon, l'adresse suffit
   function pageSku() {
     var m = document.querySelector('meta[name="deepfind:sku"]');
@@ -2653,7 +2807,7 @@
   function carouselEvent(c, e, ids, name) {
     if (noAudience || !ids.length) { return; }
     try {
-      var body = new URLSearchParams({ key: cfg.key, vt: cfg.vt || '', lang: cfg.lang, id: String(c.id), e: e, d: device });
+      var body = new URLSearchParams({ key: cfg.key, vt: cfg.vt || '', lang: cfg.lang, id: String(c.id), e: e, d: device }); addFp(body);
       if (name) { body.set('n', String(name).slice(0, 200)); }
       ids.forEach(function (id) { body.append('p[]', String(id)); });
       if (!(navigator.sendBeacon && navigator.sendBeacon(cfg.api + '/carousel', body))) {
@@ -2667,13 +2821,20 @@
     var p = new URLSearchParams({ key: cfg.key, vt: cfg.vt || '', lang: cfg.lang, page: location.pathname || '/' });
     var sku = pageSku();
     if (sku) { p.set('sku', sku); }
-    // historique envoyé seulement avec le consentement (vide : sert à reconnaître le produit de la page pour l'historique)
+    consentSync(false); // accord relu dans le cookie du bandeau (s'il est configuré)
+    // historique envoyé seulement avec le consentement (vide : sert à reconnaître le produit de la page pour l'historique) ;
+    // sinon, réglage « à la journée » : le serveur utilise les produits vus aujourd'hui (empreinte du jour)
     if (consentOk() && !preview) { p.set('h', historyGet().map(function (h) { return h.id; }).join(',')); }
+    else if (personalMode === 'day' && !preview) { p.set('hs', '1'); }
     addSource(p);
+    addFp(p);
     if (cartWanted) { addCart(p); }
     fetch(cfg.api + '/carousels?' + p.toString(), { credentials: 'omit', headers: { Accept: 'application/json' } })
       .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)); })
       .then(function (d) {
+        if (Array.isArray(d.day_history)) {
+          dayHist = d.day_history.filter(function (id) { return typeof id === 'string' && /^[A-Za-z0-9_.:-]{1,64}$/.test(id); }).slice(0, 20);
+        }
         if (d.page_product) { historyAdd(d.page_product); }
         (d.carousels || []).forEach(placeCarousel);
       })
@@ -2932,8 +3093,8 @@
     try {
       window.sessionStorage.setItem(cfgKey, JSON.stringify({ enabled: !!c.enabled, search: c.search !== false, enter_submit: c.enter_submit !== false, enter: c.enter || null, results_url: c.results_url || '', see_all: c.see_all || 'results', block_native: c.block_native !== false, hover_image: c.hover_image !== false, focus: c.focus || false, audience: c.audience || false,
         layer: c.layer || null, filters: c.filters || null, sorts: c.sorts || null, popins: Array.isArray(c.popins) ? c.popins : [], site_banners: Array.isArray(c.site_banners) ? c.site_banners : [],
-        carousels: c.carousels === true, personal: typeof c.personal === 'string' ? c.personal : 'consent',
-        journey: c.journey === true, events: c.events === true, commerce: c.commerce || false,
+        carousels: c.carousels === true, personal: typeof c.personal === 'string' ? c.personal : 'consent', history_days: typeof c.history_days === 'number' ? c.history_days : 30,
+        journey: c.journey === true, fp: c.fp === true, consent: c.consent || null, events: c.events === true, commerce: c.commerce || false,
         segments: c.segments === true, segment: c.segment || null, cart_context: c.cart_context === true, push: c.push || false, labels: c.labels || false,
         texts: c.texts || null, vars: c.vars || null, vt: typeof c.vt === 'string' ? c.vt : '', blocked_display: c.blocked_display === 'native' ? 'native' : 'message', t: Date.now() }));
     } catch (e) { /* stockage indisponible */ }
@@ -2941,6 +3102,7 @@
   var TYPES = { below: 1, fullscreen: 1, floating: 1, embedded: 1 };
   function applyCfg(c) {
     if (!c) { return; }
+    fpOn = c.fp === true; // empreinte enrichie : avant les premiers appels (bannières, carrousels, page vue)
     if (typeof c.vt === 'string' && c.vt) { cfg.vt = c.vt; }
     if (c.blocked_display) { cfg.blockedDisplay = c.blocked_display === 'native' ? 'native' : 'message'; }
     // visiteur bloqué dès le chargement : configuration minimale du serveur
@@ -2967,6 +3129,9 @@
     if (Array.isArray(c.site_banners)) { siteBannerList = c.site_banners; startSiteBanners(); }
     // carrousels : demandés une fois par page, dès que la configuration indique qu'il en existe
     if (typeof c.personal === 'string') { personalMode = c.personal; }
+    if (typeof c.history_days === 'number' && c.history_days >= 1 && c.history_days <= 90) { historyDays = Math.floor(c.history_days); }
+    // consentement lu dans le cookie du bandeau du site (avant les carrousels : historique navigateur ou à la journée)
+    if (c.consent !== undefined) { applyConsentCfg(c.consent); }
     if (c.carousels === true) { carouselsWanted = true; startCarousels(); }
     // parcours d'achat : événements (barre ouverte, fermeture sans clic), panier et commandes
     trackCfg = { events: c.events === true, journey: c.journey === true, commerce: !!c.commerce };
@@ -3015,6 +3180,8 @@
   function fetchCfg() {
     var sp = new URLSearchParams();
     addSource(sp, true);
+    fpOn = !!(readCfg() || {}).fp; // réglage connu (configuration gardée pour l'onglet) : provenance retrouvée avec la même empreinte
+    addFp(sp);
     return fetch(cfg.api + '/config?key=' + encodeURIComponent(cfg.key) + '&lang=' + encodeURIComponent(cfg.lang) + (preview ? '&preview=' + encodeURIComponent(preview) : '')
       + (sp.toString() ? '&' + sp.toString() : ''),
       { credentials: 'omit', headers: { Accept: 'application/json' } })
@@ -3102,7 +3269,7 @@
     if (noAudience || !trackCfg.events && e !== 'cart' && e !== 'order') { return; }
     if ((e === 'cart' || e === 'order') && !trackCfg.commerce) { return; }
     try {
-      var body = new URLSearchParams({ key: cfg.key, vt: cfg.vt || '', lang: cfg.lang, e: e, d: device });
+      var body = new URLSearchParams({ key: cfg.key, vt: cfg.vt || '', lang: cfg.lang, e: e, d: device }); addFp(body);
       Object.keys(data || {}).forEach(function (k) {
         var v = data[k];
         if (v === undefined || v === null || v === '') { return; }
@@ -3214,11 +3381,13 @@
     visitSent = true;
     try {
       var path = location.pathname || '/';
-      var body = new URLSearchParams({ key: cfg.key, vt: cfg.vt || '', lang: cfg.lang, d: device, p: path, a: counted ? '1' : '0' });
+      var body = new URLSearchParams({ key: cfg.key, vt: cfg.vt || '', lang: cfg.lang, d: device, p: path, a: counted ? '1' : '0' }); addFp(body);
       if (c.journey && !PRIVATE_PATH.test(path)) { body.set('t', String(document.title || '').slice(0, 200)); }
       if (c.segments === true) { addSource(body); }
       var psku = pageSku();
       if (psku) { body.set('s', psku); } // produit de la page (« les visiteurs ont aussi regardé »)
+      var cr = consentRead();
+      if (cr) { body.set('cs', cr.s); consentSent = cr.s; } // réponse au bandeau cookies
       if (!(navigator.sendBeacon && navigator.sendBeacon(cfg.api + '/visit', body))) {
         fetch(cfg.api + '/visit', { method: 'POST', body: body, keepalive: true, credentials: 'omit' }).catch(function () { /* sans importance */ });
       }
@@ -3287,6 +3456,7 @@
     applyCfg(known);
     if (known.enabled) { activate(); }
     sendVisit(known);
+    if (known.enabled) { consentSync(true); } // page non mesurée : réponse au bandeau envoyée seule
     fetchCfg().catch(function () { /* nouvel essai à la prochaine page */ });
   } else {
     fetchCfg().then(function (c) {
@@ -3296,7 +3466,7 @@
         else { previewBadge('Lien de test DeepFind expiré ou non valable pour ce site : recréez le favori dans l\'extranet. Affichage actuel du site.', true); }
       }
       sendVisit(c);
-      if (c.enabled) { activate(); } else if (!c.blocked) { console.info('[DeepFind] projet désactivé : la recherche du site reste inchangée'); }
+      if (c.enabled) { consentSync(true); activate(); } else if (!c.blocked) { console.info('[DeepFind] projet désactivé : la recherche du site reste inchangée'); }
     }).catch(function () {
       if (preview) { previewBadge('Aperçu DeepFind impossible : API injoignable, ou ce domaine n\'est pas autorisé pour la clé choisie.', true); }
       console.warn('[DeepFind] API injoignable : la recherche du site reste inchangée');
