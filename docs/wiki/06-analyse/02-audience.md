@@ -11,11 +11,11 @@
 **Comment c'est mesuré**
 - Le widget envoie un petit signal « page vue » (`POST /api/v1/visit`) sur les pages choisies. Les recherches et les clics sont comptés pendant la recherche, sans requête en plus. Pendant la frappe, « pal », « palm », « palme » comptent pour une seule recherche.
 - Un visiteur est reconnu **pendant une journée seulement**, par une empreinte calculée sur le serveur (adresse IP et navigateur, mélangés à une clé secrète **changée chaque jour**). Rien n'est stocké sur l'appareil du visiteur (ni cookie, ni stockage local), l'adresse IP n'est jamais enregistrée.
-- **Empreinte enrichie** (Réglages, désactivée par défaut) : ajoute à l'empreinte la **langue du navigateur** et la **résolution de l'écran** (petit côté en premier, une rotation ne change rien), lues par le widget et jointes à ses appels. Moins de visiteurs confondus derrière une même adresse (bureau, famille) ; toujours pour la journée seulement, rien n'est stocké sur l'appareil ni enregistré tel quel. Le jour de l'activation, un visiteur déjà compté peut l'être une deuxième fois. Widget `?v=69`.
+- **Empreinte enrichie** (Paramètres › Mesure d'audience, désactivée par défaut) : ajoute à l'empreinte la **langue du navigateur** et la **résolution de l'écran** (petit côté en premier, une rotation ne change rien), lues par le widget et jointes à ses appels. Moins de visiteurs confondus derrière une même adresse (bureau, famille) ; toujours pour la journée seulement, rien n'est stocké sur l'appareil ni enregistré tel quel. Le jour de l'activation, un visiteur déjà compté peut l'être une deuxième fois. Widget `?v=69`.
 - Chaque nuit (planificateur `schedule:run`), la journée écoulée est transformée en **totaux** ; les empreintes et la clé du jour sont alors **supprimées** : il devient impossible de suivre quelqu'un d'un jour à l'autre. Seuls les totaux quotidiens sont conservés.
 - Rien n'est envoyé depuis la page **Démo du widget** ni pendant un aperçu (favori « Tester DeepFind »).
 
-**Réglages** (en bas de la page Audience), pour limiter la sollicitation du serveur si besoin :
+**Réglages** (menu *Paramètres › Mesure d'audience*), pour limiter la sollicitation du serveur si besoin :
 - interrupteur général, puis un interrupteur par mesure : **pages vues** (la seule qui ajoute des requêtes : une par page mesurée), **recherches**, **clics** ;
 - **pages qui envoient le signal** : toutes, la page d'accueil uniquement (`/` ou la racine d'une langue, ex. `/fr`), ou des **pages choisies** : adresses qui commencent par l'un des chemins indiqués (`/fr/plongee` couvre `/fr/plongee.html` et `/fr/plongee/palmes.html`), avec ou sans la page d'accueil.
 - Moins de pages mesurées = moins de requêtes, mais les visiteurs qui ne passent pas par ces pages ne sont comptés que s'ils cherchent : la part de visiteurs qui cherchent est alors surestimée (la page le signale).
@@ -25,13 +25,13 @@
 
 Une journée de mesure va d'une heure réglable (**4 h** par défaut, heure de Paris) à la même heure le lendemain, et porte la date de son début : une visite à 1 h du matin compte avec la soirée de la veille. La clé du jour change à cette heure, puis la journée écoulée est transformée en totaux et sa clé détruite.
 
-- Réglage : *Réglages › Heure de changement de la clé du jour*. Commun à tous les projets.
+- Réglage : *Paramètres › Mesure d'audience › Heure de changement de la clé du jour*. Commun à tous les projets.
 - Un changement s'applique à la **bascule suivante** (jamais en cours de journée) : la journée concernée est plus courte ou plus longue, mais aucun visiteur n'est compté deux fois. La page indique le changement programmé.
 - Technique : `Audience::measureDay()` (date de l'instant moins l'heure de changement, fuseau `APP_TIMEZONE`), réglages globaux `audience_day_hour`, `audience_day_hour_next`, `audience_day_hour_at`.
 
 ## Réponses au bandeau cookies (consentement)
 
-*Réglages › Consentement (bandeau cookies du site)* : le widget lit le cookie du bandeau et envoie la **réponse globale** du visiteur, sans aucun détail service par service.
+*Paramètres › Mesure d'audience › Consentement (bandeau cookies du site)* : le widget lit le cookie du bandeau et envoie la **réponse globale** du visiteur, sans aucun détail service par service.
 
 | Réglage | Cabesto (Axeptio) | Autres bandeaux |
 |---|---|---|

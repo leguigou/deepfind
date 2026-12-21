@@ -55,7 +55,7 @@ final class Settings
         'facet_values_limit' => '30',
         // Journaux
         'log_searches' => '1',
-        // Mesure d'audience (réglée dans Analyse › Audience)
+        // Mesure d'audience (réglée dans Paramètres › Mesure d'audience)
         'audience_enabled' => '1',
         'audience_pageviews' => '1',
         'audience_searches' => '1',
@@ -72,7 +72,7 @@ final class Settings
         'audience_day_hour_at' => '0',
         // Analyse › Parcours : chronologie des visiteurs qui cherchent (désactivé tant que le DPO n'a pas validé)
         'journeys_enabled' => '0',
-        // consentement lu par le widget dans le cookie du bandeau du site (Analyse › Audience › Réglages) : vide = non mesuré
+        // consentement lu par le widget dans le cookie du bandeau du site (Paramètres › Mesure d'audience) : vide = non mesuré
         'consent_cookie' => '',
         'consent_type' => 'json',
         'consent_value' => '',

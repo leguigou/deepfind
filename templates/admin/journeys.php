@@ -18,7 +18,7 @@ $back = '/admin/journeys' . ($query ? '?' . http_build_query($query) : '');
   <?= (int) Journeys::RETENTION_HOURS ?> h après leur dernier événement.</p>
 
 <?php if (!$enabled): ?>
-  <div class="flash flash-warn">Les parcours sont désactivés : rien n'est enregistré. Activez-les dans <a href="<?= e(url('/admin/audience')) ?>#aud-settings">Analyse › Audience › Réglages</a>
+  <div class="flash flash-warn">Les parcours sont désactivés : rien n'est enregistré. Activez-les dans <a href="<?= e(url('/admin/settings/audience')) ?>">Paramètres › Mesure d'audience</a>
     après validation par le DPO.</div>
 <?php endif; ?>
 

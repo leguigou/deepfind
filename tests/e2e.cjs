@@ -1122,7 +1122,6 @@ fs.mkdirSync(OUT, { recursive: true });
   const chartBox = await page.locator('[data-audience-chart]').boundingBox();
   await page.mouse.move(chartBox.x + chartBox.width - 30, chartBox.y + 120);
   check('audience : infobulle au survol', await page.isVisible('.aud-tip') && (await page.textContent('.aud-tip')).includes('Visiteurs'));
-  check('audience : adresses masquées sauf « Pages choisies »', !await page.isVisible('.aud-paths textarea'));
   // période personnalisée : dates de la veille au jour même
   check('audience : champs de dates masqués par défaut', !await page.isVisible('#aud-custom'));
   await page.click('[data-custom-toggle]');
@@ -1150,6 +1149,13 @@ fs.mkdirSync(OUT, { recursive: true });
     return n;
   };
   check('audience : signal « page vue » envoyé par le widget (toutes les pages)', await sitePage('/boutique/plongee/palmes.html') === 1);
+  // Réglages de la mesure : page Paramètres › Mesure d'audience (lien depuis Analyse › Audience)
+  check('audience : lien vers Paramètres › Mesure d\'audience', await page.locator('.aud-settings-link a[href$="/admin/settings/audience"]').count() === 1
+    && await page.locator('#aud-settings').count() === 0);
+  await page.goto(BASE + '/admin/settings/audience');
+  check('mesure d\'audience : page dans le menu Paramètres', await page.isVisible('#aud-settings')
+    && (await page.locator('nav a[href$="/admin/settings/audience"]').first().getAttribute('class') || '').includes('on'));
+  check('audience : adresses masquées sauf « Pages choisies »', !await page.isVisible('.aud-paths textarea'));
   await page.check('.aud-pages input[value=paths]');
   await page.fill('.aud-paths textarea', '/boutique/apnee');
   await Promise.all([page.waitForNavigation(), page.click('.aud-settings button.btn')]);
@@ -1960,11 +1966,11 @@ fs.mkdirSync(OUT, { recursive: true });
   }
   check('carrousels : suppression', (await page.textContent('body')).includes('Carrousel supprimé') && await page.locator('.ca-table tbody tr[data-row]').count() === 0);
 
-  // Parcours d'achat et Parcours (Analyse) : activés dans Audience › Réglages, puis un visiteur sur un faux site
-  await page.goto(BASE + '/admin/audience');
+  // Parcours d'achat et Parcours (Analyse) : activés dans Paramètres › Mesure d'audience, puis un visiteur sur un faux site
+  await page.goto(BASE + '/admin/settings/audience');
   await page.check('#aud-settings input[name=journeys]', { force: true });
   await Promise.all([page.waitForNavigation(), page.click('#aud-settings .form-foot > button.btn')]);
-  check('parcours : activés depuis Audience › Réglages', await page.isChecked('#aud-settings input[name=journeys]'));
+  check('parcours : activés depuis Paramètres › Mesure d\'audience', await page.isChecked('#aud-settings input[name=journeys]'));
   const [jc, jp] = await carCtx();
   await jp.goto(BASE + '/boutique/plongee.html');
   await jp.waitForFunction(() => window.DeepFind && window.DeepFind.isActive());
@@ -2016,6 +2022,7 @@ fs.mkdirSync(OUT, { recursive: true });
   check('parcours d\'achat : produits les plus mis au panier (ajouts, commandes, CA) et export CSV', topCart.includes('X-Vision') && topCart.includes('59,90')
     && topCsv.includes('ajouts_panier_apres_clic_deepfind') && topCsv.includes('X-Vision'), topCart.replace(/\s+/g, ' ').slice(0, 300));
   await page.locator('#mis-au-panier').screenshot({ path: OUT + '/produits-mis-au-panier.png' });
+  await page.goto(BASE + '/admin/settings/audience');
   await page.uncheck('#aud-settings input[name=journeys]', { force: true });
   await Promise.all([page.waitForNavigation(), page.click('#aud-settings .form-foot > button.btn')]);
 
@@ -2457,8 +2464,8 @@ fs.mkdirSync(OUT, { recursive: true });
   await rsp.waitForTimeout(1200);
   check('dernières recherches côté serveur : « Tout effacer » les retire aussi du serveur', await rsp.locator('.df-zero-rq-q').count() === 0);
   await rsc.close();
-  // Empreinte enrichie (Analyse › Audience › Réglages) : langue et résolution d'écran jointes aux appels du widget
-  await page.goto(BASE + '/admin/audience');
+  // Empreinte enrichie (Paramètres › Mesure d'audience) : langue et résolution d'écran jointes aux appels du widget
+  await page.goto(BASE + '/admin/settings/audience');
   await page.check('#aud-settings input[name=fp_extra]', { force: true });
   await Promise.all([page.waitForNavigation(), page.click('#aud-settings .form-foot > button.btn')]);
   const fpSaved = await page.isChecked('#aud-settings input[name=fp_extra]');
@@ -2509,6 +2516,12 @@ fs.mkdirSync(OUT, { recursive: true });
   await page.goto(BASE + '/admin/audience?days=1');
   const csCard = await page.textContent('#aud-consent').catch(() => '');
   check('consentement : réponses au bandeau affichées dans l\'Audience', /Partiel/.test(csCard) && /Refusé/.test(csCard), csCard.slice(0, 200));
+  const csGap = await page.evaluate(() => {
+    const c = document.getElementById('aud-consent'), prev = c && c.previousElementSibling;
+    return c && prev ? Math.round(c.getBoundingClientRect().top - prev.getBoundingClientRect().bottom) : -1;
+  });
+  check('audience : espace entre les cartes du bas de page', csGap >= 12, String(csGap));
+  await page.goto(BASE + '/admin/settings/audience');
   await page.fill('#aud-settings input[name=consent_cookie]', '');
   await Promise.all([page.waitForNavigation(), page.click('#aud-settings .form-foot > button.btn')]);
   await page.goto(BASE + '/admin/search-engine');

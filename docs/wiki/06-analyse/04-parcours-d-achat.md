@@ -43,7 +43,7 @@ window.DeepFind && DeepFind.track('order', { id: '100045', total: 89.9, items: [
 - Le numéro de commande sert **uniquement** à ne pas compter deux fois une commande (page rechargée) : une empreinte est gardée 2 jours en mémoire, le numéro n'est jamais enregistré.
 - Rien n'est envoyé depuis la page Démo ni en aperçu (favori « Tester DeepFind »).
 
-## Réglages (en bas de la page Audience)
+## Réglages (Paramètres › Mesure d'audience)
 
 - **Panier et commandes** : interrupteur de la mesure.
 - **Lire les événements GA4 du dataLayer** : lecture automatique décrite plus haut.

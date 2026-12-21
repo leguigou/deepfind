@@ -55,6 +55,7 @@ $navGroups = [
         'variables' => ['/admin/variables', 'Variables', 'braces'],
         'site_banner_slots' => ['/admin/site-banner-slots', 'Emplacements', 'layout'],
         'push_settings' => ['/admin/push/settings', 'Notifications', 'bell'],
+        'audience_settings' => ['/admin/settings/audience', 'Mesure d\'audience', 'users'],
         'settings' => ['/admin/settings', 'Paramètres', 'settings'],
     ]],
 ];

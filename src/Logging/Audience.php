@@ -207,7 +207,7 @@ final class Audience
         self::$fpOverride = $fp;
     }
 
-    /** Empreinte enrichie activée (Analyse › Audience › Réglages) : langue et résolution d'écran du navigateur, envoyées par le widget. */
+    /** Empreinte enrichie activée (Paramètres › Mesure d'audience) : langue et résolution d'écran du navigateur, envoyées par le widget. */
     public static function fingerprintExtraOn(): bool
     {
         return Settings::int('audience_fp_extra') === 1;

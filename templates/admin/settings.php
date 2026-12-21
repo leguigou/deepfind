@@ -4,6 +4,7 @@ $links = [
     ['/admin/business-score', 'scale', 'Score métier', 'Stock, marge, popularité'],
     ['/admin/bots', 'robot-face', 'Robots & limites', 'Anti-robots, blocages'],
     ['/admin/security/alerts', 'mail', 'Alertes e-mail', 'Imports, sécurité'],
+    ['/admin/settings/audience', 'users', 'Mesure d\'audience', 'Parcours, consentement cookies'],
 ];
 $groupNotes = [
     'Imports du catalogue' => 'Être prévenu par e-mail d\'un import bloqué ou de produits désactivés en masse : <a href="' . e(url('/admin/security/alerts')) . '">Sécurité › Alertes e-mail</a>.',
