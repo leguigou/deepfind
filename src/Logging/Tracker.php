@@ -46,6 +46,12 @@ final class Tracker
         }
     }
 
+    /** Réponse du visiteur au bandeau cookies (a, p, r, u), lue par le widget : la dernière connue de la journée. */
+    public function consent(string $status): void
+    {
+        Consent::record($this->vhash(), $this->day, $this->device, $status);
+    }
+
     /**
      * Page vue. $counted : page mesurée par l'audience (réglage des pages) ; sinon seulement pour le parcours.
      * $sku : produit de la page, si le site l'indique (« regardés ensemble »). $source : provenance à l'arrivée (ciblage).

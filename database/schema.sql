@@ -372,6 +372,8 @@ CREATE TABLE IF NOT EXISTS audience_visitors (
   day DATE NOT NULL,
   vhash CHAR(32) NOT NULL,
   device ENUM('mobile','tablet','desktop') NOT NULL,
+  -- consentement (bandeau cookies du site) : a accepté, p partiel, r refusé, u sans réponse, '' non mesuré
+  consent CHAR(1) CHARACTER SET ascii NOT NULL DEFAULT '',
   pageviews INT UNSIGNED NOT NULL DEFAULT 0,
   searches INT UNSIGNED NOT NULL DEFAULT 0,
   clicks INT UNSIGNED NOT NULL DEFAULT 0,
@@ -418,6 +420,11 @@ CREATE TABLE IF NOT EXISTS audience_daily (
   searcher_orders INT UNSIGNED NOT NULL DEFAULT 0,
   searcher_revenue BIGINT UNSIGNED NOT NULL DEFAULT 0,
   searcher_abandoners INT UNSIGNED NOT NULL DEFAULT 0,
+  -- visiteurs par réponse au bandeau cookies (accepté, partiel, refusé, sans réponse)
+  consent_a INT UNSIGNED NOT NULL DEFAULT 0,
+  consent_p INT UNSIGNED NOT NULL DEFAULT 0,
+  consent_r INT UNSIGNED NOT NULL DEFAULT 0,
+  consent_u INT UNSIGNED NOT NULL DEFAULT 0,
   PRIMARY KEY (project_id, day, device)
 ) ENGINE=InnoDB DEFAULT CHARSET=ascii;
 
@@ -515,6 +522,7 @@ CREATE TABLE IF NOT EXISTS journeys (
   last_at DATETIME NOT NULL,
   entry_path VARCHAR(300) NOT NULL DEFAULT '',
   trigger_type VARCHAR(12) NOT NULL DEFAULT 'search',
+  consent CHAR(1) CHARACTER SET ascii NOT NULL DEFAULT '',
   pageviews INT UNSIGNED NOT NULL DEFAULT 0,
   searches INT UNSIGNED NOT NULL DEFAULT 0,
   zero_searches INT UNSIGNED NOT NULL DEFAULT 0,

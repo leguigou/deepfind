@@ -7,7 +7,8 @@
 ## La liste
 
 - Un parcours par visiteur et par journée de mesure : « Visiteur A66F91 » (repère tiré de l'empreinte du jour, sans lien avec la personne), début et page d'entrée, durée, appareil, premières recherches, pages vues, clics, panier, commande ou « abandon ».
-- Filtres : avec commande, panier sans commande, recherche sans résultat, clic dans un carrousel, recherche sans clic ; journée ; texte contenu (recherche, produit, page).
+- Filtres : avec commande, panier sans commande, recherche sans résultat, clic dans un carrousel, recherche sans clic ; journée ; texte contenu (recherche, produit, page) ; **cookies** (réponse au bandeau : accepté, partiel, refusé, sans réponse, non mesurée).
+- Badge **cookies** sur chaque parcours (✔ accepté, ◐ partiel, ✖ refusé, ? sans réponse) : dernière réponse du visiteur dans la journée, si le cookie du bandeau est configuré ([Audience](audience)).
 
 ## La chronologie
 

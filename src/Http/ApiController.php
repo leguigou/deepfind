@@ -221,7 +221,15 @@ final class ApiController
         // a = 0 : page hors des pages mesurées par l'audience, envoyée seulement pour les parcours ou la provenance (ciblage)
         $counted = ($p['a'] ?? '1') !== '0';
         $source = \DeepFind\Rules\Segments::fromInput($p);
-        if (!\DeepFind\Project::isActive() || (!($counted && Audience::tracks('pageviews')) && !Journeys::enabled() && $source === [])) {
+        // réponse au bandeau cookies (lue par le widget) ; co = 1 : signal de changement de réponse seulement (pas une page vue)
+        $cs = (string) ($p['cs'] ?? '');
+        $cs = \DeepFind\Logging\Consent::valid($cs) && \DeepFind\Logging\Consent::on() ? $cs : '';
+        $consentOnly = ($p['co'] ?? '') === '1';
+        if ($consentOnly && $cs === '') {
+            Response::noContent($cors);
+            return;
+        }
+        if (!\DeepFind\Project::isActive() || (!($counted && Audience::tracks('pageviews')) && !Journeys::enabled() && $source === [] && $cs === '')) {
             Response::noContent($cors);
             return;
         }
@@ -238,8 +246,14 @@ final class ApiController
         Response::finish();
         // chemin de la page : envoyé par le widget (anciennes versions : page d'origine de la requête)
         $path = (string) ($p['p'] ?? parse_url((string) ($_SERVER['HTTP_REFERER'] ?? ''), PHP_URL_PATH) ?? '/');
-        (new Tracker($ip, $ua, (string) ($p['d'] ?? ''), $lang))->page($path, mb_substr((string) ($p['t'] ?? ''), 0, 200, 'UTF-8'), $counted,
-            mb_substr(trim((string) ($p['s'] ?? '')), 0, 64, 'UTF-8'), $source);
+        $tracker = new Tracker($ip, $ua, (string) ($p['d'] ?? ''), $lang);
+        if ($cs !== '') {
+            $tracker->consent($cs);
+        }
+        if (!$consentOnly) {
+            $tracker->page($path, mb_substr((string) ($p['t'] ?? ''), 0, 200, 'UTF-8'), $counted,
+                mb_substr(trim((string) ($p['s'] ?? '')), 0, 64, 'UTF-8'), $source);
+        }
     }
 
     /** Notifications : abonnement, désabonnement, événements (invitation, navigateur, notification affichée / cliquée). */
@@ -393,6 +407,13 @@ final class ApiController
             return;
         }
         $history = isset($_GET['h']) ? array_filter(explode(',', substr((string) $_GET['h'], 0, 1500)), 'strlen') : null;
+        // sans consentement, réglage « à la journée » (hs = 1) : produits regardés aujourd'hui, gardés en mémoire sous l'empreinte du jour
+        $dayHash = '';
+        if ($history === null && ($_GET['hs'] ?? '') === '1' && \DeepFind\Rules\Carousels::personalMode() === 'day') {
+            $ip = ClientIp::resolve($_SERVER);
+            $dayHash = $ip === '' ? '' : Audience::visitorHash($ip, (string) ($_SERVER['HTTP_USER_AGENT'] ?? ''));
+            $history = $dayHash === '' ? null : \DeepFind\Rules\Recos::seen($dayHash);
+        }
         $cart = \DeepFind\Rules\Carousels::cartContext($lang, $_GET);
         $data = \DeepFind\Rules\Carousels::forPage($lang, [
             'page' => substr((string) ($_GET['page'] ?? '/'), 0, 500), 'sku' => substr((string) ($_GET['sku'] ?? ''), 0, 64), 'history' => $history,
@@ -400,6 +421,13 @@ final class ApiController
             'segment' => \DeepFind\Rules\Segments::forRequest($_GET, ClientIp::resolve($_SERVER), (string) ($_SERVER['HTTP_USER_AGENT'] ?? '')),
             'cart' => $cart,
         ]);
+        if ($dayHash !== '') {
+            // produit de la page ajouté à la liste du jour ; liste renvoyée (recopiée dans le navigateur si le visiteur consent plus tard)
+            if ($data['page_product'] !== null) {
+                \DeepFind\Rules\Recos::viewed($dayHash, (string) $data['page_product']);
+            }
+            $data['day_history'] = array_slice(\DeepFind\Rules\Recos::seen($dayHash), 0, 20);
+        }
         // dépend du visiteur (provenance, panier, historique) : pas de cache partagé
         Response::json($data, 200, $cors + ['Cache-Control' => 'private, no-store']);
     }
@@ -555,6 +583,8 @@ final class ApiController
             'journey' => \DeepFind\Project::isActive() && Journeys::enabled(),
             // empreinte enrichie : le widget joint la langue et la résolution d'écran du navigateur à ses appels (« fp »)
             'fp' => Audience::fingerprintExtraOn(),
+            // consentement : cookie du bandeau du site lu par le widget (statut global envoyé avec les pages vues), ou null
+            'consent' => \DeepFind\Logging\Consent::widgetConfig(),
             // barre de recherche ouverte, fenêtre fermée sans clic (audience et parcours)
             'events' => Audience::tracks('searches') || Journeys::enabled(),
             // ajouts au panier et commandes : DeepFind.track(), et lecture du dataLayer (GA4) si activée

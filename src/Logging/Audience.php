@@ -28,7 +28,8 @@ final class Audience
     /** Colonnes cumulables de audience_daily. */
     public const METRICS = ['visitors', 'pageviews', 'searchers', 'searches', 'clickers', 'clicks', 'searchers_1', 'searchers_2_3', 'searchers_4p',
         'bar_openers', 'closers', 'zero_searchers', 'zero_leavers', 'carousel_clickers', 'carters', 'buyers', 'orders', 'revenue', 'abandoners',
-        'searcher_carters', 'searcher_buyers', 'searcher_orders', 'searcher_revenue', 'searcher_abandoners'];
+        'searcher_carters', 'searcher_buyers', 'searcher_orders', 'searcher_revenue', 'searcher_abandoners',
+        'consent_a', 'consent_p', 'consent_r', 'consent_u'];
 
     /** Compteurs d'un visiteur pour la journée (audience_visitors). */
     public const COUNTERS = ['pageviews', 'searches', 'clicks', 'bar_opens', 'closes', 'zero_searches', 'carousel_clicks', 'carts', 'cart_value', 'orders', 'revenue'];
@@ -466,7 +467,8 @@ final class Audience
                 SUM(carousel_clicks > 0) AS carousel_clickers, SUM(carts > 0) AS carters, SUM(orders > 0) AS buyers, SUM(orders) AS orders,
                 SUM(revenue) AS revenue, SUM(carts > 0 AND orders = 0) AS abandoners, SUM(searches > 0 AND carts > 0) AS searcher_carters,
                 SUM(searches > 0 AND orders > 0) AS searcher_buyers, SUM(IF(searches > 0, orders, 0)) AS searcher_orders,
-                SUM(IF(searches > 0, revenue, 0)) AS searcher_revenue, SUM(searches > 0 AND carts > 0 AND orders = 0) AS searcher_abandoners';
+                SUM(IF(searches > 0, revenue, 0)) AS searcher_revenue, SUM(searches > 0 AND carts > 0 AND orders = 0) AS searcher_abandoners,
+                SUM(consent = \'a\') AS consent_a, SUM(consent = \'p\') AS consent_p, SUM(consent = \'r\') AS consent_r, SUM(consent = \'u\') AS consent_u';
     }
 
     /**

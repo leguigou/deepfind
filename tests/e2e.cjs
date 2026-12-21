@@ -2452,6 +2452,42 @@ fs.mkdirSync(OUT, { recursive: true });
   check('empreinte enrichie : réglage enregistré, langue et écran joints aux appels (page vue, recherche)', fpSaved && fpSeen.length >= 2 && fpSeen.every((v) => v === 'fr-fr|1080x1920'), fpSeen.join(' ; '));
   await page.uncheck('#aud-settings input[name=fp_extra]', { force: true });
   await Promise.all([page.waitForNavigation(), page.click('#aud-settings .form-foot > button.btn')]);
+  // Consentement : cookie du bandeau (format Axeptio) lu par le widget ; réponse envoyée avec la page vue, puis au changement
+  await page.fill('#aud-settings input[name=consent_cookie]', 'axeptio_cookies');
+  await page.selectOption('#aud-settings select[name=consent_type]', 'json');
+  await page.fill('#aud-settings input[name=consent_key]', 'DeepFind');
+  await Promise.all([page.waitForNavigation(), page.click('#aud-settings .form-foot > button.btn')]);
+  const csSaved = await page.inputValue('#aud-settings input[name=consent_cookie]');
+  const [csc, csp] = await carCtx({});
+  const csSeen = [];
+  csp.on('request', (r) => { if (/\/api\/v1\/visit/.test(r.url())) { const b = new URLSearchParams(r.postData() || ''); csSeen.push((b.get('co') === '1' ? 'co:' : 'page:') + (b.get('cs') || '')); } });
+  await csp.goto(BASE + '/boutique/plongee.html');
+  await csp.waitForFunction(() => window.DeepFind && window.DeepFind.isActive());
+  await csp.waitForTimeout(800);
+  // le visiteur valide le bandeau : DeepFind accepté, un autre service refusé → « partiel », accord DeepFind (historique dans le navigateur)
+  await csp.evaluate(() => {
+    const v = { axeptio: true, DeepFind: true, clarity: false, $$completed: true, $$token: 'x' };
+    document.cookie = 'axeptio_cookies=' + encodeURIComponent(JSON.stringify(v)) + '; path=/';
+  });
+  await csp.waitForTimeout(3800);
+  const csLocal = await csp.evaluate(() => window.localStorage.getItem('df-consent'));
+  // retrait de l'accord DeepFind : historique effacé
+  await csp.evaluate(() => {
+    window.localStorage.setItem('df-hist:x', '[]');
+    document.cookie = 'axeptio_cookies=' + encodeURIComponent(JSON.stringify({ axeptio: false, DeepFind: false, $$completed: true })) + '; path=/';
+  });
+  await csp.reload();
+  await csp.waitForFunction(() => window.DeepFind && window.DeepFind.isActive());
+  await csp.waitForTimeout(800);
+  const csLocal2 = await csp.evaluate(() => window.localStorage.getItem('df-consent'));
+  await csc.close();
+  check('consentement : cookie du bandeau lu (sans réponse → partiel au clic, puis refusé), accord DeepFind gardé puis retiré',
+    csSaved === 'axeptio_cookies' && csSeen[0] === 'page:u' && csSeen.includes('co:p') && csSeen.includes('page:r') && csLocal === '1' && csLocal2 === null, JSON.stringify([csSeen, csLocal, csLocal2]));
+  await page.goto(BASE + '/admin/audience?days=1');
+  const csCard = await page.textContent('#aud-consent').catch(() => '');
+  check('consentement : réponses au bandeau affichées dans l\'Audience', /Partiel/.test(csCard) && /Refusé/.test(csCard), csCard.slice(0, 200));
+  await page.fill('#aud-settings input[name=consent_cookie]', '');
+  await Promise.all([page.waitForNavigation(), page.click('#aud-settings .form-foot > button.btn')]);
   await page.goto(BASE + '/admin/search-engine');
   await page.uncheck('input[name=widget_focus_recent_top_on][type=checkbox]');
   await page.check('input[name=widget_focus_recent_store][value=browser]');

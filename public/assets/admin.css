@@ -1036,6 +1036,18 @@ kbd { display: inline-block; padding: 1px 6px; border: 1px solid var(--border); 
 .cards.aud-kpis { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 .aud-kpis .kpi-label { min-height: 2.6em; }
 .aud-head + .flash, .aud-chart-card + .grid2 { margin-top: 0; }
+.aud-consent { margin-bottom: 16px; }
+.aud-consent h3 { margin-top: 0; }
+.aud-cs-bar { display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: var(--border); margin: 4px 0 12px; }
+.aud-cs-bar span { display: block; height: 100%; }
+.aud-cs-ok { background: var(--ok); } .aud-cs-warn { background: var(--warn); } .aud-cs-ko { background: var(--ko); } .aud-cs-none { background: var(--muted); }
+.aud-cs-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px 16px; margin-bottom: 8px; }
+.aud-cs-item { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 2px 8px; }
+.aud-cs-item strong { grid-column: 2; font-size: 20px; font-variant-numeric: tabular-nums; }
+.aud-cs-item small { grid-column: 2; }
+.aud-cs-dot { width: 10px; height: 10px; border-radius: 50%; }
+.aud-consent-set label { display: block; max-width: 520px; margin-bottom: 10px; }
+.aud-consent-set input[type=text], .aud-consent-set select { width: 100%; }
 .aud-split { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; margin-bottom: 16px; }
 .aud-split > .card { min-width: 0; }
 @media (max-width: 1100px) { .aud-split { grid-template-columns: minmax(0, 1fr); } }

@@ -28,3 +28,26 @@ Une journée de mesure va d'une heure réglable (**4 h** par défaut, heure de P
 - Réglage : *Réglages › Heure de changement de la clé du jour*. Commun à tous les projets.
 - Un changement s'applique à la **bascule suivante** (jamais en cours de journée) : la journée concernée est plus courte ou plus longue, mais aucun visiteur n'est compté deux fois. La page indique le changement programmé.
 - Technique : `Audience::measureDay()` (date de l'instant moins l'heure de changement, fuseau `APP_TIMEZONE`), réglages globaux `audience_day_hour`, `audience_day_hour_next`, `audience_day_hour_at`.
+
+## Réponses au bandeau cookies (consentement)
+
+*Réglages › Consentement (bandeau cookies du site)* : le widget lit le cookie du bandeau et envoie la **réponse globale** du visiteur, sans aucun détail service par service.
+
+| Réglage | Cabesto (Axeptio) | Autres bandeaux |
+|---|---|---|
+| Nom du cookie | `axeptio_cookies` | ex. `cookieyes-consent`, `didomi_token`… |
+| Lecture | **Liste de services (JSON)** : chaque service à vrai ou faux | **Le cookie existe**, **égale à** ou **contient** un texte |
+| Service qui vaut l'accord pour DeepFind | `DeepFind` | — (accord = « accepté ») |
+| Clés ignorées | `$$` (informations techniques d'Axeptio) | — |
+
+| Réponse | Liste de services | Cookie simple |
+|---|---|---|
+| **Accepté** | tous les services à vrai | cookie présent / texte trouvé |
+| **Partiel** | certains à vrai, d'autres à faux (tous les services comptent) | — |
+| **Refusé** | tous à faux | texte non trouvé |
+| **Sans réponse** | pas de cookie, ou choix pas validé (`$$completed` faux) | pas de cookie |
+
+- Le cookie est lu à chaque page, au clic sur le bandeau (événement d'Axeptio, changement de cookie dans Chrome et Edge) et toutes les 3 s tant que le visiteur n'a pas répondu (10 min au plus). À la toute première page, Axeptio se charge **après** DeepFind : le visiteur est d'abord « sans réponse », puis sa réponse est envoyée dès qu'il clique.
+- Compté : la **dernière réponse** de chaque visiteur dans la journée (bloc « Réponses au bandeau cookies », export CSV), et un badge sur son [parcours](parcours). Rien d'autre n'est gardé.
+- L'accord pour DeepFind sert aussi aux [carrousels personnalisés](../recommandations/carrousels/personnalisation-et-consentement) (historique dans le navigateur, ou à la journée côté serveur).
+- Nom du cookie vide : rien n'est mesuré. Widget `?v=71` et `php bin/console install` (nouvelles colonnes).

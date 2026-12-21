@@ -2488,6 +2488,61 @@ if ($base) {
         array_unique($evCodes) === [204] && $caSt === ['views' => 3, 'clicks' => 3, 'ctr' => 100.0] && ($ps[$lastId] ?? null) === ['views' => 3, 'clicks' => 3]
         && ($ps[$learnIds[0]]['clicks'] ?? -1) === 0, json_encode([$evCodes, $caSt, $ps]));
     check('carrousels : apprentissage (le produit le plus cliqué remonte en tête)', count($learnIds) > 1 && ($learned[0] ?? '') === $lastId, json_encode([$learnIds, $learned]));
+    // ------------------------------------------------ Consentement (cookie du bandeau) et carrousel personnalisé « à la journée »
+    $CS = DeepFind\Logging\Consent::class;
+    [, $csCfg0] = $get("/api/v1/config?key=$key&lang=fr");
+    DeepFind\Settings::set('consent_cookie', 'axeptio_cookies');
+    DeepFind\Settings::set('consent_type', 'json');
+    DeepFind\Settings::set('consent_key', 'DeepFind');
+    DeepFind\CacheVersion::bump();
+    [, $csCfg1] = $get("/api/v1/config?key=$key&lang=fr");
+    check('consentement : rien envoyé au widget sans cookie configuré ; réglage transmis (nom, lecture, service DeepFind, clés ignorées $$)',
+        array_key_exists('consent', $csCfg0) && $csCfg0['consent'] === null && ($csCfg1['consent'] ?? null) === ['cookie' => 'axeptio_cookies', 'type' => 'json', 'value' => '', 'key' => 'DeepFind', 'ignore' => '$$']
+        && !$CS::validCookieName('a b') && !$CS::validCookieName('x;y') && $CS::validCookieName('axeptio_cookies'), json_encode([$csCfg0['consent'] ?? 'x', $csCfg1['consent'] ?? null]));
+    $csDay = DeepFind\Logging\Audience::measureDay();
+    $csVis = static fn (string $ua) => DeepFind\Db::value('SELECT consent FROM audience_visitors WHERE project_id = ? AND day = ? AND vhash = ?',
+        [DeepFind\Project::id(), $csDay, DeepFind\Logging\Audience::visitorHash('127.0.0.1', $ua, $csDay)]);
+    $csCodes = [
+        $post('/api/v1/visit', ['key' => $key, 'lang' => 'fr', 'd' => 'd', 'cs' => 'u'], 'Mozilla/5.0 CS1'),
+        $post('/api/v1/visit', ['key' => $key, 'lang' => 'fr', 'd' => 'd', 'co' => '1', 'cs' => 'a'], 'Mozilla/5.0 CS1'), // accepte ensuite
+        $post('/api/v1/visit', ['key' => $key, 'lang' => 'fr', 'd' => 'm', 'cs' => 'r'], 'Mozilla/5.0 CS2'),
+        $post('/api/v1/visit', ['key' => $key, 'lang' => 'fr', 'd' => 'd', 'co' => '1', 'cs' => 'p'], 'Mozilla/5.0 CS3'),
+        $post('/api/v1/visit', ['key' => $key, 'lang' => 'fr', 'd' => 'd', 'co' => '1', 'cs' => 'z'], 'Mozilla/5.0 CS4'), // statut inconnu
+    ];
+    usleep(400000);
+    $csSum = DeepFind\Logging\Audience::summary($csDay, $csDay)['total'];
+    check('consentement : dernière réponse du visiteur gardée pour la journée (sans réponse puis accepté), refus, partiel ; statut inconnu ignoré ; totaux',
+        array_unique($csCodes) === [204] && $csVis('Mozilla/5.0 CS1') === 'a' && $csVis('Mozilla/5.0 CS2') === 'r' && $csVis('Mozilla/5.0 CS3') === 'p'
+        && in_array($csVis('Mozilla/5.0 CS4'), [null, false, ''], true) && $csSum['consent_a'] >= 1 && $csSum['consent_r'] >= 1 && $csSum['consent_p'] >= 1,
+        json_encode([$csCodes, $csVis('Mozilla/5.0 CS1'), $csVis('Mozilla/5.0 CS4'), array_intersect_key($csSum, array_flip(['consent_a', 'consent_p', 'consent_r', 'consent_u']))]));
+    $csJ = static fn (string $vh, string $c) => DeepFind\Db::exec('INSERT INTO journeys (project_id, day, vhash, device, started_at, last_at, consent) VALUES (?, ?, ?, ?, NOW(), NOW(), ?)',
+        [DeepFind\Project::id(), $csDay, $vh, 'desktop', $c]);
+    $csJ(str_repeat('c', 32), 'r');
+    $csJ(str_repeat('d', 32), 'a');
+    $jr = DeepFind\Logging\Journeys::list('all', '', '', 1, 50, 'r');
+    $jrAll = DeepFind\Logging\Journeys::list('all', '', '', 1, 50, '');
+    DeepFind\Db::exec('DELETE FROM journeys WHERE vhash IN (?, ?)', [str_repeat('c', 32), str_repeat('d', 32)]);
+    check('consentement : parcours filtrés par réponse au bandeau', array_column($jr['rows'], 'vhash') === [str_repeat('c', 32)] && $jrAll['total'] >= 2, json_encode($jr['rows']));
+    // carrousel « à la journée » : produits vus aujourd'hui gardés côté serveur (empreinte du jour), sans rien envoyer depuis le navigateur
+    $caOther = array_values(array_filter($caDocs, static fn ($d) => $d['id'] !== $caRef['id'] && ($d['url_path'] ?? '') !== ''))[0];
+    $dayUa = ['User-Agent: Mozilla/5.0 DayHist'];
+    [, $dhOff] = $get("/api/v1/carousels?key=$key&lang=fr&hs=1&page=" . rawurlencode($caRef['url_path']), $dayUa); // réglage « consentement » : ignoré
+    DeepFind\Settings::set('carousel_personal', 'day');
+    DeepFind\CacheVersion::bump();
+    [, $dhCfg] = $get("/api/v1/config?key=$key&lang=fr");
+    [$dh1c, $dh1] = $get("/api/v1/carousels?key=$key&lang=fr&hs=1&page=" . rawurlencode($caRef['url_path']), $dayUa);
+    [, $dh2] = $get("/api/v1/carousels?key=$key&lang=fr&hs=1&page=" . rawurlencode($caOther['url_path']), $dayUa);
+    [, $dhOtherVisitor] = $get("/api/v1/carousels?key=$key&lang=fr&hs=1&page=/", ['User-Agent: Mozilla/5.0 Autre']);
+    [, $dhNoHs] = $get("/api/v1/carousels?key=$key&lang=fr&page=/", $dayUa);
+    $dhPer = array_column(array_values(array_filter($dh2['carousels'] ?? [], static fn ($c) => $c['id'] === $idCaPer))[0]['products'] ?? [], 'id');
+    DeepFind\Settings::set('carousel_personal', 'consent');
+    DeepFind\Settings::set('consent_cookie', '');
+    DeepFind\CacheVersion::bump();
+    check('carrousels « à la journée » : produits vus gardés sous l\'empreinte du jour (le plus récent en tête), utilisés sans consentement ; autre visiteur à part',
+        ($dhCfg['personal'] ?? '') === 'day' && !isset($dhOff['day_history']) && $dh1c === 200 && ($dh1['day_history'] ?? null) === [$caRef['id']]
+        && ($dh2['day_history'] ?? null) === [$caOther['id'], $caRef['id']] && ($dhPer[0] ?? '') === $caRef['id'] && !in_array($caOther['id'], $dhPer, true)
+        && ($dhOtherVisitor['day_history'] ?? null) === [] && !isset($dhNoHs['day_history']),
+        json_encode([$dhCfg['personal'] ?? '', $dh1['day_history'] ?? null, $dh2['day_history'] ?? null, $dhPer, $dhOtherVisitor['day_history'] ?? null]));
     // ------------------------------------------------ Clic dans le champ vide : recherches populaires et produits d'un carrousel
     $SG = DeepFind\Widget\Suggest::class;
     check('champ vide : rien par défaut', ($cfC['focus'] ?? null) === false);

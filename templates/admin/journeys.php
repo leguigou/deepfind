@@ -1,12 +1,15 @@
 <?php
 /** Analyse › Parcours : liste des parcours conservés.
- *  @var bool $enabled @var string $filter @var string $q @var string $day @var list<string> $days @var int $page @var list<array> $rows @var int $total */
+ *  @var bool $enabled @var string $filter @var string $q @var string $day @var list<string> $days @var int $page @var list<array> $rows @var int $total @var string $consent */
 use DeepFind\Logging\Audience;
+use DeepFind\Logging\Consent;
 use DeepFind\Logging\Journeys;
 
 $perPage = 50;
 $euro = static fn (int $cents) => fmt_n($cents / 100, 2) . ' €';
-$query = array_filter(['f' => $filter !== 'all' ? $filter : '', 'q' => $q, 'day' => $day, 'page' => $page > 1 ? $page : ''], static fn ($v) => $v !== '');
+$query = array_filter(['f' => $filter !== 'all' ? $filter : '', 'c' => $consent, 'q' => $q, 'day' => $day, 'page' => $page > 1 ? $page : ''], static fn ($v) => $v !== '');
+// réponse au bandeau cookies : symbole et classe du badge
+$consentBadge = ['a' => ['✔', 'badge-ok'], 'p' => ['◐', 'badge-warn'], 'r' => ['✖', 'badge-ko'], 'u' => ['?', '']];
 $back = '/admin/journeys' . ($query ? '?' . http_build_query($query) : '');
 ?>
 <p class="muted">Chronologie de la journée des visiteurs qui ont <strong>cherché</strong> dans la barre de recherche ou <strong>cliqué sur un carrousel</strong>.
@@ -22,10 +25,17 @@ $back = '/admin/journeys' . ($query ? '?' . http_build_query($query) : '');
 <form method="get" action="<?= e(url('/admin/journeys')) ?>" class="card form jr-filters">
   <div class="jr-chips" role="group" aria-label="Filtrer les parcours">
     <?php foreach (Journeys::FILTERS as $k => $label): ?>
-      <a class="btn btn-sm <?= $filter === $k ? '' : 'btn-light' ?>" href="<?= e(url('/admin/journeys', array_filter(['f' => $k !== 'all' ? $k : '', 'q' => $q, 'day' => $day], static fn ($v) => $v !== ''))) ?>"><?= e($label) ?></a>
+      <a class="btn btn-sm <?= $filter === $k ? '' : 'btn-light' ?>" href="<?= e(url('/admin/journeys', array_filter(['f' => $k !== 'all' ? $k : '', 'c' => $consent, 'q' => $q, 'day' => $day], static fn ($v) => $v !== ''))) ?>"><?= e($label) ?></a>
     <?php endforeach; ?>
   </div>
   <?php if ($filter !== 'all'): ?><input type="hidden" name="f" value="<?= e($filter) ?>"><?php endif; ?>
+  <?php if (Consent::on() || $consent !== ''): ?>
+  <label>Cookies
+    <select name="c" data-jr-consent><option value="">Toutes les réponses</option>
+      <?php foreach (Consent::STATUSES as $k => $label): ?><option value="<?= e($k) ?>"<?= $consent === $k ? ' selected' : '' ?>><?= e($consentBadge[$k][0] . ' ' . $label) ?></option><?php endforeach; ?>
+      <option value="-"<?= $consent === '-' ? ' selected' : '' ?>>Non mesurée</option>
+    </select></label>
+  <?php endif; ?>
   <label>Journée
     <select name="day"><option value="">Toutes (conservées)</option>
       <?php foreach ($days as $d): ?><option value="<?= e($d) ?>"<?= $d === $day ? ' selected' : '' ?>><?= e(date('d/m/Y', strtotime($d))) ?></option><?php endforeach; ?>
@@ -45,6 +55,7 @@ $back = '/admin/journeys' . ($query ? '?' . http_build_query($query) : '');
     <tr>
       <td><a href="<?= e($link) ?>"><?= e($r['label']) ?></a>
         <?php if ($r['trigger_type'] === 'carousel'): ?><span class="badge">carrousel</span><?php endif; ?>
+        <?php $cs = (string) ($r['consent'] ?? ''); if (isset($consentBadge[$cs])): ?><span class="badge <?= e($consentBadge[$cs][1]) ?>" title="Cookies : <?= e(Consent::STATUSES[$cs]) ?>" data-jr-cs="<?= e($cs) ?>"><?= e($consentBadge[$cs][0]) ?> <?= e(mb_strtolower(Consent::STATUSES[$cs], 'UTF-8')) ?></span><?php endif; ?>
         <?php $zs = (int) $r['zero_searches']; $ns = max($zs, (int) $r['searches']);
         if ($zs > 0): ?><span class="badge badge-warn" title="<?= $zs ?> recherche(s) sans résultat exact sur <?= $ns ?>">sans résultat<?= $zs < $ns ? ' ' . $zs . '/' . $ns : '' ?></span><?php endif; ?></td>
       <td><?= e(date('d/m H:i', strtotime($r['started_at']))) ?><?php if ($r['entry_path'] !== ''): ?><br><small class="muted"><?= e(mb_strimwidth($r['entry_path'], 0, 50, '…', 'UTF-8')) ?></small><?php endif; ?></td>

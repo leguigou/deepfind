@@ -32,7 +32,8 @@ $describe = static function (array $ev) use ($euro): array {
   <div class="card kpi"><div class="kpi-label">Journée de mesure</div><div class="kpi-value"><?= e(date('d/m/Y', strtotime($j['day']))) ?></div>
     <div class="muted small"><?= e(date('H:i', strtotime($j['started_at']))) ?> → <?= e(date('H:i', strtotime($j['last_at']))) ?> · <?= $dur < 60 ? $dur . ' s' : intdiv($dur, 60) . ' min' ?></div></div>
   <div class="card kpi"><div class="kpi-label">Appareil</div><div class="kpi-value"><?= e(Audience::DEVICES[$j['device']] ?? $j['device']) ?></div>
-    <div class="muted small">entrée : <?= e($j['entry_path'] !== '' ? $j['entry_path'] : '—') ?></div></div>
+    <div class="muted small">entrée : <?= e($j['entry_path'] !== '' ? $j['entry_path'] : '—') ?></div>
+    <?php $cs = (string) ($j['consent'] ?? ''); if (\DeepFind\Logging\Consent::valid($cs)): ?><div class="muted small" data-jr-cs="<?= e($cs) ?>">cookies : <?= e(mb_strtolower(\DeepFind\Logging\Consent::STATUSES[$cs], 'UTF-8')) ?></div><?php endif; ?></div>
   <div class="card kpi"><div class="kpi-label">Recherches</div><div class="kpi-value"><?= fmt_n((int) $j['searches']) ?></div>
     <div class="muted small"><?= (int) $j['zero_searches'] > 0 ? fmt_n((int) $j['zero_searches']) . ' sans résultat' : 'toutes avec résultats' ?></div></div>
   <div class="card kpi"><div class="kpi-label">Clics</div><div class="kpi-value"><?= fmt_n((int) $j['clicks'] + (int) $j['carousel_clicks']) ?></div>

@@ -1,8 +1,9 @@
 <?php
 /** @var int $days @var string $from @var string $to @var bool $custom @var array $periodQuery @var array $data @var bool $enabled @var array $tracks @var string $pages @var string $paths @var bool $pathsHome
- *  @var string $today @var int $dayHour @var ?array $dayHourNext @var bool $datalayer @var bool $fpExtra @var bool $journeys @var array $terms @var array $notCarted @var array $topCarted @var bool $hasCommerce @var ?array $proxy */
+ *  @var string $today @var int $dayHour @var ?array $dayHourNext @var bool $datalayer @var bool $fpExtra @var bool $journeys @var array $terms @var array $notCarted @var array $topCarted @var bool $hasCommerce @var ?array $proxy @var ?array $consentCfg */
 use DeepFind\Admin\AudienceController;
 use DeepFind\Logging\Audience;
+use DeepFind\Logging\Consent;
 
 $t = $data['total'];
 // Visiteurs par jour : journées complètes seulement (la journée en cours, incomplète, fausserait la moyenne)
@@ -233,6 +234,27 @@ $funnel = [
   <p class="muted small">Cliqués au moins 3 fois sur la période, sans ajout au panier ni commande : prix, photos, disponibilité ou fiche à vérifier.</p>
 </div>
 
+<?php $csTotal = $t['consent_a'] + $t['consent_p'] + $t['consent_r'] + $t['consent_u']; if ($consentCfg !== null || $csTotal > 0): ?>
+<div class="card aud-consent" id="aud-consent">
+  <h3>Réponses au bandeau cookies</h3>
+  <?php if ($csTotal === 0): ?>
+    <p class="muted small">Aucune réponse mesurée sur cette période. Le widget lit le cookie <code><?= e($consentCfg['cookie'] ?? '') ?></code> à chaque page : les chiffres apparaissent dès les premières visites.</p>
+  <?php else: $csCls = ['a' => 'ok', 'p' => 'warn', 'r' => 'ko', 'u' => 'none']; ?>
+    <div class="aud-cs-bar" role="img" aria-label="<?= e(implode(', ', array_map(static fn ($k) => Consent::STATUSES[$k] . ' ' . $pct($t['consent_' . $k], $csTotal), array_keys(Consent::STATUSES)))) ?>">
+      <?php foreach (Consent::STATUSES as $k => $label): $n = $t['consent_' . $k]; if ($n === 0) { continue; } ?><span class="aud-cs-<?= e($csCls[$k]) ?>" style="width:<?= number_format(100 * $n / $csTotal, 2, '.', '') ?>%"></span><?php endforeach; ?>
+    </div>
+    <div class="aud-cs-list">
+      <?php foreach (Consent::STATUSES as $k => $label): ?>
+        <div class="aud-cs-item" data-cs="<?= e($k) ?>"><span class="aud-cs-dot aud-cs-<?= e($csCls[$k]) ?>"></span><span><?= e($label) ?></span>
+          <strong><?= $pct($t['consent_' . $k], $csTotal) ?></strong><small class="muted"><?= fmt_n($t['consent_' . $k]) ?> visiteur<?= $t['consent_' . $k] > 1 ? 's' : '' ?></small></div>
+      <?php endforeach; ?>
+    </div>
+    <p class="muted small">Dernière réponse connue de chaque visiteur dans la journée (un visiteur qui accepte après avoir ignoré le bandeau compte « accepté »).
+      Partiel : certains services acceptés, d'autres refusés. Sans réponse : bandeau pas encore validé. Visiteurs mesurés : <?= fmt_n($csTotal) ?><?= $t['visitors'] > $csTotal ? ' sur ' . fmt_n($t['visitors']) . ' (les autres : avant la mise en place, ou appareils sans le widget à jour)' : '' ?>.</p>
+  <?php endif; ?>
+</div>
+<?php endif; ?>
+
 <h2>Jour par jour</h2>
 <div class="table-wrap">
 <table class="table table-compact">
@@ -269,6 +291,21 @@ $funnel = [
   <div class="aud-kinds">
     <?= $toggle('fp_extra', $fpExtra, 'Empreinte enrichie : langue et résolution d\'écran', 'Ajoute à l\'empreinte la langue du navigateur et la résolution de l\'écran (lues par le widget) : moins de visiteurs confondus derrière une même adresse (bureau, famille). Toujours pour la journée seulement, rien n\'est stocké sur l\'appareil ni enregistré tel quel. Les visiteurs déjà comptés aujourd\'hui peuvent l\'être une deuxième fois le jour de l\'activation.') ?>
   </div>
+  <fieldset class="aud-pages aud-consent-set" id="aud-consent-set">
+    <legend>Consentement (bandeau cookies du site)</legend>
+    <p class="muted small">Le widget lit le cookie du bandeau (Axeptio, Didomi, CookieYes…) à chaque page et avant chaque envoi : réponse globale du visiteur
+      (accepté, partiel, refusé, sans réponse) comptée ci-dessus et affichée dans les parcours. Laissez le nom vide pour ne rien mesurer.</p>
+    <label>Nom du cookie <input type="text" name="consent_cookie" value="<?= e($consentSet['cookie']) ?>" placeholder="axeptio_cookies" maxlength="100" spellcheck="false" autocomplete="off"></label>
+    <label>Lecture
+      <select name="consent_type" data-cs-type>
+        <?php foreach (Consent::TYPES as $k => $label): ?><option value="<?= e($k) ?>"<?= $consentSet['type'] === $k ? ' selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?>
+      </select></label>
+    <label data-cs-for="equals contains">Texte attendu <input type="text" name="consent_value" value="<?= e($consentSet['value']) ?>" maxlength="200" placeholder="ex. true, accepted"></label>
+    <label data-cs-for="json">Service qui vaut l'accord pour DeepFind <input type="text" name="consent_key" value="<?= e($consentSet['key']) ?>" maxlength="100" placeholder="DeepFind">
+      <small class="muted">Accordé : l'historique des carrousels personnalisés est gardé dans le navigateur du visiteur. Vide : seulement si tout est accepté.</small></label>
+    <label data-cs-for="json">Ignorer les clés qui commencent par <input type="text" name="consent_ignore" value="<?= e($consentSet['ignore']) ?>" maxlength="20" placeholder="$$">
+      <small class="muted">Informations techniques du bandeau (Axeptio : <code>$$</code>), sans rapport avec les services.</small></label>
+  </fieldset>
   <label class="aud-hour">Heure de changement de la clé du jour (heure de Paris)
     <select name="day_hour">
       <?php $hSel = $dayHourNext['hour'] ?? $dayHour; for ($h = 0; $h < 24; $h++): ?><option value="<?= $h ?>"<?= $h === $hSel ? ' selected' : '' ?>><?= sprintf('%02d h', $h) ?></option><?php endfor; ?>

@@ -68,6 +68,7 @@ final class Carousels
     ];
     public const PERSONAL_MODES = [
         'consent' => 'Seulement si le visiteur a donné son consentement (transmis par le bandeau cookies du site)',
+        'day' => 'À la journée pour tous les visiteurs (gardé sur le serveur, rien sur leur appareil), et 30 jours dans le navigateur de ceux qui ont donné leur consentement',
         'always' => 'Toujours (seulement si votre analyse RGPD le permet)',
         'off' => 'Jamais : les carrousels personnalisés affichent leur sélection automatique',
     ];

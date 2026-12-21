@@ -73,7 +73,9 @@ $insertShort = ['append' => 'dans (fin)', 'prepend' => 'dans (début)', 'before'
   <?php endforeach; ?>
   <p class="muted small">Avec le consentement : le bandeau cookies du site appelle <code>DeepFind.consent(true)</code> quand le visiteur accepte (personnalisation),
     <code>DeepFind.consent(false)</code> s'il refuse ou retire son accord (son historique est alors effacé). Avant le chargement du widget, il peut aussi définir
-    <code>window.deepfindConsent = true</code>. <strong>À faire valider par votre DPO</strong> (finalité « personnalisation » dans le bandeau cookies).</p>
+    <code>window.deepfindConsent = true</code>. <strong>À faire valider par votre DPO</strong> (finalité « personnalisation » dans le bandeau cookies).
+    Plus simple : indiquez le cookie du bandeau (ex. Axeptio) dans <a href="<?= e(url('/admin/audience')) ?>#aud-consent-set">Analyse › Audience › Réglages › Consentement</a>, le widget le lit lui-même.
+    « À la journée » : sans accord, les produits vus aujourd'hui sont gardés en mémoire sur le serveur (empreinte du jour, rien sur l'appareil).</p>
   <div><button class="btn btn-sm">Enregistrer ce réglage</button></div>
 </form>
 <p class="muted small">Une modification est visible sur le site d'ici quelques minutes.

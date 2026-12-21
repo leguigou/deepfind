@@ -65,6 +65,11 @@ final class Recos
         $seen = $store->get($key);
         $seen = is_array($seen) ? $seen : [];
         if (in_array($productId, $seen, true)) {
+            // déjà regardé : remonte en tête de la liste (carrousel « vus récemment » à la journée), sans nouvelle paire
+            if (end($seen) !== $productId) {
+                $seen = [...array_values(array_diff($seen, [$productId])), $productId];
+                $store->set($key, $seen, 30 * 3600);
+            }
             return;
         }
         if ($seen !== []) {
@@ -82,6 +87,19 @@ final class Recos
         }
         $seen[] = $productId;
         $store->set($key, array_slice($seen, -self::MAX_VIEWED), 30 * 3600);
+    }
+
+    /**
+     * Produits regardés aujourd'hui par le visiteur (empreinte du jour), du plus récent au plus ancien : historique du carrousel
+     * personnalisé « à la journée » (sans rien sur l'appareil du visiteur). @return list<string>
+     */
+    public static function seen(string $vhash): array
+    {
+        if ($vhash === '') {
+            return [];
+        }
+        $seen = Store::get()->get('rv:' . \DeepFind\Project::id() . ':' . $vhash);
+        return is_array($seen) ? array_reverse(array_values(array_filter($seen, 'is_string'))) : [];
     }
 
     /**

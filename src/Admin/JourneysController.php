@@ -18,9 +18,11 @@ final class JourneysController
         $day = (string) ($_GET['day'] ?? '');
         $day = in_array($day, $days, true) ? $day : '';
         $page = max(1, (int) ($_GET['page'] ?? 1));
-        $list = Journeys::list($filter, $q, $day, $page);
+        $consent = (string) ($_GET['c'] ?? '');
+        $consent = \DeepFind\Logging\Consent::valid($consent) || $consent === '-' ? $consent : '';
+        $list = Journeys::list($filter, $q, $day, $page, 50, $consent);
         View::render('journeys', [
-            'active' => 'journeys', 'enabled' => Journeys::enabled(), 'filter' => $filter, 'q' => $q, 'day' => $day, 'days' => $days,
+            'active' => 'journeys', 'enabled' => Journeys::enabled(), 'filter' => $filter, 'q' => $q, 'day' => $day, 'days' => $days, 'consent' => $consent,
             'page' => $page, 'rows' => $list['rows'], 'total' => $list['total'],
         ], 'Parcours');
     }

@@ -15,10 +15,15 @@ En bas de *Recommandations › Carrousels* :
 | Réglage | Effet |
 |---|---|
 | Après consentement (par défaut) | Rien n'est gardé tant que le site n'a pas transmis l'accord du visiteur |
+| À la journée, prolongé avec consentement | **Sans accord** : produits vus aujourd'hui gardés **en mémoire sur le serveur** sous l'empreinte du jour (rien sur l'appareil, 20 produits, oubliés au changement de clé du jour). **Avec accord** : historique dans le navigateur, 30 jours. Quand le visiteur accepte en cours de journée, les produits déjà vus sont recopiés dans son navigateur ; s'il retire son accord, son historique navigateur est effacé et il repasse à la journée |
 | Toujours | Historique gardé sans demander (seulement si votre analyse RGPD le permet) |
 | Jamais | Les carrousels personnalisés affichent leur sélection automatique |
 
 ## Brancher le bandeau cookies
+
+**Sans code (recommandé)** : dans *Analyse › Audience › Réglages › Consentement*, indiquez le cookie du bandeau (Cabesto / Axeptio : `axeptio_cookies`, lecture « Liste de services », service `DeepFind`). Le widget le relit à chaque page, au clic sur le bandeau (événement d'Axeptio, ou changement de cookie dans Chrome et Edge) et toutes les 3 s tant que le visiteur n'a pas répondu. L'accord pour DeepFind = le service `DeepFind` coché. Voir [Audience](../../analyse/audience).
+
+**Par code**, si le bandeau ne pose pas de cookie lisible :
 
 ```js
 // le visiteur accepte la finalité « personnalisation »

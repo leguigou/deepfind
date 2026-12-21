@@ -13,7 +13,8 @@
 | Parcours (désactivé par défaut) | chronologie d'une journée par empreinte du jour : pages, recherches masquées, clics, panier, commande | base DeepFind | 24 h après le dernier événement |
 | Supervision (temps réel) | compteurs, empreinte du jour des visiteurs actifs | base DeepFind | 15 min (visiteurs), 6 jours (compteurs) |
 | Popins | fermeture mémorisée | navigateur du visiteur | N jours (réglage) |
-| Carrousels personnalisés | 20 derniers produits vus | navigateur du visiteur (consentement) | 30 jours |
+| Carrousels personnalisés | 20 derniers produits vus | navigateur du visiteur (consentement) ; réglage « à la journée » : mémoire du serveur sous l'empreinte du jour, pour tous les visiteurs | 30 jours (navigateur) ; jusqu'au changement de clé du jour (serveur) |
+| Réponse au bandeau cookies | statut global (accepté, partiel, refusé, sans réponse), sans détail par service, lu dans le cookie du bandeau | base DeepFind (empreinte du jour, parcours), puis totaux | 1 jour, puis totaux |
 | Statistiques popins / bannières du site / carrousels | totaux par jour | base DeepFind | 6 jours à 90 jours selon la page |
 
-> ⚠️ À faire valider par le DPO : durées de conservation, mention dans la politique de confidentialité, exemption de consentement pour la mesure d'audience et la mémorisation des popins, parcours individuels et attribution du chiffre d'affaires (avant activation), finalité « personnalisation » pour les carrousels. Ce document n'est pas un avis juridique.
+> ⚠️ À faire valider par le DPO : durées de conservation, mention dans la politique de confidentialité, exemption de consentement pour la mesure d'audience et la mémorisation des popins, parcours individuels et attribution du chiffre d'affaires (avant activation), finalité « personnalisation » pour les carrousels, et personnalisation « à la journée » appliquée aussi aux visiteurs qui ont refusé les cookies. Ce document n'est pas un avis juridique.
