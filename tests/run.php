@@ -2535,6 +2535,14 @@ if ($base) {
     [, $dhOtherVisitor] = $get("/api/v1/carousels?key=$key&lang=fr&hs=1&page=/", ['User-Agent: Mozilla/5.0 Autre']);
     [, $dhNoHs] = $get("/api/v1/carousels?key=$key&lang=fr&page=/", $dayUa);
     $dhPer = array_column(array_values(array_filter($dh2['carousels'] ?? [], static fn ($c) => $c['id'] === $idCaPer))[0]['products'] ?? [], 'id');
+    DeepFind\Settings::set('carousel_history_days', '7');
+    DeepFind\CacheVersion::bump();
+    [, $hdCfg] = $get("/api/v1/config?key=$key&lang=fr");
+    DeepFind\Settings::set('carousel_history_days', '500');
+    $hdBad = $CA::historyDays();
+    DeepFind\Settings::set('carousel_history_days', '30');
+    check('carrousels : durée de l\'historique dans le navigateur réglable (envoyée au widget), valeur hors limites ramenée à 30 jours',
+        ($hdCfg['history_days'] ?? null) === 7 && $hdBad === 30, json_encode([$hdCfg['history_days'] ?? null, $hdBad]));
     DeepFind\Settings::set('carousel_personal', 'consent');
     DeepFind\Settings::set('consent_cookie', '');
     DeepFind\CacheVersion::bump();

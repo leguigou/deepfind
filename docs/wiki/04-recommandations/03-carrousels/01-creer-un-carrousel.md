@@ -22,7 +22,7 @@ Les cartes produit sont celles de la fenêtre de recherche (modèle de carte et 
 
 **Produit de la page (similaires)** : reconnu par l'adresse de la page (champ `url_path`, indexé depuis l'URL du flux). Le site peut l'indiquer directement : `<meta name="deepfind:sku" content="SKU-DU-PRODUIT">` (ou un attribut `data-df-sku`). **Après la mise à jour, lancez un import complet** pour indexer l'adresse des produits et le tri par clics.
 
-**Personnalisé et RGPD** : l'historique (20 derniers produits consultés ou cliqués, 30 jours) est gardé **dans le navigateur du visiteur** (`localStorage`), sans identifiant ; il est envoyé avec la demande de la page uniquement pour choisir les produits et n'est jamais enregistré par DeepFind. Réglage du projet, en bas de la liste des carrousels :
+**Personnalisé et RGPD** : l'historique (20 derniers produits consultés ou cliqués, 30 jours par défaut, réglable de 1 à 90) est gardé **dans le navigateur du visiteur** (`localStorage`), sans identifiant ; il est envoyé avec la demande de la page uniquement pour choisir les produits et n'est jamais enregistré par DeepFind. Réglage du projet, en bas de la liste des carrousels :
 - **Après consentement** (par défaut) : rien n'est gardé tant que le site n'a pas appelé `DeepFind.consent(true)` (bandeau cookies, finalité « personnalisation ») ; `DeepFind.consent(false)` efface l'historique. Avant le chargement du widget : `window.deepfindConsent = true` ;
 - **Toujours** : seulement si votre analyse RGPD le permet ;
 - **Jamais** : les carrousels personnalisés affichent leur sélection automatique.

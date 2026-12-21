@@ -143,6 +143,8 @@ final class Settings
         // carrousels personnalisés : off | consent (après consentement du visiteur, transmis par le site) | day (à la journée sans
         // consentement, côté serveur ; prolongé dans le navigateur avec consentement) | always
         'carousel_personal' => 'consent',
+        // durée de l'historique des carrousels personnalisés dans le navigateur du visiteur (jours, 1 à 90)
+        'carousel_history_days' => '30',
         'log_retention_days' => '90',
         // Import
         'max_drop_percent' => '20',

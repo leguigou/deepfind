@@ -1930,6 +1930,29 @@ fs.mkdirSync(OUT, { recursive: true });
     noHist === 0 && recent === picked && hist[0] === 1 && cleared === 0);
   await cp3.screenshot({ path: OUT + '/carrousel-perso.png', fullPage: true });
   await cc3.close();
+  // durée de l'historique dans le navigateur (réglage) : un produit vu il y a plus longtemps n'est plus envoyé
+  await page.goto(BASE + '/admin/carousels');
+  await page.fill('#ca-personal input[name=carousel_history_days]', '2');
+  await Promise.all([page.waitForNavigation(), page.click('#ca-personal button.btn')]);
+  const hdSaved = await page.inputValue('#ca-personal input[name=carousel_history_days]');
+  const [cc4, cp4] = await carCtx();
+  const hSent = [];
+  cp4.on('request', (r) => { if (/\/api\/v1\/carousels/.test(r.url())) { hSent.push(new URL(r.url()).searchParams.get('h')); } });
+  await cp4.goto(BASE + '/boutique/plongee.html');
+  await cp4.waitForFunction(() => window.DeepFind && window.DeepFind.isActive());
+  await cp4.evaluate(() => {
+    window.DeepFind.consent(true);
+    const k = 'df-hist:' + window.DeepFind.config.key + ':' + window.DeepFind.config.lang;
+    localStorage.setItem(k, JSON.stringify([{ id: 'recent-1', t: Date.now() - 3600000 }, { id: 'old-1', t: Date.now() - 5 * 86400000 }]));
+  });
+  await cp4.reload();
+  await cp4.waitForSelector('#reco2 .df-carousel', { timeout: 5000 }).catch(() => null);
+  await cp4.waitForTimeout(500);
+  await cc4.close();
+  await page.fill('#ca-personal input[name=carousel_history_days]', '30');
+  await Promise.all([page.waitForNavigation(), page.click('#ca-personal button.btn')]);
+  check('carrousels : durée de l\'historique réglable (produit vu il y a 5 jours ignoré avec une durée de 2 jours)',
+    hdSaved === '2' && hSent.length >= 2 && hSent[hSent.length - 1] === 'recent-1', JSON.stringify([hdSaved, hSent]));
   for (let k = 0; k < 2; k++) {
     await page.goto(BASE + '/admin/carousels');
     await menuClick('form[action$="/admin/carousels/delete"] button, .cr-delete-btn');

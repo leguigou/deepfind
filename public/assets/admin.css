@@ -1240,6 +1240,9 @@ kbd { display: inline-block; padding: 1px 6px; border: 1px solid var(--border); 
 .ca-table tr[draggable="true"] { cursor: grab; }
 .ca-sel { font-size: 12px; word-break: break-all; }
 .ca-settings .check { margin: 4px 0; }
+.ca-history-days { display: block; margin: 10px 0; max-width: 620px; }
+.ca-history-days input[type=number] { width: 90px; }
+.ca-history-days small { display: block; margin-top: 2px; }
 @media (max-width: 900px) { .ca-preview-form { grid-template-columns: minmax(0, 1fr); } .ca-sub { margin-left: 0; } }
 
 /* ---------- Aperçu direct (popins, carrousels) : écran ordinateur ou mobile simulé, réduit pour tenir dans la fenêtre */

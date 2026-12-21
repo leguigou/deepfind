@@ -2648,6 +2648,7 @@
   var carouselsWanted = false;
   var carouselsLoaded = false;
   var personalMode = 'consent';
+  var historyDays = 30; // durée de l'historique dans le navigateur (Recommandations › Carrousels, 1 à 90 jours)
   var CONSENT_KEY = 'df-consent';
   var HISTORY_KEY = 'df-hist:' + cfg.key + ':' + cfg.lang;
   function consentOk() {
@@ -2658,7 +2659,7 @@
   function historyGet() {
     try {
       var list = JSON.parse(window.localStorage.getItem(HISTORY_KEY) || '[]');
-      var limit = Date.now() - 30 * 86400000; // 30 jours
+      var limit = Date.now() - historyDays * 86400000;
       return Array.isArray(list) ? list.filter(function (h) { return h && typeof h.id === 'string' && h.t > limit; }) : [];
     } catch (e) { return []; }
   }
@@ -3092,7 +3093,7 @@
     try {
       window.sessionStorage.setItem(cfgKey, JSON.stringify({ enabled: !!c.enabled, search: c.search !== false, enter_submit: c.enter_submit !== false, enter: c.enter || null, results_url: c.results_url || '', see_all: c.see_all || 'results', block_native: c.block_native !== false, hover_image: c.hover_image !== false, focus: c.focus || false, audience: c.audience || false,
         layer: c.layer || null, filters: c.filters || null, sorts: c.sorts || null, popins: Array.isArray(c.popins) ? c.popins : [], site_banners: Array.isArray(c.site_banners) ? c.site_banners : [],
-        carousels: c.carousels === true, personal: typeof c.personal === 'string' ? c.personal : 'consent',
+        carousels: c.carousels === true, personal: typeof c.personal === 'string' ? c.personal : 'consent', history_days: typeof c.history_days === 'number' ? c.history_days : 30,
         journey: c.journey === true, fp: c.fp === true, consent: c.consent || null, events: c.events === true, commerce: c.commerce || false,
         segments: c.segments === true, segment: c.segment || null, cart_context: c.cart_context === true, push: c.push || false, labels: c.labels || false,
         texts: c.texts || null, vars: c.vars || null, vt: typeof c.vt === 'string' ? c.vt : '', blocked_display: c.blocked_display === 'native' ? 'native' : 'message', t: Date.now() }));
@@ -3128,6 +3129,7 @@
     if (Array.isArray(c.site_banners)) { siteBannerList = c.site_banners; startSiteBanners(); }
     // carrousels : demandés une fois par page, dès que la configuration indique qu'il en existe
     if (typeof c.personal === 'string') { personalMode = c.personal; }
+    if (typeof c.history_days === 'number' && c.history_days >= 1 && c.history_days <= 90) { historyDays = Math.floor(c.history_days); }
     // consentement lu dans le cookie du bandeau du site (avant les carrousels : historique navigateur ou à la journée)
     if (c.consent !== undefined) { applyConsentCfg(c.consent); }
     if (c.carousels === true) { carouselsWanted = true; startCarousels(); }

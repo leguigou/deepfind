@@ -600,6 +600,8 @@ final class ApiController
             // carrousels : le widget demande ceux de la page seulement s'il en existe ; historique du visiteur (off | consent | always)
             'carousels' => \DeepFind\Features::on('carousels') && \DeepFind\Rules\Carousels::active($lang) !== [],
             'personal' => \DeepFind\Rules\Carousels::personalMode(),
+            // durée de l'historique des carrousels personnalisés dans le navigateur (jours)
+            'history_days' => \DeepFind\Rules\Carousels::historyDays(),
             // panier du visiteur demandé avec les carrousels (« achetés ensemble », « aussi regardé », page panier)
             'cart_context' => \DeepFind\Features::on('carousels') && \DeepFind\Rules\Carousels::needsCart($lang),
             // ciblage selon la provenance : le widget envoie la provenance d'arrivée ; segment = provenance du visiteur (canal, UTM)
