@@ -23,7 +23,7 @@ En bas de *Recommandations › Carrousels* :
 
 ## Brancher le bandeau cookies
 
-**Sans code (recommandé)** : dans *Analyse › Audience › Réglages › Consentement*, indiquez le cookie du bandeau (Cabesto / Axeptio : `axeptio_cookies`, lecture « Liste de services », service `DeepFind`). Le widget le relit à chaque page, au clic sur le bandeau (événement d'Axeptio, ou changement de cookie dans Chrome et Edge) et toutes les 3 s tant que le visiteur n'a pas répondu. L'accord pour DeepFind = le service `DeepFind` coché. Voir [Audience](../../analyse/audience).
+**Sans code (recommandé)** : dans *Paramètres › Mesure d'audience › Consentement*, indiquez le cookie du bandeau (Cabesto / Axeptio : `axeptio_cookies`, lecture « Liste de services », service `DeepFind`). Le widget le relit à chaque page, au clic sur le bandeau (événement d'Axeptio, ou changement de cookie dans Chrome et Edge) et toutes les 3 s tant que le visiteur n'a pas répondu. L'accord pour DeepFind = le service `DeepFind` coché. Voir [Audience](../../analyse/audience).
 
 **Par code**, si le bandeau ne pose pas de cookie lisible :
 

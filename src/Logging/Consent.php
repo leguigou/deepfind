@@ -11,7 +11,7 @@ use DeepFind\Store\Store;
 /**
  * Consentement du visiteur, lu par le widget dans le cookie du bandeau du site (Axeptio, Didomi, CookieYes…).
  *
- * Réglage (Analyse › Audience › Réglages) : nom du cookie et façon de le lire.
+ * Réglage (Paramètres › Mesure d'audience) : nom du cookie et façon de le lire.
  *   - json     : liste de services « nom: vrai/faux » (Axeptio : axeptio_cookies) ; clés ignorées si elles commencent par
  *                le préfixe choisi ($$ : informations techniques d'Axeptio) ; choix inachevé ($$completed faux) = sans réponse ;
  *   - exists   : cookie présent = accepté ;

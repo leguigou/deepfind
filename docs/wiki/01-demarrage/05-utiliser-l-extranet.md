@@ -46,6 +46,7 @@ L'extranet s'utilise depuis `/admin`, avec le jeton `ADMIN_TOKEN`. La connexion 
 |  | [Variables](../affichage-du-widget/variables-et-textes) | Variables système (lecture seule), textes du widget modifiables par langue, variables personnalisées `{{code}}` |
 |  | [Emplacements](../recommandations/bannieres-du-site) | Emplacements des bannières du site : blocs du site nommés (sélecteur CSS + position) que le webmaster choisit par leur nom dans la fiche d'une bannière du site |
 |  | [Notifications](../recommandations/notifications) | Invitation à recevoir les notifications : forme (bandeau, popin, cloche, bloc), appareils (téléphones seulement…), exclusion des iPhone, contenu, style, installation du sw.js |
+|  | [Mesure d'audience](../analyse/audience) | Réglages de la mesure : activation, types de mesure (pages vues, recherches, clics, panier), Parcours, empreinte enrichie, consentement (cookie du bandeau cookies), heure de la journée de mesure, pages mesurées |
 |  | [Cache](../exploitation/cache) | État et purge des caches |
 |  | [Données enregistrées](../exploitation/donnees-enregistrees) | Volume enregistré (recherches, clics, parcours, statistiques…), place en base, plus ancienne donnée, conservation automatique ; purge par type (plus de 30 jours… ou tout) et compactage |
 |  | [Paramètres](../exploitation/parametres) | Journaux, sécurité des imports, seuil de livraison offerte (les limites anti-robots sont dans Sécurité › Robots & limites) |

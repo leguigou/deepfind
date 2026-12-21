@@ -2,7 +2,7 @@
 
 *Analyse › Parcours* montre la **chronologie datée** de la journée des visiteurs qui ont **cherché** dans la barre de recherche ou **cliqué sur un carrousel** : pages vues, barre ouverte, recherches, clics, popins, carrousels, ajouts au panier, commande.
 
-> ⚠️ Désactivé par défaut. Une vue individuelle, même pseudonyme et limitée à une journée, n'entre pas forcément dans l'exemption de consentement de la mesure d'audience : à faire valider par le DPO avant d'activer (*Analyse › Audience › Réglages › Parcours*). Ce document n'est pas un avis juridique.
+> ⚠️ Désactivé par défaut. Une vue individuelle, même pseudonyme et limitée à une journée, n'entre pas forcément dans l'exemption de consentement de la mesure d'audience : à faire valider par le DPO avant d'activer (*Paramètres › Mesure d'audience › Parcours*). Ce document n'est pas un avis juridique.
 
 ## La liste
 

@@ -8,7 +8,7 @@ use DeepFind\Logging\Audience;
 use DeepFind\Logging\Consent;
 use DeepFind\Settings;
 
-/** Analyse › Audience : statistiques globales quotidiennes (anonymes) et réglages de la mesure. */
+/** Analyse › Audience : statistiques globales quotidiennes (anonymes) ; réglages de la mesure dans Paramètres › Mesure d'audience. */
 final class AudienceController
 {
     public const PERIODS = [1 => 'Aujourd\'hui', 7 => '7 jours', 30 => '30 jours', 90 => '90 jours', 365 => '12 mois'];
@@ -24,26 +24,35 @@ final class AudienceController
         View::render('audience', [
             'active' => 'audience', 'days' => $days, 'from' => $from, 'to' => $to, 'custom' => $p['custom'], 'periodQuery' => $p['query'],
             'data' => Audience::summary($from, $to),
-            'enabled' => Audience::enabled(),
-            'tracks' => array_map(static fn ($k) => Settings::int('audience_' . $k) === 1, array_combine(array_keys(Audience::KINDS), array_keys(Audience::KINDS))),
-            'pages' => Settings::get('audience_pages'),
-            'paths' => Settings::get('audience_paths'),
-            'pathsHome' => Settings::int('audience_paths_home') === 1,
             'today' => Audience::measureDay(),
             'dayHour' => Audience::dayHour(),
-            'dayHourNext' => Settings::get('audience_day_hour_next') !== '' ? ['hour' => Settings::int('audience_day_hour_next'), 'at' => Settings::int('audience_day_hour_at')] : null,
-            'datalayer' => Settings::int('audience_datalayer') === 1,
-            'fpExtra' => Audience::fingerprintExtraOn(),
-            'journeys' => Settings::int('journeys_enabled') === 1,
             'terms' => Audience::topTerms($from, $to),
             'notCarted' => Audience::clickedNotCarted($from, $to),
             'topCarted' => Audience::topCarted($from, $to),
             'hasCommerce' => Audience::hasCommerce($from, $to),
             'proxy' => \DeepFind\Security\ClientIp::proxyWarning(\DeepFind\Store\Store::get()),
             'consentCfg' => Consent::widgetConfig(),
+        ], 'Audience');
+    }
+
+    /** Paramètres › Mesure d'audience : formulaire des réglages (enregistré par settings()). */
+    public function settingsPage(): void
+    {
+        View::render('audience_settings', [
+            'active' => 'audience_settings',
+            'enabled' => Audience::enabled(),
+            'tracks' => array_map(static fn ($k) => Settings::int('audience_' . $k) === 1, array_combine(array_keys(Audience::KINDS), array_keys(Audience::KINDS))),
+            'pages' => Settings::get('audience_pages'),
+            'paths' => Settings::get('audience_paths'),
+            'pathsHome' => Settings::int('audience_paths_home') === 1,
+            'dayHour' => Audience::dayHour(),
+            'dayHourNext' => Settings::get('audience_day_hour_next') !== '' ? ['hour' => Settings::int('audience_day_hour_next'), 'at' => Settings::int('audience_day_hour_at')] : null,
+            'datalayer' => Settings::int('audience_datalayer') === 1,
+            'fpExtra' => Audience::fingerprintExtraOn(),
+            'journeys' => Settings::int('journeys_enabled') === 1,
             'consentSet' => ['cookie' => (string) Settings::get('consent_cookie'), 'type' => Consent::type(), 'value' => (string) Settings::get('consent_value'),
                 'key' => (string) Settings::get('consent_key'), 'ignore' => (string) Settings::get('consent_ignore')],
-        ], 'Audience');
+        ], 'Mesure d\'audience');
     }
 
     public function settings(): void
@@ -57,7 +66,7 @@ final class AudienceController
         $paths = Audience::paths((string) ($_POST['paths'] ?? ''));
         if ($pages === 'paths' && $paths === [] && !isset($_POST['paths_home'])) {
             Auth::flash('error', 'Pages choisies : indiquez au moins un début d\'adresse (ex. /fr/plongee), ou cochez la page d\'accueil.');
-            App::back('/admin/audience', $this->period()['query']);
+            App::back('/admin/settings/audience');
             return;
         }
         Settings::set('audience_pages', $pages);
@@ -70,7 +79,7 @@ final class AudienceController
             $cookie = trim((string) $_POST['consent_cookie']);
             if ($cookie !== '' && !Consent::validCookieName($cookie)) {
                 Auth::flash('error', 'Nom du cookie de consentement invalide : lettres, chiffres et - _ . seulement, sans espace (ex. axeptio_cookies).');
-                App::back('/admin/audience', $this->period()['query']);
+                App::back('/admin/settings/audience');
                 return;
             }
             $type = (string) ($_POST['consent_type'] ?? 'json');
@@ -88,7 +97,7 @@ final class AudienceController
             }
         }
         Auth::flash('ok', $msg);
-        App::back('/admin/audience', $this->period()['query']);
+        App::back('/admin/settings/audience');
     }
 
     /** Export CSV jour par jour (une ligne par jour et par appareil). Aucune donnée personnelle : totaux uniquement. */

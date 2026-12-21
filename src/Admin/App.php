@@ -184,6 +184,7 @@ final class App
         'GET /admin/audience/export' => [AudienceController::class, 'export'],
         'GET /admin/audience/export-carted' => [AudienceController::class, 'exportCarted'],
         'POST /admin/audience/settings' => [AudienceController::class, 'settings'],
+        'GET /admin/settings/audience' => [AudienceController::class, 'settingsPage'],
         'GET /admin/logs/export' => [StatsController::class, 'export'],
         'GET /admin/bots' => [BotsController::class, 'index'],
         'POST /admin/bots/block' => [BotsController::class, 'block'],

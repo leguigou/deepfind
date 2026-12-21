@@ -595,7 +595,7 @@ Fonctionnement : chaque appel de l'API publique (le widget) incrémente des comp
 - Chaque nuit (planificateur `schedule:run`), la journée écoulée est transformée en **totaux** ; les empreintes et la clé du jour sont alors **supprimées** : il devient impossible de suivre quelqu'un d'un jour à l'autre. Seuls les totaux quotidiens sont conservés.
 - Rien n'est envoyé depuis la page **Démo du widget** ni pendant un aperçu (favori « Tester DeepFind »).
 
-**Réglages** (en bas de la page Audience), pour limiter la sollicitation du serveur si besoin :
+**Réglages** (menu *Paramètres › Mesure d'audience*), pour limiter la sollicitation du serveur si besoin :
 - interrupteur général, puis un interrupteur par mesure : **pages vues** (la seule qui ajoute des requêtes : une par page mesurée), **recherches**, **clics** ;
 - **pages qui envoient le signal** : toutes, la page d'accueil uniquement (`/` ou la racine d'une langue, ex. `/fr`), ou des **pages choisies** : adresses qui commencent par l'un des chemins indiqués (`/fr/plongee` couvre `/fr/plongee.html` et `/fr/plongee/palmes.html`), avec ou sans la page d'accueil.
 - Moins de pages mesurées = moins de requêtes, mais les visiteurs qui ne passent pas par ces pages ne sont comptés que s'ils cherchent : la part de visiteurs qui cherchent est alors surestimée (la page le signale).
@@ -629,7 +629,7 @@ Messages envoyés sur le téléphone ou l'ordinateur des visiteurs qui l'accepte
 
 ### Parcours
 
-**Analyse › Parcours** (désactivé par défaut, réglage en bas de la page Audience) : la chronologie datée de la journée des visiteurs qui ont **cherché** dans la barre de recherche ou **cliqué sur un carrousel** : pages vues (adresse et titre), barre ouverte, recherches (dernière saisie et nombre de résultats), filtres, clics, popins, carrousels, ajouts au panier, commande. Liste filtrable (avec commande, panier sans commande, recherche sans résultat, clic dans un carrousel, recherche sans clic, journée, texte), puis chronologie d'un visiteur.
+**Analyse › Parcours** (désactivé par défaut, réglage dans Paramètres › Mesure d'audience) : la chronologie datée de la journée des visiteurs qui ont **cherché** dans la barre de recherche ou **cliqué sur un carrousel** : pages vues (adresse et titre), barre ouverte, recherches (dernière saisie et nombre de résultats), filtres, clics, popins, carrousels, ajouts au panier, commande. Liste filtrable (avec commande, panier sans commande, recherche sans résultat, clic dans un carrousel, recherche sans clic, journée, texte), puis chronologie d'un visiteur.
 
 - Même empreinte du jour que l'audience : aucun cookie, rien sur l'appareil, aucune IP ; impossible de relier deux journées. Le nom « Visiteur A66F91 » n'est qu'un repère.
 - Avant sa première recherche (ou clic dans un carrousel), un visiteur n'est pas enregistré : ses pages vues restent quelques heures en mémoire puis disparaissent ; le parcours reprend ces pages s'il cherche ensuite.
