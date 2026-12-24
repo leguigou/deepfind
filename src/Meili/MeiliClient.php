@@ -149,6 +149,13 @@ final class MeiliClient
         return $res['results'] ?? [];
     }
 
+    /** Un document par son identifiant (exception si absent). @return array<mixed> */
+    public function document(string $uid, string $id, array $fields = []): array
+    {
+        $q = $fields !== [] ? '?fields=' . rawurlencode(implode(',', $fields)) : '';
+        return $this->request('GET', '/indexes/' . rawurlencode($uid) . '/documents/' . rawurlencode($id) . $q);
+    }
+
     /** @return array<mixed> */
     public function stats(string $uid): array
     {

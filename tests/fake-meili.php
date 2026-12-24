@@ -492,6 +492,13 @@ if (preg_match('#^/indexes/([^/]+)(/.*)?$#', $path, $m)) {
         }
         save($uid, $idx);
         out(task(), 202);
+    } elseif ($method === 'GET' && preg_match('#^/documents/([^/]+)$#', $sub, $dm)) {
+        $doc = $idx['docs'][urldecode($dm[1])] ?? null;
+        if ($doc === null) {
+            out(['message' => 'Document not found', 'code' => 'document_not_found'], 404);
+        } else {
+            out(isset($query['fields']) ? array_intersect_key($doc, array_flip(explode(',', (string) $query['fields']))) : $doc);
+        }
     } elseif ($sub === '/documents/fetch') {
         $res = [];
         foreach ($idx['docs'] as $doc) {
