@@ -62,6 +62,12 @@ final class StatsController
              GROUP BY doc_id ORDER BY n DESC LIMIT 10",
             $p
         );
+        // Articles cliqués : titre, lien et image lus dans l'index des articles (l'identifiant seul n'est pas parlant)
+        $postInfo = self::postsInfo($lang, array_column($clickedPosts, 'doc_id'));
+        foreach ($clickedPosts as &$c) {
+            $c += $postInfo[$c['doc_id']] ?? ['title' => null, 'url' => null, 'image' => null];
+        }
+        unset($c);
         // Requêtes fréquentes avec des résultats mais (presque) aucun clic : résultats probablement peu pertinents
         $noClick = Db::all(
             'SELECT l.query_norm, COUNT(*) AS n, ROUND(AVG(l.results)) AS avg_results,
@@ -88,6 +94,27 @@ final class StatsController
             }
         } catch (\Throwable) {
             // moteur indisponible : on affiche seulement les identifiants
+        }
+        return $out;
+    }
+
+    /** Titre, lien et image des articles de blog (index des articles), par identifiant ; vide si le moteur ne répond pas. */
+    public static function postsInfo(string $lang, array $ids): array
+    {
+        $ids = array_values(array_filter(array_map('strval', $ids)));
+        if ($ids === []) {
+            return [];
+        }
+        // l'identifiant n'est pas filtrable dans l'index des articles : lecture document par document (10 au plus sur la page)
+        $out = [];
+        $meili = \DeepFind\Meili\MeiliClient::admin();
+        foreach (array_slice(array_unique($ids), 0, 50) as $id) {
+            try {
+                $d = $meili->document(\DeepFind\Config::postIndex($lang), $id, ['id', 'title', 'url', 'image']);
+                $out[$id] = ['title' => $d['title'] ?? null, 'url' => $d['url'] ?? null, 'image' => $d['image'] ?? null];
+            } catch (\Throwable) {
+                // article retiré du flux ou moteur indisponible : identifiant seul
+            }
         }
         return $out;
     }

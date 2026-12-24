@@ -132,7 +132,7 @@
     <h2>Articles de blog cliqués</h2>
     <table class="table compact">
       <thead><tr><th>Article</th><th class="num">Clics</th></tr></thead>
-      <tbody><?php foreach ($clickedPosts as $c): ?><tr><td><code><?= e($c['doc_id']) ?></code></td><td class="num"><?= fmt_n($c['n']) ?></td></tr><?php endforeach; ?>
+      <tbody><?php foreach ($clickedPosts as $c): ?><tr><td><?= $c['title'] ? ($c['url'] ? '<a href="' . e($c['url']) . '" target="_blank" rel="noopener">' . e($c['title']) . '</a>' : e($c['title'])) : '<span class="muted">' . e($c['doc_id']) . ' (plus dans l\'index)</span>' ?></td><td class="num"><?= fmt_n($c['n']) ?></td></tr><?php endforeach; ?>
       <?php if (!$clickedPosts): ?><tr><td colspan="2" class="muted">Aucun.</td></tr><?php endif; ?></tbody>
     </table>
   </div>

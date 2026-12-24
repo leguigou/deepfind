@@ -457,6 +457,10 @@ if ($base) {
     check('API : marge jamais exposée', !str_contains(json_encode($d), 'margin'));
     check('API : marques à gauche', ($d['facets'][0]['code'] ?? '') === 'brand');
     check('API : articles de blog', count($d['posts']) > 0);
+    $pInfoId = (string) ($d['posts'][0]['id'] ?? '');
+    $pInfo = DeepFind\Admin\StatsController::postsInfo('fr', [$pInfoId, 'b-inconnu']);
+    check('statistiques : titre et lien des articles de blog cliqués lus dans l\'index, article inconnu ignoré',
+        $pInfoId !== '' && ($pInfo[$pInfoId]['title'] ?? '') === ($d['posts'][0]['title'] ?? 'x') && !isset($pInfo['b-inconnu']), json_encode($pInfo));
     [$c2, $d2] = $get("/api/v1/search?key=$key&q=palme&limit=5&offset=5&posts=0");
     $ids1 = array_column($d['products'], 'id');
     $ids2 = array_column($d2['products'], 'id');
